@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Time Is Brain — Prehospital Stroke Routing Decision Aid</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Public+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#2563EB",
+            "background-light": "#f6f6f8",
+            "background-dark": "#111621",
+          },
+          fontFamily: {
+            "display": ["Public Sans"]
+          },
+          borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+        },
+      },
+    }
+  </script>
+<style>
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .font-body-inter {
+      font-family: 'Inter', 'Public Sans', sans-serif;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-white text-black/90 font-body-inter min-h-screen flex flex-col antialiased selection:bg-primary/15 selection:text-primary">
+<!-- TopNavBar -->
+<header class="docked full-width top-0 bg-background-light/70 backdrop-blur-sm">
+<div class="flex justify-between items-center w-full max-w-7xl mx-auto px-6 py-4">
+<div class="flex items-center gap-3">
+<span class="w-2.5 h-2.5 rounded-full bg-primary inline-block"></span>
+<span class="text-xl font-mono-tech font-bold tracking-tight text-black/90">Time Is Brain</span>
+</div>
+<div class="flex items-center gap-2">
+<button aria-label="Help" class="p-2 rounded-lg text-black/60 hover:text-primary hover:bg-primary/5 transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">help</span>
+</button>
+<button aria-label="Settings" class="p-2 rounded-lg text-black/60 hover:text-primary hover:bg-primary/5 transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="flex-1 w-full max-w-7xl mx-auto px-6 py-10 flex flex-col justify-between gap-10">
+<!-- Top Header Section -->
+<section class="max-w-3xl">
+<p class="font-mono-tech text-[11px] uppercase tracking-[0.16em] text-black/50 mb-3">
+        · UNIVERSITÄTSMEDIZIN MAGDEBURG · MEDTECH &amp; MORE HACKATHON
+      </p>
+<h1 class="font-mono-tech text-4xl sm:text-5xl font-bold tracking-tight text-black/95 mb-3">
+        Time Is Brain
+      </h1>
+<p class="text-base sm:text-lg text-black/60 font-normal leading-relaxed">
+        Which routing gets the patient to the right treatment fastest?
+      </p>
+</section>
+<!-- Horizontal Timeline Stepper -->
+<section aria-label="Prehospital stroke chain timeline" class="w-full py-2">
+<div class="relative flex items-start justify-between">
+<!-- Connecting horizontal line -->
+<div aria-hidden="true" class="absolute top-2.5 left-0 right-0 h-px bg-black/15 z-0"></div>
+<!-- Step 1 -->
+<div class="relative z-10 flex flex-col items-start pr-2 bg-white">
+<div class="w-5 h-5 rounded-full border border-black/25 bg-white flex items-center justify-center mb-2">
+<span class="w-1.5 h-1.5 rounded-full bg-black/30"></span>
+</div>
+<span class="font-mono-tech text-xs text-black/55">1. Onset</span>
+</div>
+<!-- Step 2 -->
+<div class="relative z-10 flex flex-col items-center px-2 bg-white">
+<div class="w-5 h-5 rounded-full border border-black/25 bg-white flex items-center justify-center mb-2">
+<span class="w-1.5 h-1.5 rounded-full bg-black/30"></span>
+</div>
+<span class="font-mono-tech text-xs text-black/55">2. Emergency call</span>
+</div>
+<!-- Step 3 -->
+<div class="relative z-10 flex flex-col items-center px-2 bg-white">
+<div class="w-5 h-5 rounded-full border border-black/25 bg-white flex items-center justify-center mb-2">
+<span class="w-1.5 h-1.5 rounded-full bg-black/30"></span>
+</div>
+<span class="font-mono-tech text-xs text-black/55">3. On scene</span>
+</div>
+<!-- Step 4 (ACTIVE) -->
+<div class="relative z-10 flex flex-col items-center px-2 bg-white">
+<div class="w-5 h-5 rounded-full bg-primary/15 flex items-center justify-center mb-2">
+<span class="w-3 h-3 rounded-full bg-primary"></span>
+</div>
+<span class="font-mono-tech text-xs font-bold text-primary">4. Routing decision</span>
+</div>
+<!-- Step 5 -->
+<div class="relative z-10 flex flex-col items-center px-2 bg-white">
+<div class="w-5 h-5 rounded-full border border-black/25 bg-white flex items-center justify-center mb-2">
+<span class="w-1.5 h-1.5 rounded-full bg-black/30"></span>
+</div>
+<span class="font-mono-tech text-xs text-black/55">5. Hospital door</span>
+</div>
+<!-- Step 6 -->
+<div class="relative z-10 flex flex-col items-end pl-2 bg-white">
+<div class="w-5 h-5 rounded-full border border-black/25 bg-white flex items-center justify-center mb-2">
+<span class="w-1.5 h-1.5 rounded-full bg-black/30"></span>
+</div>
+<span class="font-mono-tech text-xs text-black/55">6. Treatment</span>
+</div>
+</div>
+</section>
+<!-- 4 Role Cards Grid -->
+<section aria-label="Role selection" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+<!-- Card 1: Dispatch -->
+<article class="flex flex-col justify-between p-5 rounded-lg border border-black/15 bg-white hover:border-primary/50 transition-colors duration-150">
+<div>
+<div class="w-10 h-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center mb-4">
+<span class="material-symbols-outlined text-[22px]">headset_mic</span>
+</div>
+<h2 class="font-mono-tech text-base font-semibold text-black/90 mb-2">
+            1 Dispatch (Leitstelle)
+          </h2>
+<p class="text-sm text-black/60 leading-relaxed mb-5">
+            Live call transcript, AI field extraction, dispatch the unit
+          </p>
+</div>
+<div class="pt-2">
+<button class="w-full py-2.5 px-4 rounded-lg bg-primary text-white text-sm font-medium hover:bg-primary/90 transition-colors duration-150 flex items-center justify-center gap-1.5" type="button">
+<span>Open</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</button>
+</div>
+</article>
+<!-- Card 2: Ambulance -->
+<article class="flex flex-col justify-between p-5 rounded-lg border border-black/15 bg-white hover:border-primary/50 transition-colors duration-150">
+<div>
+<div class="w-10 h-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center mb-4">
+<span class="material-symbols-outlined text-[22px]">ambulance</span>
+</div>
+<h2 class="font-mono-tech text-base font-semibold text-black/90 mb-2">
+            2 Ambulance (RTW)
+          </h2>
+<p class="text-sm text-black/60 leading-relaxed mb-4">
+            RACE score, live routing recommendation, encrypted pre-alert
+          </p>
+<div class="mb-4">
+<label class="sr-only" for="rtw-select">Select Ambulance Unit</label>
+<select class="w-full rounded-lg border border-black/15 bg-background-light/50 text-xs font-mono-tech text-black/80 py-2 px-3 focus:border-primary focus:ring-1 focus:ring-primary" id="rtw-select">
+<option selected="" value="RTW Magdeburg 1">RTW Magdeburg 1</option>
+<option value="RTW Magdeburg 2">RTW Magdeburg 2</option>
+<option value="RTW Halle 4">RTW Halle 4</option>
+<option value="NEF Magdeburg 1">NEF Magdeburg 1</option>
+</select>
+</div>
+</div>
+<div class="pt-2">
+<button class="w-full py-2.5 px-4 rounded-lg bg-primary text-white text-sm font-medium hover:bg-primary/90 transition-colors duration-150 flex items-center justify-center gap-1.5" type="button">
+<span>Open</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</button>
+</div>
+</article>
+<!-- Card 3: Hospital -->
+<article class="flex flex-col justify-between p-5 rounded-lg border border-black/15 bg-white hover:border-primary/50 transition-colors duration-150">
+<div>
+<div class="w-10 h-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center mb-4">
+<span class="material-symbols-outlined text-[22px]">local_hospital</span>
+</div>
+<h2 class="font-mono-tech text-base font-semibold text-black/90 mb-2">
+            3 Hospital (Klinik)
+          </h2>
+<p class="text-sm text-black/60 leading-relaxed mb-4">
+            Only you can decrypt alerts sent to you
+          </p>
+<div class="mb-4">
+<label class="sr-only" for="hospital-select">Select Hospital</label>
+<select class="w-full rounded-lg border border-black/15 bg-background-light/50 text-xs font-mono-tech text-black/80 py-2 px-3 focus:border-primary focus:ring-1 focus:ring-primary" id="hospital-select">
+<option selected="" value="Universitätsklinikum Magdeburg">Universitätsklinikum Magdeburg</option>
+<option value="Klinikum Magdeburg">Klinikum Magdeburg</option>
+<option value="BG Klinikum Bergmannstrost Halle">BG Klinikum Bergmannstrost Halle</option>
+</select>
+</div>
+</div>
+<div class="pt-2">
+<button class="w-full py-2.5 px-4 rounded-lg bg-primary text-white text-sm font-medium hover:bg-primary/90 transition-colors duration-150 flex items-center justify-center gap-1.5" type="button">
+<span>Open</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</button>
+</div>
+</article>
+<!-- Card 4: Region -->
+<article class="flex flex-col justify-between p-5 rounded-lg border border-black/15 bg-white hover:border-primary/50 transition-colors duration-150">
+<div>
+<div class="w-10 h-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center mb-4">
+<span class="material-symbols-outlined text-[22px]">map</span>
+</div>
+<h2 class="font-mono-tech text-base font-semibold text-black/90 mb-2">
+            4 Region (for judges)
+          </h2>
+<p class="text-sm text-black/60 leading-relaxed mb-5">
+            Heatmap: drip-and-ship vs mothership for every location
+          </p>
+</div>
+<div class="pt-2">
+<button class="w-full py-2.5 px-4 rounded-lg bg-primary text-white text-sm font-medium hover:bg-primary/90 transition-colors duration-150 flex items-center justify-center gap-1.5" type="button">
+<span>Open</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</button>
+</div>
+</article>
+</section>
+<!-- Status Chips Row -->
+<section aria-label="System status" class="flex flex-wrap items-center gap-2.5 pt-2">
+<!-- API online -->
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono-tech bg-green-50 text-green-800 border border-green-200">
+<span>API</span>
+<span class="w-2 h-2 rounded-full bg-green-600 inline-block"></span>
+<span>online</span>
+</span>
+<!-- Model -->
+<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-mono-tech bg-amber-50 text-amber-800 border border-amber-200">
+        Model: deepseek-v4-pro · cloud · dev only
+      </span>
+<!-- Routing -->
+<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-mono-tech bg-green-50 text-green-800 border border-green-200">
+        Routing: precomputed OSRM matrix · offline
+      </span>
+<!-- Synthetic data -->
+<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-mono-tech bg-background-light text-black/60 border border-black/15">
+        Synthetic data only
+      </span>
+</section>
+</main>
+<!-- Footer -->
+<footer class="docked full-width bottom-0 bg-background-light/70">
+<div class="flex flex-wrap justify-between items-center w-full max-w-7xl mx-auto px-6 py-4 gap-4">
+<span class="font-body-inter text-xs text-black/55">
+        Time Is Brain · Saxony-Anhalt Prehospital Stroke Chain
+      </span>
+<div class="flex items-center gap-5 text-xs font-body-inter text-black/55">
+<a class="hover:text-black/90 transition-colors duration-150" href="#">Encrypted</a>
+<a class="hover:text-black/90 transition-colors duration-150" href="#">Saxony-Anhalt</a>
+<a class="hover:text-black/90 transition-colors duration-150" href="#">UMMD Challenge</a>
+</div>
+</div>
+</footer>
+</body></html>

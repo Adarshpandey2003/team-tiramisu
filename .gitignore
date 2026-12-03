@@ -1,0 +1,19 @@
+# secrets
+.env
+backend/.env
+backend/keys/
+*.key
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# node
+node_modules/
+frontend/dist/
+
+# misc
+.DS_Store
+Thumbs.db

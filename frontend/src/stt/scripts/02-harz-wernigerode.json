@@ -1,0 +1,22 @@
+{
+  "id": "harz-wernigerode",
+  "title": "Harz · Wernigerode · Frau, 66 · Dysarthrie, Armschwäche links, Eliquis",
+  "location": { "lat": 51.8331, "lng": 10.7902, "text": "Friedrichstraße 48, Wernigerode" },
+  "segments": [
+    { "speaker": "dispatcher", "text": "Notruf 112, wo ist der Notfallort?" },
+    { "speaker": "caller", "text": "Wernigerode, Friedrichstraße 48, zweiter Stock. Meiner Frau geht es auf einmal schlecht." },
+    { "speaker": "dispatcher", "text": "Was ist mit Ihrer Frau?" },
+    { "speaker": "caller", "text": "Sie redet ganz verwaschen und die linke Hand ist taub. Sie kann die Tasse nicht mehr halten." },
+    { "speaker": "dispatcher", "text": "Hängt ein Mundwinkel herunter, wenn sie lächelt?" },
+    { "speaker": "caller", "text": "Nein, das Gesicht ist normal." },
+    { "speaker": "dispatcher", "text": "Seit wann ist das so?" },
+    { "speaker": "caller", "text": "Seit ungefähr einer Stunde. Wir waren beim Frühstück, da fing es auf einmal an." },
+    { "speaker": "dispatcher", "text": "Wie alt ist Ihre Frau?" },
+    { "speaker": "caller", "text": "Sie ist 66." },
+    { "speaker": "dispatcher", "text": "Nimmt sie Blutverdünner?" },
+    { "speaker": "caller", "text": "Ja, sie nimmt Eliquis wegen Vorhofflimmern." },
+    { "speaker": "dispatcher", "text": "Kann sie die Beine normal bewegen?" },
+    { "speaker": "caller", "text": "Ja, laufen kann sie." },
+    { "speaker": "dispatcher", "text": "Der Rettungswagen ist unterwegs. Öffnen Sie bitte die Haustür und bleiben Sie am Telefon." }
+  ]
+}

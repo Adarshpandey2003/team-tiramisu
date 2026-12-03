@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+
+<html lang="de"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Time Is Brain — Leitstelle Dispatch</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600;700;800&amp;family=Public+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#2563EB",
+            "background-light": "#f6f6f8",
+            "background-dark": "#111621",
+          },
+          fontFamily: {
+            "display": ["Public Sans"]
+          },
+          borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #FFFFFF;
+      color: #0F172A;
+    }
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 0.7; }
+      70% { transform: scale(1.35); opacity: 0; }
+      100% { transform: scale(1.35); opacity: 0; }
+    }
+    .animate-pulse-ring {
+      animation: pulse-ring 1.8s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-white text-slate-900 antialiased">
+<!-- TopNavBar -->
+<header class="sticky top-0 z-30 w-full bg-white shadow-sm px-6 py-3 flex justify-between items-center">
+<div class="flex items-center gap-4">
+<div class="flex items-center gap-2.5">
+<span class="w-2.5 h-2.5 rounded-full bg-primary inline-block"></span>
+<span class="text-lg font-mono-tech font-bold tracking-tight text-slate-900">Time Is Brain</span>
+</div>
+<span class="px-2.5 py-0.5 rounded-full text-xs font-mono-tech font-semibold bg-slate-100 text-slate-700 border border-slate-200 tracking-wider">DISPATCH</span>
+<span class="px-2.5 py-0.5 rounded-full text-xs font-mono-tech font-semibold bg-blue-50 text-primary border border-blue-200">TIB-4J87CX</span>
+</div>
+<!-- Prominent LKW Clock -->
+<div class="flex items-center gap-3 bg-red-50 border border-red-200 px-4 py-1.5 rounded-lg">
+<span class="w-2 h-2 rounded-full bg-red-600 animate-pulse"></span>
+<span class="text-xs font-mono-tech font-semibold text-red-700 uppercase tracking-wider">LKW</span>
+<span class="text-xl font-mono-tech font-extrabold text-red-600 tracking-tight" id="lkw-clock">+00:47</span>
+</div>
+<!-- Trailing Badges & Actions -->
+<div class="flex items-center gap-3">
+<span class="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-mono-tech font-medium bg-amber-50 text-amber-700 border border-amber-200">
+<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+        deepseek-v4-pro · cloud · dev only
+      </span>
+<span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-mono-tech font-medium bg-green-50 text-green-700 border border-green-200">
+<span class="w-1.5 h-1.5 rounded-full bg-green-600"></span>
+        Browser speech · de-DE
+      </span>
+<div class="flex items-center gap-1 ml-1">
+<button class="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 active:scale-95 transition-all duration-150" title="Microphone" type="button">
+<span class="material-symbols-outlined text-[20px]">mic</span>
+</button>
+<button class="p-1.5 rounded-lg text-green-700 hover:bg-green-50 active:scale-95 transition-all duration-150" title="Encrypted" type="button">
+<span class="material-symbols-outlined text-[20px]">shield_lock</span>
+</button>
+<button class="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 active:scale-95 transition-all duration-150" title="Settings" type="button">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Main Three-Column Workspace -->
+<main class="flex-1 w-full max-w-[1600px] mx-auto p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+<!-- LEFT COLUMN (40% -> 5 cols on 12-col grid): CALL PANEL -->
+<section class="lg:col-span-5 flex flex-col bg-white border border-slate-200 rounded-lg overflow-hidden">
+<div class="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+<span class="text-[11px] font-mono-tech font-semibold uppercase tracking-widest text-slate-500">· 01 · CALL</span>
+<span class="text-xs font-mono-tech text-slate-500">112 · Leitstelle Altmark</span>
+</div>
+<!-- Input Mode Tabs -->
+<div class="px-4 pt-3 pb-2 border-b border-slate-200 flex items-center gap-2 bg-white">
+<button class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-50 text-primary border border-blue-200 transition-colors" data-tab="mic" type="button">
+          🎤 Microphone
+        </button>
+<button class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-50 border border-transparent transition-colors" data-tab="replay" type="button">
+          ▶ Scripted replay
+        </button>
+<button class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-50 border border-transparent transition-colors" data-tab="text" type="button">
+          ⌨ Text
+        </button>
+</div>
+<!-- Live German Transcript View -->
+<div class="flex-1 p-4 space-y-3 overflow-y-auto max-h-[540px] text-sm leading-relaxed bg-white" id="transcript-box">
+<div class="flex gap-2.5">
+<span class="font-mono-tech text-[11px] text-slate-400 pt-0.5 shrink-0">00:04</span>
+<p class="text-slate-900">
+<span class="font-semibold text-slate-700">Leitstelle:</span> Notruf 112, was ist passiert?
+          </p>
+</div>
+<div class="flex gap-2.5">
+<span class="font-mono-tech text-[11px] text-slate-400 pt-0.5 shrink-0">00:09</span>
+<p class="text-slate-900">
+<span class="font-semibold text-primary">Anrufer:</span> Mein Vater, er ist <span class="bg-blue-50 text-primary px-1 rounded">78 Jahre</span> alt, kann plötzlich nicht mehr richtig sprechen. Sein Gesicht hängt rechts herunter und der rechte Arm fällt ihm einfach runter.
+          </p>
+</div>
+<div class="flex gap-2.5">
+<span class="font-mono-tech text-[11px] text-slate-400 pt-0.5 shrink-0">00:22</span>
+<p class="text-slate-900">
+<span class="font-semibold text-slate-700">Leitstelle:</span> Wo befinden Sie sich genau?
+          </p>
+</div>
+<div class="flex gap-2.5">
+<span class="font-mono-tech text-[11px] text-slate-400 pt-0.5 shrink-0">00:26</span>
+<p class="text-slate-900">
+<span class="font-semibold text-primary">Anrufer:</span> In <span class="bg-blue-50 text-primary px-1 rounded">Salzwedel, Altperverstraße</span> 14, im Erdgeschoss.
+          </p>
+</div>
+<div class="flex gap-2.5">
+<span class="font-mono-tech text-[11px] text-slate-400 pt-0.5 shrink-0">00:34</span>
+<p class="text-slate-900">
+<span class="font-semibold text-primary">Anrufer:</span> Das hat ganz plötzlich angefangen, wir saßen am Kaffeetisch, so um <span class="bg-red-50 text-red-700 px-1 rounded font-medium">14:10 Uhr</span>.
+          </p>
+</div>
+<!-- Interim words -->
+<div class="flex gap-2.5 pt-1">
+<span class="font-mono-tech text-[11px] text-slate-400 pt-0.5 shrink-0">00:41</span>
+<p class="text-slate-400 italic" id="interim-text">
+            ...er versucht etwas zu sagen aber die Wörter kommen ganz verwaschen heraus und er schaut immer nach...
+          </p>
+</div>
+</div>
+<!-- Start/Stop Recording Footer -->
+<div class="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="relative flex items-center justify-center w-3 h-3">
+<span class="absolute inline-flex h-full w-full rounded-full bg-red-500 animate-pulse-ring" id="rec-ring"></span>
+<span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-600" id="rec-dot"></span>
+</div>
+<span class="text-xs font-mono-tech font-medium text-slate-700" id="rec-status">LIVE · Whisper-DE streaming</span>
+</div>
+<button class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-mono-tech font-semibold bg-red-600 text-white hover:bg-red-700 active:scale-95 transition-all" id="toggle-rec-btn" type="button">
+<span class="material-symbols-outlined text-[16px]">stop</span>
+          Stop recording
+        </button>
+</div>
+</section>
+<!-- MIDDLE COLUMN (3.5 -> 4 cols on 12-col grid): EXTRACTED FIELDS & ASK NEXT -->
+<section class="lg:col-span-4 flex flex-col gap-5">
+<!-- EXTRACTED FIELDS Card -->
+<div class="bg-white border border-slate-200 rounded-lg overflow-hidden">
+<div class="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+<span class="text-[11px] font-mono-tech font-semibold uppercase tracking-widest text-slate-500">· 02 · EXTRACTED FIELDS</span>
+<span class="px-2 py-0.5 rounded-full text-[11px] font-mono-tech font-semibold bg-red-50 text-red-600 border border-red-200">LVO-Verdacht</span>
+</div>
+<div class="p-4 space-y-4">
+<!-- FAST / Stroke Signs Checklist Grid -->
+<div>
+<div class="text-[11px] font-mono-tech uppercase tracking-wider text-slate-400 mb-2">FAST &amp; Cortical Signs</div>
+<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+<div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-red-200 bg-red-50">
+<span class="text-xs font-medium text-slate-800">Face</span>
+<span class="text-[11px] font-mono-tech font-bold text-red-600">YES</span>
+</div>
+<div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-red-200 bg-red-50">
+<span class="text-xs font-medium text-slate-800">Arm</span>
+<span class="text-[11px] font-mono-tech font-bold text-red-600">YES</span>
+</div>
+<div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50">
+<span class="text-xs font-medium text-slate-600">Leg</span>
+<span class="text-[11px] font-mono-tech font-semibold text-slate-400">UNK</span>
+</div>
+<div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-red-200 bg-red-50">
+<span class="text-xs font-medium text-slate-800">Speech</span>
+<span class="text-[11px] font-mono-tech font-bold text-red-600">YES</span>
+</div>
+<div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-amber-200 bg-amber-50">
+<span class="text-xs font-medium text-slate-800">Gaze</span>
+<span class="text-[11px] font-mono-tech font-bold text-amber-700">SUSP</span>
+</div>
+<div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50">
+<span class="text-xs font-medium text-slate-600">Vision</span>
+<span class="text-[11px] font-mono-tech font-semibold text-slate-400">UNK</span>
+</div>
+<div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50">
+<span class="text-xs font-medium text-slate-600">Neglect</span>
+<span class="text-[11px] font-mono-tech font-semibold text-slate-400">UNK</span>
+</div>
+</div>
+</div>
+<!-- Structured Fields with Provenance -->
+<div class="space-y-2 pt-2 border-t border-slate-200">
+<div class="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-50 border-l-2 border-l-red-600 border border-slate-200">
+<div>
+<div class="text-[11px] font-mono-tech text-slate-400 uppercase">Last known well</div>
+<div class="text-sm font-mono-tech font-semibold text-slate-900">14:10 (witnessed)</div>
+</div>
+<span class="text-[10px] font-mono-tech text-slate-400 bg-white px-1.5 py-0.5 rounded border border-slate-200">SRC 00:34</span>
+</div>
+<div class="grid grid-cols-2 gap-2">
+<div class="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-50 border-l-2 border-l-primary border border-slate-200">
+<div>
+<div class="text-[11px] font-mono-tech text-slate-400 uppercase">Age</div>
+<div class="text-sm font-mono-tech font-semibold text-slate-900">78</div>
+</div>
+<span class="text-[10px] font-mono-tech text-slate-400">00:09</span>
+</div>
+<div class="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-50 border-l-2 border-l-amber-500 border border-slate-200">
+<div>
+<div class="text-[11px] font-mono-tech text-slate-400 uppercase">Anticoagulants</div>
+<div class="text-sm font-mono-tech font-semibold text-amber-700">unknown</div>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-50 border-l-2 border-l-primary border border-slate-200">
+<div>
+<div class="text-[11px] font-mono-tech text-slate-400 uppercase">Location</div>
+<div class="text-sm font-medium text-slate-900">Salzwedel, Altperverstraße</div>
+</div>
+<span class="text-[10px] font-mono-tech text-slate-400 bg-white px-1.5 py-0.5 rounded border border-slate-200">SRC 00:26</span>
+</div>
+<div class="px-3 py-2 rounded-lg bg-green-50 border border-green-200 flex items-center justify-between">
+<span class="text-xs font-medium text-green-800">Stroke mimic hints:</span>
+<span class="text-xs font-mono-tech text-green-700">None (sudden onset)</span>
+</div>
+</div>
+</div>
+</div>
+<!-- ASK NEXT Ordered List -->
+<div class="bg-white border border-slate-200 rounded-lg overflow-hidden">
+<div class="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+<span class="text-[11px] font-mono-tech font-semibold uppercase tracking-widest text-slate-500">· 03 · ASK NEXT</span>
+<span class="text-[11px] font-mono-tech text-primary">AI Triage</span>
+</div>
+<ol class="p-4 space-y-2.5">
+<li class="p-3 rounded-lg bg-primary text-white flex items-start gap-3 shadow-sm">
+<span class="font-mono-tech text-xs font-bold bg-white text-primary w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5">1</span>
+<span class="text-sm font-medium leading-snug">Seit wann genau bestehen die Beschwerden?</span>
+</li>
+<li class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 flex items-start gap-3 hover:border-slate-300 transition-colors">
+<span class="font-mono-tech text-xs font-semibold text-slate-500 w-5 h-5 rounded-full border border-slate-300 flex items-center justify-center shrink-0 mt-0.5">2</span>
+<span class="text-sm leading-snug">Nimmt der Patient Blutverdünner ein?</span>
+</li>
+<li class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 flex items-start gap-3 hover:border-slate-300 transition-colors">
+<span class="font-mono-tech text-xs font-semibold text-slate-500 w-5 h-5 rounded-full border border-slate-300 flex items-center justify-center shrink-0 mt-0.5">3</span>
+<span class="text-sm leading-snug">Kann der Patient beide Arme gleichzeitig heben?</span>
+</li>
+</ol>
+</div>
+</section>
+<!-- RIGHT COLUMN (3 cols on 12-col grid): MAP & PRELIMINARY ROUTING -->
+<section class="lg:col-span-3 flex flex-col gap-5">
+<!-- Map of Saxony-Anhalt -->
+<div class="bg-white border border-slate-200 rounded-lg overflow-hidden flex flex-col">
+<div class="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+<span class="text-[11px] font-mono-tech font-semibold uppercase tracking-widest text-slate-500">· 04 · SAXONY-ANHALT</span>
+<span class="text-[11px] font-mono-tech text-slate-500">CartoDB Light</span>
+</div>
+<div class="relative h-64 w-full bg-slate-100 overflow-hidden">
+<img class="w-full h-full object-cover opacity-90" data-alt="A clean, minimalist light-mode CartoDB Positron style cartographic map of Saxony-Anhalt in Germany, featuring crisp pale gray roads, subtle white landmasses, and soft slate-blue rivers. The visual aesthetic is clinical, high-contrast, and technical, matching a modern medical dispatch interface with thin borders and zero clutter." data-location="Saxony-Anhalt, Germany" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC_9OVDYCBeFgKAhDbxv7JZM61cRickcxbm6t_ApkJoZ-4NCat1UIADS0JVIpKDvACMRmlqVzZUg2I8mNdmL3GD0dAAWaYjeA_AeaDaK9tTPvE-9qzTD72z-YbNq7Y7nbEU5Gl268xKtxwfCGuWWnJuyLCkPVLdDQFqAoUAFZ36Lo2Pb6gHmGI6JYOPG7XMRpgGlFi5Ich_UK0PAPunJWxWbnajzYEC9hRemaDj-s-Q0Sjx3XRG-PCisRvmgZI3zfo"/>
+<!-- Incident Pin: Salzwedel -->
+<div class="absolute top-6 left-10 flex items-center gap-1.5">
+<span class="w-3.5 h-3.5 rounded-full bg-red-600 border-2 border-white shadow"></span>
+<span class="px-1.5 py-0.5 rounded bg-white/95 border border-red-200 text-[10px] font-mono-tech font-bold text-red-600 shadow-sm">Salzwedel</span>
+</div>
+<!-- Stroke Unit Circle: Stendal -->
+<div class="absolute top-24 left-24 flex items-center gap-1.5">
+<span class="w-3 h-3 rounded-full bg-slate-600 border-2 border-white shadow"></span>
+<span class="px-1.5 py-0.5 rounded bg-white/95 border border-slate-200 text-[10px] font-mono-tech font-medium text-slate-700 shadow-sm">SU Stendal</span>
+</div>
+<!-- Thrombectomy Center Blue Square: Magdeburg -->
+<div class="absolute bottom-8 right-10 flex items-center gap-1.5">
+<span class="w-3.5 h-3.5 rounded-sm bg-primary border-2 border-white shadow"></span>
+<span class="px-1.5 py-0.5 rounded bg-white/95 border border-blue-200 text-[10px] font-mono-tech font-bold text-primary shadow-sm">UMMD Magdeburg</span>
+</div>
+<!-- Legend -->
+<div class="absolute bottom-2 left-2 bg-white/95 border border-slate-200 rounded px-2 py-1 flex items-center gap-3 text-[10px] font-mono-tech text-slate-600">
+<span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-slate-500 inline-block"></span> Stroke Unit</span>
+<span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-primary inline-block"></span> Thrombectomy</span>
+</div>
+</div>
+</div>
+<!-- PRELIMINARY ROUTING Comparison -->
+<div class="bg-white border border-slate-200 rounded-lg overflow-hidden flex-1 flex flex-col justify-between">
+<div>
+<div class="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+<span class="text-[11px] font-mono-tech font-semibold uppercase tracking-widest text-slate-500">· 05 · PRELIMINARY ROUTING</span>
+</div>
+<div class="p-4 space-y-3">
+<!-- Strategy 1: Drip-and-ship -->
+<div class="p-3 rounded-lg border border-slate-200 bg-slate-50 space-y-1.5">
+<div class="flex items-center justify-between">
+<span class="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
+<span class="w-3 border-t-2 border-dashed border-slate-500 inline-block"></span>
+                  Drip-and-ship
+                </span>
+<span class="text-[11px] font-mono-tech text-slate-500">via SU Stendal</span>
+</div>
+<div class="grid grid-cols-2 gap-2 pt-1">
+<div class="bg-white px-2.5 py-1.5 rounded border border-slate-200">
+<div class="text-[10px] font-mono-tech text-slate-400">TO NEEDLE</div>
+<div class="text-sm font-mono-tech font-bold text-slate-900">58 min</div>
+</div>
+<div class="bg-white px-2.5 py-1.5 rounded border border-slate-200">
+<div class="text-[10px] font-mono-tech text-slate-400">TO GROIN</div>
+<div class="text-sm font-mono-tech font-bold text-slate-900">142 min</div>
+</div>
+</div>
+</div>
+<!-- Strategy 2: Mothership (Recommended) -->
+<div class="p-3 rounded-lg border border-primary bg-blue-50 space-y-1.5">
+<div class="flex items-center justify-between">
+<span class="text-xs font-semibold text-primary flex items-center gap-1.5">
+<span class="w-3 border-t-2 border-primary inline-block"></span>
+                  Mothership
+                </span>
+<span class="px-1.5 py-0.5 rounded bg-primary text-white text-[10px] font-mono-tech font-semibold">RECOMMENDED</span>
+</div>
+<div class="text-[11px] font-mono-tech text-slate-600">Direct to UMMD Magdeburg</div>
+<div class="grid grid-cols-2 gap-2 pt-1">
+<div class="bg-white px-2.5 py-1.5 rounded border border-blue-200">
+<div class="text-[10px] font-mono-tech text-slate-400">TO NEEDLE</div>
+<div class="text-sm font-mono-tech font-bold text-primary">74 min</div>
+</div>
+<div class="bg-white px-2.5 py-1.5 rounded border border-blue-200">
+<div class="text-[10px] font-mono-tech text-slate-400">TO GROIN</div>
+<div class="text-sm font-mono-tech font-bold text-primary">96 min</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Bottom Action: Unit Dropdown + Primary Dispatch Button -->
+<div class="p-4 border-t border-slate-200 bg-slate-50 space-y-2.5">
+<div>
+<label class="block text-[11px] font-mono-tech uppercase tracking-wider text-slate-500 mb-1" for="unit-select">Assign Rescue Unit</label>
+<select class="w-full rounded-lg border-slate-300 text-xs font-mono-tech font-medium text-slate-900 focus:border-primary focus:ring-primary" id="unit-select">
+<option value="RTW-SAW-01">RTW-SAW-01 · Salzwedel (4 min)</option>
+<option value="RTW-SAW-02">RTW-SAW-02 · Salzwedel (7 min)</option>
+<option value="NEF-SAW-01">NEF-SAW-01 · Notarzt (5 min)</option>
+</select>
+</div>
+<button class="w-full py-2.5 px-4 rounded-lg bg-primary text-white font-semibold text-sm hover:bg-blue-700 active:scale-95 transition-all flex items-center justify-center gap-2 shadow-sm" id="dispatch-btn" type="button">
+<span class="material-symbols-outlined text-[18px]">local_shipping</span>
+            Create case &amp; dispatch RTW
+          </button>
+</div>
+</div>
+</section>
+</main>
+<script>
+    // Tab switching
+    const tabButtons = document.querySelectorAll('.tab-btn');
+    tabButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        tabButtons.forEach(b => {
+          b.classList.remove('bg-blue-50', 'text-primary', 'border-blue-200');
+          b.classList.add('text-slate-600', 'border-transparent');
+        });
+        btn.classList.add('bg-blue-50', 'text-primary', 'border-blue-200');
+        btn.classList.remove('text-slate-600', 'border-transparent');
+      });
+    });
+
+    // Recording toggle
+    const toggleBtn = document.getElementById('toggle-rec-btn');
+    const recRing = document.getElementById('rec-ring');
+    const recDot = document.getElementById('rec-dot');
+    const recStatus = document.getElementById('rec-status');
+    let isRecording = true;
+
+    toggleBtn.addEventListener('click', () => {
+      isRecording = !isRecording;
+      if (isRecording) {
+        recRing.classList.remove('hidden');
+        recDot.classList.replace('bg-slate-400', 'bg-red-600');
+        recStatus.textContent = 'LIVE · Whisper-DE streaming';
+        toggleBtn.innerHTML = '<span class="material-symbols-outlined text-[16px]">stop</span> Stop recording';
+        toggleBtn.classList.replace('bg-primary', 'bg-red-600');
+        toggleBtn.classList.replace('hover:bg-blue-700', 'hover:bg-red-700');
+      } else {
+        recRing.classList.add('hidden');
+        recDot.classList.replace('bg-red-600', 'bg-slate-400');
+        recStatus.textContent = 'PAUSED · Audio buffered';
+        toggleBtn.innerHTML = '<span class="material-symbols-outlined text-[16px]">mic</span> Resume recording';
+        toggleBtn.classList.replace('bg-red-600', 'bg-primary');
+        toggleBtn.classList.replace('hover:bg-red-700', 'hover:bg-blue-700');
+      }
+    });
+
+    // Dispatch button feedback
+    const dispatchBtn = document.getElementById('dispatch-btn');
+    const unitSelect = document.getElementById('unit-select');
+    dispatchBtn.addEventListener('click', () => {
+      const unit = unitSelect.value;
+      dispatchBtn.innerHTML = `<span class="material-symbols-outlined text-[18px]">check_circle</span> Dispatched ${unit}`;
+      dispatchBtn.classList.replace('bg-primary', 'bg-green-700');
+      dispatchBtn.classList.replace('hover:bg-blue-700', 'hover:bg-green-800');
+    });
+  </script>
+</body></html>

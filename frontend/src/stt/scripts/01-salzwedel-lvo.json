@@ -1,0 +1,24 @@
+{
+  "id": "salzwedel-lvo",
+  "title": "Salzwedel · Mann, 78 · Aphasie, Hemiparese rechts, Blickwendung (RACE ~7)",
+  "location": { "lat": 52.8545, "lng": 11.1596, "text": "Altperverstraße 14, Salzwedel" },
+  "segments": [
+    { "speaker": "dispatcher", "text": "Notruf 112, Feuerwehr und Rettungsdienst. Wo genau ist der Notfallort?" },
+    { "speaker": "caller", "text": "In Salzwedel, Altperverstraße 14, im Erdgeschoss. Bitte kommen Sie schnell, mit meinem Vater stimmt etwas nicht." },
+    { "speaker": "dispatcher", "text": "Was genau ist passiert?" },
+    { "speaker": "caller", "text": "Er kann plötzlich nicht mehr richtig sprechen, er findet die Worte nicht. Sein Gesicht hängt rechts herunter und der rechte Arm fällt ihm einfach runter." },
+    { "speaker": "dispatcher", "text": "Wie alt ist Ihr Vater?" },
+    { "speaker": "caller", "text": "Er ist 78 Jahre alt." },
+    { "speaker": "dispatcher", "text": "Seit wann genau hat er diese Beschwerden?" },
+    { "speaker": "caller", "text": "Das hat ganz plötzlich angefangen, wir saßen am Kaffeetisch. Das war vor etwa 40 Minuten." },
+    { "speaker": "dispatcher", "text": "Kann er aufstehen?" },
+    { "speaker": "caller", "text": "Nein, das rechte Bein knickt sofort weg." },
+    { "speaker": "dispatcher", "text": "Wohin schaut er, kann er Sie ansehen?" },
+    { "speaker": "caller", "text": "Er schaut die ganze Zeit nur nach links." },
+    { "speaker": "dispatcher", "text": "Nimmt Ihr Vater Blutverdünner, zum Beispiel Marcumar oder Eliquis?" },
+    { "speaker": "caller", "text": "Nein, nur Tabletten für den Blutdruck." },
+    { "speaker": "dispatcher", "text": "Ist er Diabetiker oder hatte er einen Krampfanfall?" },
+    { "speaker": "caller", "text": "Nein, nichts davon." },
+    { "speaker": "dispatcher", "text": "Der Rettungswagen ist alarmiert. Bleiben Sie bei ihm und legen Sie nicht auf." }
+  ]
+}

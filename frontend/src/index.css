@@ -1,0 +1,148 @@
+/* Time Is Brain — design tokens + base styles (Tailwind v4).
+   Fonts are self-hosted via @fontsource-variable (imported in main.tsx), no Google Fonts CDN. */
+@import 'leaflet/dist/leaflet.css';
+@import 'tailwindcss';
+
+@theme {
+  /* typography */
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, Consolas, monospace;
+
+  /* ink / text */
+  --color-ink: #0f172a;
+  --color-ink-soft: #475569;
+  --color-ink-muted: #94a3b8;
+
+  /* surfaces + lines */
+  --color-canvas: #ffffff;
+  --color-surface: #f8fafc;
+  --color-line: #e2e8f0;
+  --color-line-strong: #cbd5e1;
+
+  /* semantic accents (base + tinted panel + strong for hover) */
+  --color-primary: #2563eb;
+  --color-primary-strong: #1d4ed8;
+  --color-primary-tint: #eff6ff;
+  --color-critical: #dc2626;
+  --color-critical-strong: #b91c1c;
+  --color-critical-tint: #fef2f2;
+  --color-secure: #15803d;
+  --color-secure-strong: #166534;
+  --color-secure-tint: #f0fdf4;
+  --color-warn: #d97706;
+  --color-warn-strong: #b45309;
+  --color-warn-tint: #fffbeb;
+
+  /* routing strategies on maps / charts */
+  --color-drip: #64748b;
+  --color-mother: #2563eb;
+
+  --radius-card: 8px;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-mono);
+    letter-spacing: -0.01em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+}
+
+/* Numbers: mono + tabular figures so clocks and minute columns never jitter. */
+@utility num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1, 'zero' 0;
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* "· 02 · ROUTING DECISION" section labels */
+@utility eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--color-ink-soft);
+}
+
+/* ---------- Leaflet tweaks ---------- */
+.leaflet-container {
+  font-family: var(--font-sans);
+  background: var(--color-surface);
+}
+
+.leaflet-tooltip.tib-tooltip {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  border: 1px solid var(--color-line);
+  border-radius: 6px;
+  box-shadow: none;
+  color: var(--color-ink);
+  padding: 2px 6px;
+}
+
+/* OSM fallback tiles, toned down to match the light Positron-style basemap */
+.tib-tiles-grey {
+  filter: grayscale(1) contrast(0.85) brightness(1.08);
+}
+
+/* divIcon wrappers: let our own markup define the look */
+.tib-marker {
+  background: transparent;
+  border: none;
+}
+
+@keyframes tib-pulse {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+.tib-pulse {
+  animation: tib-pulse 1.6s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tib-pulse {
+    animation: none;
+  }
+}
