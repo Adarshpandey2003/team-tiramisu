@@ -1,115 +1,179 @@
 # Time Is Brain: 3-minute pitch
 
-The numbers below come from [scenario-numbers.md](scenario-numbers.md) (deterministic engine, `matrix` provider, `constants_version` `81a7de8d6449`) and [backend/eval/README.md](../backend/eval/README.md). If the hospital data or the time constants change, re-run the scenarios and update this page. Do not round any number further than shown here.
+Every number on this page is produced by code. Do not round further or invent new ones. Sources:
+
+- SHOW cases: [scenario-numbers.md](scenario-numbers.md) (`scripts/scenario_numbers.py`)
+- 208-case evaluation against the CT ground truth: [evaluation.md](evaluation.md) (`backend/eval/routing_eval.py`, JSON in
+  `backend/eval/results/routing_eval.json`)
+- triage-extraction eval: [backend/eval/README.md](../backend/eval/README.md)
+
+Setting unless stated otherwise:
+- the official handout: 14 centers, 6 of them hubs;
+- the `realistic` time profile: DIDO 120, door-to-groin 90 direct and 45 after transfer, door-to-needle 30, 20 min on scene;
+- the offline OSRM matrix × 0.85;
+- the decision is taken when the ambulance leaves the scene.
+
+"Onset" means last-known-well for wake-up strokes. If the data or `time_profiles.yaml` change, re-run both scripts and update this
+page.
 
 ## Slide outline
 
 | # | Slide | On screen |
 |---|---|---|
 | 1 | **Title** | "Time Is Brain: the right stroke center, not just the nearest". Team Tiramisu, MedTech & More Hackathon Magdeburg 2026 |
-| 2 | **Problem** | "1.9 million neurons per minute" (Saver, *Stroke* 2006). Altmark map: nearest stroke unit vs nearest thrombectomy center. "Rule of thumb today: drive to the nearest hospital." |
-| 3 | **Our tool: 4 screens** | Screenshots: Dispatch · Ambulance · Hospital · Region (the `design/stitch/*.png` files or live screenshots) |
-| 4 | **Live demo** | Dispatch → Ambulance → Hospital (three tabs), ~60 s |
-| 5 | **Salzwedel scenario** | The two-row table (needle / groin), with **+101.7 min to thrombectomy** in large type |
-| 6 | **Not always "go big"** | Harz fallback (+109.7 min) and mild Stendal (stays local). Region heatmap: 679 of 2,295 cells favour going direct at RACE 7 |
-| 7 | **How the numbers are computed** | Precomputed OSRM matrix + time constants (YAML) + deterministic rule. The LLM only extracts fields |
-| 8 | **AI triage eval** | DeepSeek 152/152 fields, 1.9 s mean. Offline mock 142/152. Gemma 3n local: next |
-| 9 | **Privacy by design** | Data-flow table: sealed box to the receiving hospital, minimised payload, erasure, salted digests |
-| 10 | **Limitations and next steps** | Honest list (below) |
+| 2 | **The dilemma** | Map: nearest stroke unit vs nearest thrombectomy hub. "Drip-and-ship or mothership? RACECAT: no universal winner, it depends on geography and transfer performance." |
+| 3 | **SHOW-01 Salzwedel** (live demo) | Helicopter vs ground table (below). Large type: **90.1 min earlier to thrombectomy, lysis 11.6 min later** |
+| 4 | **SHOW-02 Harz at night** | No helicopter. Rule: Wernigerode. Expected-time mode: Magdeburg. "We show both, with the break-even." |
+| 5 | **The cost side: SHOW-07** | Bernburg is 6 min away, RACE 6 → UKMD, +21.3 min. CT: a seizure, not a stroke. SHOW-08 (a bleed): +17.0 min, but to a hub |
+| 6 | **Evaluation: 208 cases vs CT** | Four policies scored against the ground truth (table below). Headline: **LVO median onset-to-groin −33.2 min; lysable strokes +1.0 min to thrombolysis** |
+| 7 | **What our result depends on** | DIDO, time profile, 30 min cap, helicopter threshold, p_lvo curve (sensitivity table below) |
+| 8 | **Privacy by design** | Alert sealed for the receiving hospital, minimal payload (no name or age), erasure, salted digests |
+| 9 | **Next steps + ask** | Mentor decisions, real DIDO data, frontend switches, hub capacity |
 
 ## Script (≈ 3:00)
 
-**[0:00–0:25] Problem (slide 2)**
-> A large-vessel stroke costs about 1.9 million neurons every minute it goes untreated. Two treatments race against that clock. Thrombolysis is available at any stroke unit. Thrombectomy, the only effective treatment for a large-vessel occlusion, is available only at a few centers. In rural Saxony-Anhalt the nearest stroke unit is often *not* a thrombectomy center. Today the paramedic decides by rule of thumb, usually "nearest hospital", and the patient then waits for a secondary transfer.
+**[0:00–0:15] The dilemma (slide 2)**
+> Every minute of stroke costs about 1.9 million neurons. Every stroke unit can give thrombolysis, but only six hospitals in
+> Saxony-Anhalt can do thrombectomy. With no CT on scene, the crew has to choose: the nearest unit, or drive past it to a hub.
+> The RACECAT trial found no universal winner. Our tool works out the answer for each patient, live, and shows its reasons.
 
-**[0:25–0:45] Our tool (slide 3)**
-> Time Is Brain is a routing decision aid with four screens. **Dispatch** turns the emergency call into structured fields while the caller is still talking. **Ambulance** scores RACE and gets a recommendation with the reasons. **Hospital** receives an encrypted pre-alert that only it can read. **Region** shows the whole state at once.
+**[0:15–0:55] SHOW-01 Salzwedel (slide 3, live demo)**
+> West of Salzwedel. RACE 7, so about a 51 percent chance of a large-vessel occlusion. It is daytime and the helicopter is free.
+> The nearest unit, Gardelegen, cannot do thrombectomy. The rule of thumb sends the patient there, then transfers them to
+> Magdeburg: groin puncture 218.6 minutes after leaving the scene. We fly direct to Klinikum Magdeburg: groin puncture at
+> **128.5 minutes, 90.1 minutes earlier**, with thrombolysis only **11.6 minutes later**.
+> Now take the same patient without the helicopter. Going direct by road delays thrombolysis by 39.2 minutes. That is over our
+> 30-minute cap, so the rule stops at Gardelegen, and the screen says why.
 
-**[0:45–1:45] Demo and Salzwedel scenario (slides 4–5)**
-> A synthetic call from Salzwedel in the Altmark. A 78-year-old man has aphasia, right-sided weakness and gaze deviation. The symptoms started suddenly about 40 minutes before the call. The transcript fills the fields and the dispatcher dispatches the Salzwedel ambulance. On scene the crew scores **RACE 7**, so a large-vessel occlusion is suspected.
->
-> Salzwedel has no stroke unit. The nearest one is **Uelzen**, across the border in Lower Saxony, **55 min** away, and it does not do thrombectomy. The rule of thumb drives to Uelzen. Lysis starts at **85 min**, but thrombectomy only after a transfer to Lüneburg, at **244 min**.
->
-> Our tool recommends going **direct to Lüneburg**, **83 min** away. Thrombectomy starts at **143 min**. That is **102 minutes earlier**, about one hour forty, and thrombolysis comes only **28 minutes later**, within the accepted 30-minute limit. The screen shows exactly this explanation in plain words.
->
-> The pre-alert is sealed for Lüneburg. Lüneburg opens it in its browser. Uelzen sees that an alert exists, but only as a lock.
-
-| Salzwedel, RACE 7, LKW 60 min, phase `scene` | First hospital | Drive | Needle | Groin |
+| SHOW-01, RACE 7 (p_lvo 0.51), realistic | First hospital | Needle | Groin | Onset → groin |
 |---|---|---|---|---|
-| Baseline: nearest stroke unit, then transfer | Uelzen → Lüneburg | 54.7 (+ 39.7 transfer) | **84.7** | **244.4** |
-| **Recommended: direct (mothership)** | Lüneburg | 82.7 | **112.7** | **142.7** |
-| Difference | | | −28.1 (lysis later) | **+101.7 earlier** |
+| Helicopter: nearest unit, then transfer | Gardelegen ✈ → KMD ✈ | 56.9 | 218.6 | 287.6 |
+| **Helicopter: direct (our recommendation)** | **KMD ✈** | **68.5** | **128.5** | **197.5** |
+| Ground: nearest unit, then transfer (**rule**) | Gardelegen → KMD | 72.1 | 248.7 | 317.7 |
+| Ground: direct (**expected-time mode**) | KMD | 111.3 | 171.3 | 240.3 |
 
-Robustness: live OSRM gives **+101.6 min** and haversine **+99.3 min**. Sensitivity checks: if Lüneburg is not counted as a thrombectomy center, the patient goes direct to Braunschweig and saves **152 min**. Direct to Magdeburg (KMD) would save about **94 min**, but the engine does not pick it because the extra needle delay (35 min) is above the 30-minute limit.
+Times are minutes after leaving the scene; last-known-well was 69 min earlier. CT ground truth: LVO (basilar).
 
-**[1:45–2:05] Not always "go big" (slide 6)**
-> The same rule inside the state: in the **Harz (Hasselfelde)** at RACE 7, going direct to Bernburg instead of Wernigerode and then Braunschweig saves **109.7 min** to thrombectomy, with thrombolysis **28.5 min** later. A **mild stroke in Stendal** (RACE 3) stays at the local stroke unit, because lysis comes 42 minutes sooner there. The Region view shows the whole state at RACE 7: **679 of 2,295** grid cells favour going direct. They cluster in the Altmark, the Harz and the edges.
+**[0:55–1:20] SHOW-02 Harz at night (slide 4)**
+> In the Harz at night, in fog, there is no helicopter. Going direct to Magdeburg saves 95.7 minutes to thrombectomy, but
+> thrombolysis comes 35.8 minutes later. Our rule stays at Wernigerode. Our second mode weighs both treatments by the LVO
+> probability: 64 percent here, and going direct pays off above 27 percent. So it says Magdeburg. The CT shows an LVO.
+> We show both answers. Which one is the default is a clinical decision, and we are asking our mentor to make it.
 
-| Harz (Hasselfelde), RACE 7, LKW 60 min | Needle | Groin |
-|---|---|---|
-| Baseline: Wernigerode → Braunschweig | 68.5 | 236.6 |
-| **Recommended: direct to Bernburg** | 96.9 | 126.9 |
-| Difference | −28.5 | **+109.7** |
+**[1:20–1:40] The cost side (slide 5)**
+> Routing on a score has a price. SHOW-07: RACE 6, Bernburg is 6 minutes away, and we drive to Magdeburg, 21.3 minutes
+> further. The CT shows a seizure, not a stroke. SHOW-08 is a bleed: 17.0 minutes extra, but to a hub where neurosurgery is
+> likely. We count these costs and show them.
 
-**[2:05–2:25] How the numbers are computed (slide 7)**
-> No AI makes the routing decision. Drive times come from a travel-time matrix that we precomputed once from the public OSRM road router. It covers 2,295 grid points every 3 km across the state, 21 hospitals including the ones across the border, and a hospital-to-hospital transfer matrix. The lookup runs offline, so incident coordinates never leave the system. Clinical times are a YAML file that the organisers can edit. Every decision records which version it used.
+**[1:40–2:15] Evaluation (slide 6)**
+> We scored all 208 handout cases against the CT ground truth. The routing code never reads that file. Against "always the
+> nearest unit", our rule cuts the **median onset-to-groin time for the 61 LVO patients from 299.5 to 266.3 minutes**.
+> The 23 patients it redirects gain **96.1 minutes** each on average, and no patient is slower. The 57 strokes that could be
+> lysed lose **1.0 minute** on average, and none of them misses the 4.5-hour window. We send 5 of the 56 mimics and TIAs past
+> their local unit. "Always hub" would send 27.
 
-Time constants (`backend/data/time_constants.yaml`, minutes):
-
-| Constant | Value |
-|---|---|
-| Response to scene | 12 |
-| On scene | 20 |
-| Door-to-needle (any stroke unit) | 30 |
-| Door-to-groin, direct arrival | 60 |
-| Door-to-groin after transfer | 45 |
-| Door-in-door-out at the first stroke unit | 90 |
-| Transfer overhead | 15 |
-| Ambulance speed factor | 1.0 (civilian car times, no blue lights) |
-| Max accepted extra needle delay to go direct | 30 |
-| Lysis window | 270 (4.5 h) |
-| Thrombectomy window | 1440 (24 h; > 360 needs advanced imaging) |
-| RACE LVO threshold | 5 |
-
-Rule: RACE < 5 → nearest stroke unit (fastest needle). RACE ≥ 5 → go direct if that reaches groin puncture earlier **and** delays lysis by ≤ 30 min, or if lysis is not possible (outside 4.5 h, or on anticoagulants).
-
-**[2:25–2:40] AI triage eval (slide 8)**
-> The LLM does one job: it extracts fields from the call and phrases the next question. We evaluated it on 24 synthetic English-language calls with 152 field checks. DeepSeek scored **152 of 152**, with valid JSON every time, at **2.0 s mean and 2.3 s p95** latency with reasoning switched off. Reasoning made it slower (13–16 s mean) and no more accurate. DeepSeek is a cloud API outside the EU, so we use it **only in development with synthetic data**. The production target is **Gemma 3n running locally in Ollama**, behind the same interface and switched by config. Its eval row is the next step. An offline keyword fallback also scores 152 of 152 (its rules were written against these calls), so the demo works with no network at all.
-
-| Provider | Field accuracy | Fully correct calls | JSON valid | Latency mean / p95 |
+| 208 cases, realistic, helicopter per case | Always nearest unit | Always hub | **RACE rule (ours)** | Expected-time mode |
 |---|---|---|---|---|
-| DeepSeek `deepseek-v4-pro`, reasoning off (dev only) | 152/152 (100 %) | 24/24 | 100 % | 1.93 s / 2.34 s |
-| Offline mock (keyword rules, safety net) | 142/152 (93.4 %) | 16/24 | 100 % | 0.00 s / 0.01 s |
-| Gemma 3n `gemma3n:e4b` via Ollama (local, production target) | not measured yet | | | |
+| LVO (61): median onset → groin, min | 299.5 | 256.1 | **266.3** | 256.1 |
+| LVO: groin within 6 h | 43 | 52 | **49** | 51 |
+| LVO: mean minutes saved vs nearest | 0.0 | 48.1 | **36.2** | 46.9 |
+| Lysable non-LVO (57): mean extra minutes to needle | 0.0 | 7.5 | **1.0** | 2.8 |
+| Lysable non-LVO: lysis window lost | 0 | 0 | **0** | 0 |
+| Mimic + TIA (56): driven past the nearest unit | 0 | 27 | **5** | 9 |
+| Bleeds (22): first door is a hub | 12 | 22 | **17** | 21 |
+| All 208: first door is a hub (hub load) | 109 | 208 | **150** | 174 |
+| Outcome proxy (0–1, linear decay, higher = better) | 0.265 | 0.306 | **0.299** | 0.311 |
 
-Caveat: the team wrote these 24 transcripts. They are clean and short, so 100 % means "no obvious failure", not clinical validity.
+The hindsight oracle, which knows the CT result, scores 0.315 on the outcome proxy. On these 208 cases, RACE ≥ 5 has a
+sensitivity of 0.85, a specificity of 0.72 and a PPV of 0.56.
 
-**[2:40–2:55] Privacy (slide 9)**
-> The hospital gets only what it needs: RACE, LVO flag, last-known-well, anticoagulants, an age band and the ETA. No name, address or phone number. The alert is sealed with the hospital's public key, and its secret key never touches our server. One delete erases the case, the ciphertext and the digest salts. The salted digests on a public ledger then become unlinkable, which is how an immutable ledger and the right to erasure can coexist. Details are in [privacy-note.md](privacy-note.md).
+**[2:15–2:35] What it depends on (slide 7)**
+> The biggest dependency is door-in-door-out, the time the patient spends at the first hospital before a transfer. At the
+> real-world 120 minutes, our rule saves LVO patients 36.2 minutes on average. At the 60-minute target it saves 13.6. The
+> 30-minute cap is our own choice. At 45 minutes the saving rises to 43.6, and thrombolysis comes 1.5 minutes later on average.
+> The helicopter threshold hardly matters. Each of these is one line in a config file.
+
+| Sensitivity (realistic, RACE rule) | Value | LVO mean saving vs nearest | Non-LVO mean needle delay | Mimic + TIA bypassed |
+|---|---|---|---|---|
+| DIDO | 60 / 90 / **120** | 13.6 / 24.9 / **36.2** | 1.0 / 1.0 / **1.0** | 5 / 5 / **5** |
+| Max extra lysis delay (cap, team choice) | 15 / **30** / 45 | 25.0 / **36.2** / 43.6 | 0.7 / **1.0** / 1.5 | 4 / **5** / 5 |
+| Helicopter min. gain (team choice) | 0 / **10** / 20 | 36.0 / **36.2** / 37.1 | 1.1 / **1.0** / 1.0 | 5 / **5** / 5 |
+| Time profile `target` (DIDO 60, DTG 60/30) | – | 19.3 | 1.0 | 5 |
+
+The p_lvo curve affects only the expected-time mode. It is built from the handout's sensitivity 0.84, specificity 0.73 and
+25 % prevalence, logistic in RACE. At DIDO 60 the rule beats always-hub on the outcome proxy (0.308 vs 0.306).
+
+**[2:35–2:55] Privacy (slide 8)**
+> Routing runs on an offline matrix, so incident locations never leave the system. The pre-alert is sealed with the receiving
+> hospital's public key, and only that hospital can open it. It carries the RACE score, last-known-well, anticoagulants and the
+> arrival time. There is no name, no address and no age. One delete erases the case, the ciphertext and the digest salts. After
+> that, the public digests can no longer be linked to anyone.
 
 **[2:55–3:00] Close**
-> In Salzwedel: one hour forty minutes sooner to thrombectomy. Thank you.
+> Salzwedel: 90 minutes sooner to thrombectomy. Across all 208 cases: 33 minutes off the LVO median, for 1 minute of thrombolysis.
+> Thank you.
 
-## Honest limitations (slide 10, left)
+## How it works (backup slide)
 
-- **Hospital data is unverified.** All 21 hospitals have `verified=false`. They were compiled from the DSG directory (11/2026) and hospital websites. Thrombectomy capability at Lüneburg and Braunschweig is assumed from their supraregional status. The Salzwedel result depends on Lüneburg; the sensitivity check above covers the case where it is excluded.
-- **Time constants are defaults**, not measured Saxony-Anhalt values (DTN, DIDO, transfer overhead). They are one YAML edit away from the organisers' numbers.
-- **Drive times are civilian car times** without blue lights. The matrix is pessimistic in absolute terms (+3 % to +21 % vs live OSRM; the Harz is the worst). Minutes *saved* are robust (Salzwedel: 101.7 matrix vs 101.6 live). Straight-line haversine flips the Harz decision, which is why the demo uses the road matrix.
-- The 4.5 h / 30 min thresholds are one simplified rule. The tool does not model imaging-based selection beyond 6 h, center capacity or helicopter transport.
-- **The triage eval is small** (24 synthetic calls written by the team). Gemma 3n is not measured yet.
-- **Prototype security:** cases are in memory, there is no authentication, and the WebSocket rooms trust the URL. The ledger is simulated.
+- **No AI makes the routing decision.** A deterministic engine (`backend/app/routing/engine.py`) always computes both strategies
+  and explains its recommendation in 3–6 plain sentences. Every decision records the `constants_version` it used.
+- **Two decision modes:**
+  - `rule` (default): with RACE ≥ 5, go direct if that reaches groin puncture sooner **and** delays the needle by ≤ 30 min,
+    or if lysis is impossible anyway.
+  - `expected`: minimise p_lvo · groin + (1 − p_lvo) · needle.
+  - Shared guard in both modes: never give up a still-possible thrombolysis because of a score.
+- **Travel times:** a precomputed OSRM matrix (2,295 grid points every 3 km, plus hospital-to-hospital transfers) × 0.85 for
+  blue-light driving. Helicopter leg = 10 min dispatch + km / 220 km/h + 5 min landing. It is used only when it beats the road by
+  ≥ 10 min. Region heatmap at RACE 7, LKW 60: 741 of 2,295 cells favour going direct.
+- **The LLM only extracts fields** from the emergency call. On 24 synthetic calls (152 checks), DeepSeek scored 152/152 at
+  2.04 s mean latency (development only, synthetic data). The production target is a local model (Gemma 3n via Ollama), not
+  measured yet.
 
-## Next steps (slide 10, right)
+## What our result depends on (slide 7, full list)
 
-1. Swap in the organisers' hospital list and time constants, verify thrombectomy capability, re-run the scenarios.
-2. Run the eval on Gemma 3n locally. Fine-tune it on synthetic calls with LoRA if needed, and plug it in via `LLM_MODEL`.
-3. Calibrate the ambulance speed factor and the time constants against real dispatch data. Use a finer grid (1–2 km).
-4. Self-hosted routing engine, local speech-to-text (Whisper), authentication per role (OIDC/mTLS), hospital keys on smartcard or HSM.
-5. A real Hedera HCS topic for the event digests. A DPIA and a clinical evaluation with Universitätsmedizin Magdeburg.
+| Dependency | Where | Effect |
+|---|---|---|
+| DIDO at the first unit (handout: target 60, real median "often > 120") | `time_profiles.yaml` | Largest lever: LVO saving 13.6 → 36.2 min (DIDO 60 → 120) |
+| Door-to-groin (direct 60–90, transfer 30–45) | profile `target` / `realistic` | Rule saving 19.3 (target) vs 36.2 (realistic) |
+| 30 min cap on extra lysis delay (**team choice**) | `max_needle_delay_min` | Cap 15 → 25.0, cap 45 → 43.6 min LVO saving. A 45 min cap flips SHOW-01 (ground) and SHOW-02 to direct |
+| Helicopter threshold 10 min and liftoff covering the approach (**team choices**) | `helicopter_min_gain_min` | Small (36.0–37.1) |
+| p_lvo curve from RACE (handout sens/spec, logistic) | `lvo_*` in YAML, `lvo.py` | Expected-time mode only. Not fitted on the ground truth |
+| RACE ≥ 5 accuracy (synthetic: sens 0.85 / spec 0.72) | handout generator | Every false positive is a bypass. Under the rule: 5 mimics, 8 non-LVO, 5 bleeds |
+| Synthetic cases and onset-to-call times (log-normal, median 60 min) | handout | Absolute minutes. Differences between policies are more robust |
+| Matrix car times × 0.85 (2–4 % pessimistic vs live OSRM) | `travel_matrix.json` | Absolute minutes. Both strategies share the bias, so savings are less affected |
+
+Not modelled:
+- **Hub capacity.** The rule sends 150 of 208 patients to a hub first, nearest-unit routing 109.
+- **In-hospital delays by time of day.**
+- **Re-routing en route.**
+- **Imaging-based selection beyond 6 h.**
+
+## Next steps (slide 9)
+
+1. **Mentor decisions:** rule or expected-time mode as the default; whether the 30 min cap is clinically right; a realistic DIDO
+   for the region (see [mentor-questions.md](mentor-questions.md)).
+2. Calibrate DIDO, door-to-groin times and helicopter bases and availability with regional registry data, then re-run
+   `routing_eval.py`.
+3. **Frontend:** profile, mode and helicopter switches, and a SHOW-case loader. The backend case flow already carries
+   `helicopter_available`, `time_profile`, `decision_mode` and `response_min` (api-contract.md, follow-up 10).
+4. Model hub capacity and re-routing en route. Measure a local LLM (Gemma 3n) on the triage eval.
+5. **Production privacy:** per-role authentication, hospital keys on a smartcard, an HSM or the TI PKI, a real Hedera topic,
+   and a DPIA.
+
+## Honest limitations
+
+- All 208 cases are synthetic (handout seed 20261204). The outcome proxy is a linear index, not mRS.
+- The decision is taken once, at the scene. Anticoagulation is unknown on scene, so routing assumes lysis is possible.
+- **Prototype security:** cases are kept in memory, there is no authentication, and the ledger is simulated.
 
 ## Demo checklist (before going on stage)
 
-- `python scripts\dev.py` is running. The badge shows the intended model. Use `--mock` if the network is unreliable.
-- Dispatch is on **scripted replay** with the Salzwedel call. The microphone is not needed.
-- The Hospital tab for `LG` has `backend/keys/LG.key` loaded. A second tab for `UEL` shows the 🔒.
-- The Region tab is on RACE 7 / LKW 60, with the Salzwedel scenario ready.
+- `python scripts\dev.py` is running (backend `:8000`) with `ROUTING_PROVIDER=matrix` and `INCLUDE_EXTENSION_HOSPITALS=false`.
+- **SHOW-01 numbers live:** `GET /api/scenarios/SHOW-01/decision?profile=realistic&mode=rule` gives the helicopter row, and
+  `...&helicopter=false` the ground row. For SHOW-02, add `&mode=expected`.
+- **Case flow:** create the case with `helicopter_available: true, time_profile: "realistic", decision_mode: "rule"` (the backend
+  supports this). If the frontend does not send these fields yet, the case decides **ground-only and recommends Gardelegen**.
+  In that case, use the scenario decision view for the helicopter row.
+- The Hospital tab for `KMD` has `backend/keys/KMD.key` loaded. A second hospital tab (e.g. `GA`) shows the lock.
+- If anything in `backend/data/` changed, re-run `cd backend && .venv/Scripts/python eval/routing_eval.py`. The numbers above
+  must match its output.

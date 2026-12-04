@@ -49,13 +49,14 @@ def test_full_flow_dispatch_race_prealert_status(client, fake_routing, hospital_
     payload = json.loads(open_sealed(record["ciphertext_b64"], hospital_keys[TC]))
     assert payload == {
         "case_id": case_id, "race": 7, "lvo_suspected": True, "last_known_well": "2026-12-04T09:00:00Z",
-        "anticoagulants": False, "age_band": "70-79", "eta_iso": payload["eta_iso"], "strategy": "mothership",
+        "anticoagulants": False, "age_band": None, "eta_iso": payload["eta_iso"], "strategy": "mothership",
         "unit_id": "RTW-SAW-1",
     }
     eta_min = (parse_iso(payload["eta_iso"]) - parse_iso(record["created_at"])).total_seconds() / 60
     assert eta_min == pytest.approx(50)                         # mothership drive time (scene phase)
     plaintext = open_sealed(record["ciphertext_b64"], hospital_keys[TC]).decode()
-    for secret in ("Musterweg", "3901", "52.85", "11.15", "Salzwedel"):
+    assert payload["age_band"] is None                          # privacy by design: no age in the pre-alert
+    for secret in ("Musterweg", "3901", "52.85", "11.15", "Salzwedel", "74"):
         assert secret not in plaintext                          # minimised: no address/phone/coordinates
 
     case = client.get(f"/api/cases/{case_id}").json()
@@ -143,8 +144,7 @@ def test_erasure_removes_case_relay_rows_and_salts(client, fake_routing):
     assert again["erased"] == {"case": False, "relay_rows": 0, "salts": 0}
 
 
-def test_age_band_and_minutes_since():
-    assert [service.age_band(a) for a in (None, 5, 70, 79, 80, 95)] == [None, "0-9", "70-79", "70-79", "80-89", "90+"]
+def test_minutes_since():
     now = datetime(2026, 12, 4, 10, 0, tzinfo=timezone.utc)
     assert service.minutes_since("2026-12-04T09:00:00Z", now) == 60
     assert service.minutes_since("2026-12-04T09:00:00", now) == 60        # naive -> UTC

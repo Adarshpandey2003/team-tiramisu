@@ -1,38 +1,34 @@
+import { StatusDot } from '@astryxdesign/core/StatusDot'
+import { Text } from '@astryxdesign/core/Text'
 import type { LlmHealth } from '../api/types'
 import { useLlmHealth } from '../hooks/useLlmHealth'
-import { Chip } from './Chip'
 
 export interface ModelBadgeProps {
   /** Pass health explicitly (e.g. from an ExtractResponse); otherwise `useLlmHealth()` is used. */
   health?: Pick<LlmHealth, 'model' | 'is_local'> & Partial<Pick<LlmHealth, 'ok' | 'latency_ms' | 'provider'>>
-  /** Show latency in ms when known. */
+  /** Show the response time when known. */
   showLatency?: boolean
-  className?: string
 }
 
-/**
- * Active LLM badge: green "gemma3n:e4b · local" or amber "deepseek-chat · cloud · dev only".
- * Red when the provider health check fails.
- */
-export function ModelBadge({ health, showLatency, className }: ModelBadgeProps) {
+/** Which language model read the call and where it runs: green on this server, amber in a cloud API (dev only). */
+export function ModelBadge({ health, showLatency }: ModelBadgeProps) {
   const q = useLlmHealth()
   const h = health ?? q.data
-  if (!h) {
-    return (
-      <Chip tone={q.isError ? 'critical' : 'neutral'} dot className={className}>
-        {q.isError ? 'model · unavailable' : 'model · …'}
-      </Chip>
-    )
-  }
-  const failing = h.ok === false
-  const tone = failing ? 'critical' : h.is_local ? 'secure' : 'warn'
-  const where = h.is_local ? 'local' : 'cloud · dev only'
-  const latency = showLatency && h.latency_ms != null ? ` · ${Math.round(h.latency_ms)} ms` : ''
-  const title = `LLM provider: ${h.provider ?? '?'} — ${h.is_local ? 'runs locally, no data leaves the system' : 'third-party cloud API, synthetic data only'}${failing ? ' (health check failing)' : ''}`
+  const failing = h?.ok === false
+  const variant = !h ? (q.isError ? 'error' : 'neutral') : failing ? 'error' : h.is_local ? 'success' : 'warning'
+  const text = !h
+    ? q.isError
+      ? 'Language model unavailable'
+      : 'Checking the language model'
+    : `${h.model}, ${h.is_local ? 'runs on our server' : 'cloud API, synthetic calls only'}${
+        showLatency && h.latency_ms != null ? `, ${(h.latency_ms / 1000).toFixed(1)} s` : ''
+      }${failing ? ', not responding' : ''}`
   return (
-    <Chip tone={tone} dot title={title} className={className}>
-      {h.model} · {where}
-      {latency}
-    </Chip>
+    <span className="inline-flex min-w-0 items-center gap-1.5">
+      <StatusDot variant={variant} label={text} />
+      <Text type="supporting" color="secondary" maxLines={1}>
+        {text}
+      </Text>
+    </span>
   )
 }

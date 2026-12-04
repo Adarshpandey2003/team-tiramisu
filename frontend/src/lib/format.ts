@@ -116,6 +116,12 @@ export function fmtStrategy(key: string): string {
   return key.replace(/_/g, ' ')
 }
 
+/** The same two strategies in words anyone understands; shown next to the clinical term. */
+export const STRATEGY_PLAIN: Record<string, string> = {
+  drip_and_ship: 'Nearest stroke unit first',
+  mothership: 'Direct to thrombectomy centre',
+}
+
 /** Human label for a `CaseStatus`. */
 export function fmtStatus(status: string): string {
   return status.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())

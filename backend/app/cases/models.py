@@ -8,6 +8,18 @@ from app.triage.schema import RaceItems, TriageExtraction
 
 CaseStatus = Literal["new", "dispatched", "on_scene", "transporting", "arrived", "treated", "closed"]
 Role = Literal["dispatch", "ambulance", "hospital", "region"]
+TimeProfile = Literal["target", "realistic"]
+DecisionMode = Literal["rule", "expected"]
+
+
+class RoutingOptions(BaseModel):
+    """Optional, additive (2026-12-04): per-case routing inputs so the live demo can reproduce the handout SHOW cases.
+    All default to null = server default (no helicopter, TIME_PROFILE, DECISION_MODE, profile response time).
+    Passed to routing.decide as DecideRequest.helicopter_available / profile / decision_mode / response_min."""
+    helicopter_available: bool | None = None   # daylight, no fog/snow, helicopter free
+    time_profile: TimeProfile | None = None
+    decision_mode: DecisionMode | None = None
+    response_min: float | None = Field(default=None, ge=0)   # call -> ambulance on scene (dispatch phase only)
 
 
 class Location(BaseModel):
@@ -26,7 +38,7 @@ class CaseTimestamps(BaseModel):
     groin: str | None = None
 
 
-class Case(BaseModel):
+class Case(RoutingOptions):
     """In-memory case. Address/callback are visible to dispatch + ambulance only, NEVER in the pre-alert."""
     id: str                                   # "TIB-XXXXXX", random, not guessable
     status: CaseStatus = "new"
@@ -46,7 +58,7 @@ class Case(BaseModel):
     timestamps: CaseTimestamps
 
 
-class CreateCaseRequest(BaseModel):
+class CreateCaseRequest(RoutingOptions):
     location: Location
     address_text: str | None = None
     callback_number: str | None = None
@@ -60,15 +72,17 @@ class DispatchRequest(BaseModel):
     unit_id: str
 
 
-class RaceRequest(BaseModel):
+class RaceRequest(RoutingOptions):
+    """Routing options sent here (non-null) replace the case's stored values; omitted/null = unchanged."""
     items: RaceItems
     lkw_iso: str | None = None
     anticoagulants: bool | None = None
 
 
-class UpdateCaseRequest(BaseModel):
+class UpdateCaseRequest(RoutingOptions):
     """PATCH /api/cases/{id}: correct the patient facts. Omitted field = unchanged, explicit null = unknown
-    (location cannot be null). Uses model_fields_set to tell the two apart."""
+    (location cannot be null). Uses model_fields_set to tell the two apart. The routing options follow the same
+    rule (explicit null = back to the server default)."""
     lkw_iso: str | None = None
     anticoagulants: bool | None = None
     age: int | None = Field(default=None, ge=0, le=130)
@@ -106,7 +120,7 @@ class PrealertPayload(BaseModel):
     lvo_suspected: bool
     last_known_well: str | None
     anticoagulants: bool | None
-    age_band: str | None               # "70-79"
+    age_band: str | None = None        # always null since 2026-12-04 (privacy by design; kept for compatibility)
     eta_iso: str | None
     strategy: str
     unit_id: str | None

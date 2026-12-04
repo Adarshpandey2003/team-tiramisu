@@ -18,7 +18,7 @@ from app.privacy import keys
 from app.routing import service as routing_service
 from app.routing.models import Decision, DecideRequest, StrategyResult
 
-SU, TC, OTHER = "HZW", "UKMD", "BGH"     # stroke unit, thrombectomy centre, an uninvolved hospital
+SU, TC, OTHER = "WR", "UKMD", "BGH"       # stroke unit, thrombectomy centre, an uninvolved hospital
 
 
 def make_decision(req: DecideRequest) -> Decision:

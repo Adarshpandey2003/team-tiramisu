@@ -18,12 +18,15 @@ import type {
   RaceRequest,
   RegionGrid,
   RelayRecord,
+  Scenario,
   StatusEvent,
+  TimeProfile,
+  DecisionMode,
   UpdateCaseRequest,
 } from './types'
 
-// RegionGrid moved to the contract file; re-exported so `import type { RegionGrid } from './client'` keeps working.
-export type { RegionGrid } from './types'
+// Moved to the contract file; re-exported so `import type { RegionGrid, Scenario } from './client'` keeps working.
+export type { RegionGrid, Scenario } from './types'
 
 // ---------- local types (not in the contract file types.ts) ----------
 
@@ -33,6 +36,8 @@ export interface ApiHealth {
   llm_provider: string
   routing_provider: string
   relay_store: string
+  /** Only the dev mock sets this (npm run dev:mock): demo hospital keys can be fetched. */
+  demo?: boolean
 }
 
 export interface Unit {
@@ -40,17 +45,6 @@ export interface Unit {
   name: string
   base_lat: number
   base_lng: number
-}
-
-export interface Scenario {
-  id: string
-  name: string
-  description: string
-  lat: number
-  lng: number
-  race: number
-  lkw_minutes_ago: number
-  anticoagulants: boolean
 }
 
 export type LedgerEvent = 'alarm' | 'routing' | 'prealert' | 'arrival' | 'needle' | 'groin'
@@ -84,10 +78,22 @@ export interface RegionGridQuery {
   race?: number
   lkw_minutes_ago?: number | null
   anticoagulants?: boolean | null
+  /** Time profile; omitted = server default (realistic). The grid is always ground transport, rule mode. */
+  profile?: TimeProfile | null
 }
 
-/** `{hospital_id: public_key_b64}` */
-export type PubkeyMap = Record<string, string>
+export interface ScenarioQuery {
+  /** true = all 208 handout cases instead of the 8 SHOW cases. */
+  all?: boolean
+  profile?: TimeProfile | null
+}
+
+export interface ScenarioDecisionQuery {
+  profile?: TimeProfile | null
+  mode?: DecisionMode | null
+  /** false = ignore the case's helicopter availability. */
+  helicopter?: boolean
+}
 
 /** GET /api/stt/health — local faster-whisper status (never triggers a model load). */
 export interface SttHealth {
@@ -119,6 +125,9 @@ export interface SttTranscribeResponse {
   device: string
   is_local: boolean
 }
+
+/** `{hospital_id: public_key_b64}` */
+export type PubkeyMap = Record<string, string>
 
 // ---------- fetch wrapper ----------
 
@@ -253,7 +262,20 @@ export const getGeometry = (q: GeometryQuery, signal?: AbortSignal) =>
 export const getRegionGrid = (q: RegionGridQuery = {}, signal?: AbortSignal) =>
   request<RegionGrid>('GET', '/api/region/grid', { query: { ...q }, signal })
 
-export const getScenarios = (signal?: AbortSignal) => request<Scenario[]>('GET', '/api/region/scenarios', { signal })
+/** The 8 handout SHOW cases (or all 208 with `{all: true}`). `lkw_minutes_ago` is at the scene decision point. */
+export const getScenarios = (q: ScenarioQuery = {}, signal?: AbortSignal) =>
+  request<Scenario[]>('GET', '/api/region/scenarios', { query: { all: q.all ? 1 : undefined, profile: q.profile }, signal })
+
+/** All 208 handout cases (`showcase` true = only SHOW, false = only SYN). */
+export const getAllScenarios = (q: { showcase?: boolean; profile?: TimeProfile | null } = {}, signal?: AbortSignal) =>
+  request<Scenario[]>('GET', '/api/scenarios', { query: { ...q }, signal })
+
+export const getScenario = (caseId: string, profile?: TimeProfile | null, signal?: AbortSignal) =>
+  request<Scenario>('GET', `/api/scenarios/${enc(caseId)}`, { query: { profile }, signal })
+
+/** Engine decision for one handout case at the scene decision point. */
+export const getScenarioDecision = (caseId: string, q: ScenarioDecisionQuery = {}, signal?: AbortSignal) =>
+  request<Decision>('GET', `/api/scenarios/${enc(caseId)}/decision`, { query: { ...q }, signal })
 
 // ---------- triage ----------
 
@@ -289,7 +311,10 @@ export const getCase = (caseId: string, signal?: AbortSignal) =>
 
 export const createCase = (req: CreateCaseRequest) => request<Case>('POST', '/api/cases', { body: req })
 
-/** Correct LKW / anticoagulants / age / location. `null` resets a fact to unknown; omitted keys stay. */
+/**
+ * Correct LKW / anticoagulants / age / location / routing options. `null` resets a fact to unknown (or a routing
+ * option to the server default); omitted keys stay. The server re-decides and emits `case.updated`.
+ */
 export const patchCase = (caseId: string, body: UpdateCaseRequest) =>
   request<Case>('PATCH', `/api/cases/${enc(caseId)}`, { body })
 
@@ -330,6 +355,10 @@ export const hospitalStatus = (caseId: string, hospitalId: string, event: Hospit
     body: at ? { hospital_id: hospitalId, event, at } : { hospital_id: hospitalId, event },
   })
 
+/** Dev mock only (health.demo): the demo secret key of a hospital. A real backend never serves secret keys. */
+export const getDemoKey = (hospitalId: string) =>
+  request<{ hospital_id: string; secret_key_b64: string }>('GET', `/api/dev/demo-key/${enc(hospitalId)}`)
+
 // ---------- react-query keys (shared so invalidation works across pages) ----------
 
 export const queryKeys = {
@@ -338,7 +367,7 @@ export const queryKeys = {
   sttHealth: ['stt-health'] as const,
   hospitals: ['hospitals'] as const,
   units: ['units'] as const,
-  scenarios: ['scenarios'] as const,
+  scenarios: (q: ScenarioQuery = {}) => ['scenarios', q] as const,
   cases: ['cases'] as const,
   case: (id: string) => ['cases', id] as const,
   unitCases: (unitId: string) => ['cases', 'unit', unitId] as const,

@@ -13,8 +13,8 @@ from typing import Literal
 import yaml
 
 from app.cases.models import (Case, CaseStatus, CaseTimestamps, CreateCaseRequest, HospitalStatusRequest,
-                              HospitalStatusResponse, PrealertPayload, RaceRequest, RelayRecord, StatusRequest,
-                              UpdateCaseRequest)
+                              HospitalStatusResponse, PrealertPayload, RaceRequest, RelayRecord, RoutingOptions,
+                              StatusRequest, UpdateCaseRequest)
 from app.cases.store import store
 from app.privacy import keys
 from app.privacy.digest import ledger
@@ -22,8 +22,8 @@ from app.privacy.relay import expiry_for, get_relay_store, iso, parse_iso, utcno
 from app.privacy.seal import seal_for
 from app.realtime.hub import Broadcast, hub
 from app.routing import service as routing_service
+from app.routing.config import load_time_constants
 from app.routing.models import DecideRequest, Decision
-from app.settings import settings
 
 logger = logging.getLogger(__name__)
 
@@ -33,6 +33,7 @@ EVENT_STATUS: dict[str, CaseStatus] = {"on_scene": "on_scene", "transporting": "
 EVENT_TIMESTAMP = {"on_scene", "arrived", "needle", "groin"}          # events with a CaseTimestamps field
 EVENT_LEDGER = {"arrived": "arrival", "needle": "needle", "groin": "groin"}
 DEFAULT_LVO_THRESHOLD = 5
+ROUTING_OPTION_FIELDS: tuple[str, ...] = tuple(RoutingOptions.model_fields)
 
 
 class CaseNotFound(LookupError):
@@ -74,19 +75,9 @@ def minutes_since(value: str | None, now: datetime) -> float | None:
         return None
 
 
-def age_band(age: int | None) -> str | None:
-    if age is None or age < 0:
-        return None
-    if age >= 90:
-        return "90+"
-    low = age // 10 * 10
-    return f"{low}-{low + 9}"
-
-
 def lvo_threshold() -> int:
     try:
-        data = yaml.safe_load(settings.time_constants_file.read_text(encoding="utf-8")) or {}
-        return int(data.get("race_lvo_threshold", DEFAULT_LVO_THRESHOLD))
+        return int(load_time_constants()[0].race_lvo_threshold)
     except (OSError, ValueError, yaml.YAMLError):
         return DEFAULT_LVO_THRESHOLD
 
@@ -114,7 +105,8 @@ def _require_open(case_id: str) -> Case:
 def _decide(case: Case, phase: Literal["dispatch", "scene"], now: datetime) -> Decision | None:
     req = DecideRequest(lat=case.location.lat, lng=case.location.lng, race=case.race_score,
                         lkw_minutes_ago=minutes_since(case.lkw_iso, now), anticoagulants=case.anticoagulants,
-                        phase=phase)
+                        phase=phase, helicopter_available=bool(case.helicopter_available),
+                        profile=case.time_profile, decision_mode=case.decision_mode, response_min=case.response_min)
     try:
         return routing_service.decide(req)
     except NotImplementedError:
@@ -149,7 +141,8 @@ def _drive_minutes(case: Case, hospital_id: str) -> float | None:
 
 
 def build_prealert_payload(case: Case, hospital_id: str, now: datetime) -> PrealertPayload:
-    """Minimised: no name, address, phone or coordinates."""
+    """Minimised: no name, address, phone, coordinates or age. `age_band` stays in the schema for compatibility
+    but is always null (challenge handout: routing needs no age, privacy by design)."""
     decision = case.decision
     strategy, eta_iso = "unknown", None
     if decision is not None:
@@ -171,7 +164,7 @@ def build_prealert_payload(case: Case, hospital_id: str, now: datetime) -> Preal
             eta_iso = iso(now + timedelta(minutes=minutes))
     return PrealertPayload(case_id=case.id, race=case.race_score, lvo_suspected=lvo,
                            last_known_well=case.lkw_iso, anticoagulants=case.anticoagulants,
-                           age_band=age_band(case.age), eta_iso=eta_iso, strategy=strategy, unit_id=case.unit_id)
+                           age_band=None, eta_iso=eta_iso, strategy=strategy, unit_id=case.unit_id)
 
 
 async def _hospitals_alerted(case: Case) -> frozenset[str]:
@@ -209,6 +202,7 @@ async def create_case(req: CreateCaseRequest) -> Case:
             anticoagulants=req.anticoagulants if req.anticoagulants is not None else (ext.anticoagulants if ext else None),
             age=req.age if req.age is not None else (ext.age if ext else None),
             timestamps=CaseTimestamps(call=iso(now)),
+            **{k: getattr(req, k) for k in ROUTING_OPTION_FIELDS},
         )
         case.decision = _decide(case, "dispatch", now)
         if case.decision is not None:
@@ -250,6 +244,9 @@ async def record_race(case_id: str, req: RaceRequest) -> Case:
             case.lkw_iso = _normalise_iso(req.lkw_iso)
         if req.anticoagulants is not None:
             case.anticoagulants = req.anticoagulants
+        for k in ROUTING_OPTION_FIELDS:
+            if getattr(req, k) is not None:
+                setattr(case, k, getattr(req, k))
         case.decision = _decide(case, "scene", now)
         if case.decision is not None:
             case.target_hospital_id = case.decision.recommended_hospital_id
@@ -264,11 +261,13 @@ async def record_race(case_id: str, req: RaceRequest) -> Case:
 
 
 async def update_case(case_id: str, req: UpdateCaseRequest) -> Case:
-    """Correct LKW / anticoagulants / age / location and re-decide. Only fields present in the body change;
-    an explicit null resets a fact to unknown. Never touches prealert_hospital_id (re-send the pre-alert)."""
+    """Correct LKW / anticoagulants / age / location / routing options and re-decide. Only fields present in the
+    body change; an explicit null resets a fact to unknown (a routing option to the server default). Never touches
+    prealert_hospital_id (re-send the pre-alert)."""
     fields = req.model_fields_set
     if not fields:
-        raise InvalidRequest("nothing to update: send at least one of lkw_iso, anticoagulants, age, location")
+        raise InvalidRequest("nothing to update: send at least one of lkw_iso, anticoagulants, age, location, "
+                             + ", ".join(ROUTING_OPTION_FIELDS))
     if "location" in fields and req.location is None:
         raise InvalidRequest("location cannot be null")
     now = _now()
@@ -283,6 +282,9 @@ async def update_case(case_id: str, req: UpdateCaseRequest) -> Case:
             case.age = req.age
         if "location" in fields:
             case.location = req.location
+        for k in ROUTING_OPTION_FIELDS:
+            if k in fields:
+                setattr(case, k, getattr(req, k))
         case.decision = _decide(case, "scene" if _scene_phase(case) else "dispatch", now)
         if case.decision is not None:
             case.target_hospital_id = case.decision.recommended_hospital_id

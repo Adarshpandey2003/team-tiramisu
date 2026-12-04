@@ -1,88 +1,97 @@
 # Questions for the mentor (Dr. Jens Neumann, Neurology, UKMD)
 
-Ordered by impact on the pitch numbers. Every value we assumed is configurable
-(`backend/data/hospitals.json`, `backend/data/time_constants.yaml`), so a 1-line answer is enough to fix it.
+Status 2026-12-04. Questions are ordered by their effect on the pitch numbers. Every assumed value can be configured in
+`backend/data/hospitals.json` or `backend/data/time_profiles.yaml`, so a one-line answer is enough to change it. After a change,
+re-run [evaluation.md](evaluation.md) (`backend/eval/routing_eval.py`).
 
-## 0. Materials promised in the challenge PDF (slide 5)
-The PDF says the organisers provide these. We started from public sources instead — can we get them now?
-- [ ] **Synthetic case scenarios** (format? location, severity, onset time?)
-- [ ] **Primer on stroke logistics and time targets** (to replace our assumed time constants)
-- [ ] **List of regional stroke units and thrombectomy centers with their capabilities**
-- [ ] Is the existing **RACE demo app / hospital view** (race-hcs-demo.vercel.app) something we should integrate with, or only reproduce? We kept its alert fields (`patientId, score, targetClinic, lat, lng`).
+## Answered by the official handout (`backend/data/handouts/`)
 
-## 1. Hospital list (biggest effect on results). All entries are `verified: false`
-Please confirm **stroke unit** and **24/7 thrombectomy** for each:
+- [x] ~~Synthetic case scenarios~~: 208 cases (`SHOW-01..08` + `SYN-001..200`) with CT ground truth. Ground truth is used for
+  scoring only.
+- [x] ~~Primer on stroke logistics and time targets~~: `primer.txt` and `time-targets.json`, which became the two profiles
+  `target` and `realistic`.
+- [x] ~~List of stroke units and thrombectomy centers~~: 14 centers. Thrombectomy at UKH, BGH, MMH, UKMD, KMD and Dessau
+  (**not** Bernburg), assumed 24/7. Old ids `HZW`/`DES` are now `WR`/`DE`.
+- [x] ~~Thrombectomy 24/7 at every hub?~~: yes, the handout says to assume 24/7.
+- [x] ~~Missing hospitals in Saxony-Anhalt?~~: the handout list is authoritative for the challenge.
+- [x] ~~Response time, on-scene time, DTN, DTG, DIDO~~: taken from the handout ranges (target and realistic profile).
+  The open question about the real regional DIDO is below.
+- [x] ~~Ambulance speed vs car~~: handout says 10–20 % faster than the routing estimate. We use × 0.85.
+- [x] ~~Windows~~: lysis 4.5 h; thrombectomy 6 h standard, up to 24 h for selected patients (late window flagged:
+  advanced imaging).
+- [x] ~~Helicopter modelling?~~: yes. Handout: 220 km/h, 10 min dispatch/liftoff, 5 min landing to door, availability per case.
+- [x] ~~RACE ≥ 5 as the LVO cut-off~~: yes (handout `race_lvo_threshold`).
+- [x] ~~Is "always nearest stroke unit" the right baseline?~~: the primer frames drip-and-ship vs mothership exactly that way.
+  Evaluation baseline = `always_nearest`.
+- [x] ~~Age in the pre-alert?~~: the handout data has no age, sex or name ("part of the privacy-by-design point"). `age_band` is
+  now always null.
+- [x] ~~Cross-border transports (Lüneburg, Braunschweig, Leipzig ...)~~: not in the handout. Kept as an optional extension
+  (`INCLUDE_EXTENSION_HOSPITALS=false` by default, unverified).
+- [x] ~~Wake-up / unknown onset~~: handout gives `last_known_well_to_call_min`. Windows use it and the case is flagged.
+- [x] ~~Stroke mimics: should they change routing?~~: they cannot be detected on scene in the data. The evaluation counts their
+  bypasses as a cost (rule: 5 of 56 mimic/TIA, see SHOW-07).
 
-| ID | Hospital | We assumed |
-|---|---|---|
-| UKMD | Universitätsklinikum Magdeburg | SU + thrombectomy |
-| KMD | Klinikum Magdeburg | SU + thrombectomy |
-| BGH | BG Klinikum Bergmannstrost Halle | SU + thrombectomy |
-| MMH | Krankenhaus Martha-Maria Halle-Dölau | SU + thrombectomy |
-| UKH | Universitätsklinikum Halle | SU + thrombectomy |
-| BBG | AMEOS Klinikum Bernburg | SU + **thrombectomy** ❓ (the Harz scenario routes here) |
-| DES | Städtisches Klinikum Dessau | SU + **thrombectomy** ❓ |
-| HZW | Harzklinikum Wernigerode | SU only (certificate still valid in 2026?) |
-| NMB | SRH Klinikum Naumburg | SU only (certificate still valid?) |
-| SDL | Johanniter-Krankenhaus Stendal | SU only (is the SU running?) |
-| UEL | Helios Klinikum Uelzen (NI) | SU only |
-| LG | Städtisches Klinikum Lüneburg (NI) | SU + **thrombectomy** ❓ (Salzwedel scenario routes here, not Magdeburg) |
-| BS | Städtisches Klinikum Braunschweig (NI) | SU + thrombectomy |
-| WOB | Klinikum Wolfsburg (NI) | SU only |
-| UKL / SGL | Uniklinik Leipzig / St. Georg Leipzig (SN) | SU + thrombectomy |
-| UKJ / GER | Uniklinik Jena / SRH Gera (TH) | SU + thrombectomy |
-| NDH | Südharz Klinikum Nordhausen (TH) | SU only |
-| POT / NRP | Potsdam / Neuruppin (BB) | Potsdam SU + thrombectomy, Neuruppin SU only |
+## Still open: decision rule (biggest effect on the result)
 
-- [ ] **Missing hospitals?** Any stroke unit or tele-stroke hospital in Saxony-Anhalt we left out (e.g. Halberstadt, Quedlinburg, Merseburg, Sangerhausen, Wittenberg, Burg, Schönebeck, Salzwedel, Gardelegen)?
-- [ ] Are **cross-border transports** (to Uelzen, Lüneburg, Braunschweig, Leipzig) realistic in practice, or do crews stay inside Saxony-Anhalt?
-- [ ] **Real transfer partnerships.** Which thrombectomy center does each stroke unit actually transfer to? We assume the *nearest by road* (e.g. Wernigerode → Braunschweig, Uelzen → Lüneburg). Is there a tele-stroke network that fixes these routes?
-- [ ] Is thrombectomy really **24/7** at every center, or only on weekdays/daytime at some? Do we need opening hours?
+1. **Default mode: `rule` or `expected`?** On the 208 cases (realistic profile):
+   - `rule` cuts the median LVO onset-to-groin from 299.5 to 266.3 min. Lysable non-LVO patients lose 1.0 min on average, and
+     5 mimics/TIAs are bypassed.
+   - `expected` reaches 256.1 min for 2.8 min mean lysis delay and 9 bypasses.
+   - The two disagree on SHOW-02 (Harz) and on SHOW-01 without the helicopter.
 
-## 2. Time constants (`time_constants.yaml`)
-| Constant | We assumed | Ask |
-|---|---|---|
-| Response time (alarm → patient) | 12 min | Typical value in rural Saxony-Anhalt? |
-| Time on scene | 20 min | Realistic for a suspected stroke? |
-| Door-to-needle (DTN) | 30 min | Regional median? |
-| Door-to-groin, direct admission | 60 min | Regional median? |
-| Door-to-groin, transfer patient (already imaged) | 45 min | Realistic? |
-| Door-in-door-out (DIDO) at the first hospital | 90 min | **Large driver of the 100+ min savings**: real regional value? |
-| Transfer overhead (ordering + loading 2nd transport) | 15 min | Realistic? |
-| Ambulance speed vs car (OSRM car times) | ×1.0 | With blue lights: ×0.8–0.9? |
-| Max extra thrombolysis delay accepted to go direct | 30 min | **Clinical threshold?** |
-| Thrombolysis window | 4.5 h from last known well | OK? (wake-up / imaging-based exceptions?) |
-| Thrombectomy window | 6 h standard, up to 24 h with advanced imaging | OK? |
-| Secondary transport by **helicopter** (Christoph 36 Magdeburg?) | not modelled | Should we model it? |
+   Which would you defend clinically?
+2. **Our 30 min cap on extra thrombolysis delay** to go direct is a team choice. With a 45 min cap the mean LVO saving rises from
+   36.2 to 43.6 min, for 1.5 min mean lysis delay, and SHOW-01 (ground) and SHOW-02 switch to direct. Is 30 the right number, or
+   should the cap depend on the time already elapsed?
+3. **Which policy do you prefer overall?**
+   - always nearest unit;
+   - always hub: fastest groin, but 27 of 56 mimics/TIAs and every patient go to a hub, 208 of 208;
+   - rule;
+   - expected.
 
-## 3. Decision rule (deterministic, `backend/app/routing/engine.py`)
-- [ ] **RACE ≥ 5 = suspected LVO.** Is RACE the score the ambulances actually use, and is the cut-off 5? (The demo shows "RACE-Cutoff ≥ 5".)
-- [ ] Rule: RACE < 5 → nearest stroke unit; RACE ≥ 5 → thrombectomy center **if** it saves time to groin **and** delays thrombolysis by ≤ 30 min, **or** thrombolysis isn't possible. Does that match how you would decide?
-- [ ] **Our deviation:** if going direct would push thrombolysis past 4.5 h while the nearest stroke unit could still lyse in time, we stay with the nearest stroke unit. Correct?
-- [ ] **At the dispatch call (no RACE yet)** we recommend the nearest stroke unit and say "RACE pending". Should strong FAST signs from the call (face + arm + speech + gaze) already suggest a thrombectomy center?
-- [ ] **Anticoagulants:** we treat "on anticoagulants" as "no thrombolysis" (→ prefer direct thrombectomy). Too simple (DOAC last intake, reversal agents)?
-- [ ] **Wake-up / unknown onset:** how should routing treat them?
-- [ ] **Stroke mimics** (hypoglycaemia, seizure, migraine): only a warning in the UI. Should they change routing?
-- [ ] Is **"always the nearest stroke unit"** the right *baseline* to compare against (current practice / rule of thumb)?
+   Is hub capacity a real concern? The rule sends 150 of 208 patients to a hub first; nearest-unit routing sends 109.
+4. **p_lvo curve:** we derived p_lvo from the handout's sens/spec and 25 % prevalence, logistic in RACE: RACE 5 → 0.26,
+   7 → 0.51, 9 → 0.75. Acceptable, or is there a published RACE → LVO table we should use?
+5. **Our deviation:** in both modes, if going direct would push thrombolysis past 4.5 h while the nearest unit could still lyse,
+   we stay at the nearest unit. Correct?
+6. **Anticoagulants:** on scene this is unknown in the handout, so we assume lysis is possible. When the crew does know, we treat
+   it as "no lysis" and prefer thrombectomy. Too simple (DOAC last intake, reversal agents)?
+7. **No RACE yet (at the dispatch call):** we recommend the nearest unit and say "RACE pending". Should strong FAST signs from the
+   call already suggest a hub?
+8. **Hemorrhage:** the handout notes that a bleed benefits from neurosurgery. Do all six hubs have neurosurgery on site? We assume
+   yes. Should a suspected bleed change routing?
 
-## 4. The pitch scenario
-- [ ] **Salzwedel (Altmark), RACE 7** — is it a realistic, convincing scenario? Our numbers (car times, assumed constants): direct to Lüneburg = **~102 min earlier to thrombectomy**, thrombolysis 28 min later. Fallback: Harz (Hasselfelde) → **~110 min** earlier.
-- [ ] Should the pitch use **Magdeburg** (as originally planned) rather than Lüneburg?
-- [ ] Do you know of published regional drive-time or treatment-time data we may cite?
+## Still open: time constants for the region
 
-## 5. Privacy / GDPR (slide 4)
-- [ ] Our path: the alert is **sealed (libsodium sealed box) for the receiving hospital's key** → only that hospital decrypts in its browser; the relay stores ciphertext only; **DELETE erases** relay rows and digest salts. Does this answer "only the receiving hospital can read it and it can be erased"?
-- [ ] **Erasure vs. documentation duty:** patient records must be kept (e.g. 10 years). Which data should be erasable (the *transport alert*) vs. what moves into the hospital record?
-- [ ] **Key management in reality:** who issues and holds the hospital keys? Is there an existing PKI (e.g. Telematikinfrastruktur / KIM)?
-- [ ] **Minimised payload:** RACE, LVO flag, last-known-well, anticoagulants, age band, ETA, strategy, unit. **No** name, address or exact position. Is anything missing that the hospital really needs? Is anything there it shouldn't get?
-- [ ] **Hedera stretch goal:** which events should be anchored? We do alarm, routing, pre-alert, arrival, needle and groin as salted SHA-256 digests (simulated ledger). How does your stroke-registry digests-only design salt and link events?
-- [ ] Is it OK that **dev** uses cloud services with synthetic data only: DeepSeek (LLM), browser cloud speech, Photon/Nominatim geocoding? Production would use a local Gemma model, local Whisper and a self-hosted geocoder.
+9. **Realistic DIDO in Saxony-Anhalt.** This is our largest lever. The mean LVO saving of the rule is 13.6 / 24.9 / 36.2 min at a
+   DIDO of 60 / 90 / 120. The handout gives a target of 60 and a real-world median "often > 120". What do units like Wernigerode,
+   Gardelegen or Stendal actually achieve?
+10. **Real transfer partnerships.** We assume each unit transfers to the hub that is fastest by road (e.g. Wernigerode → UKMD,
+    Gardelegen → KMD). Are there fixed tele-stroke routes?
+11. **Door-to-groin for announced transfers:** we use 30 (target) / 45 (realistic). Realistic?
 
-## 6. Language and workflow
-- [ ] Real calls are in **German**. We switched the demo to English for now. Should the demo run in German?
-- [ ] Does the **Leitstelle** (dispatch centre) already decide the destination, or only the paramedics on scene? Who would use the tool first?
-- [ ] Which **follow-up questions** should the call taker ask first (our order: location → onset/last known well → FAST signs → anticoagulants → age)?
+## Still open: helicopter
 
-## 7. Judging
-- [ ] What matters most to the jury: clinical accuracy, privacy design, the live demo, or the minutes saved?
-- [ ] Pitch length and format? Live demo allowed?
+12. **Bases and real availability.** We model the helicopter as available per case (daylight, no fog/snow, free) and assume its
+    10 min liftoff also covers reaching the scene. Should we model the bases explicitly (Christoph 36 Magdeburg, Halle ...)?
+13. **Threshold:** we fly only if it saves ≥ 10 min over the road (team choice; the result moves little between 0 and 20 min).
+    Is there a dispatch rule we should copy?
+
+## Still open: privacy / GDPR
+
+14. **Erasure vs documentation duty:** patient records must be kept (e.g. 10 years). We erase only the *transport alert*: case,
+    ciphertext and digest salts. Is it right that whatever the hospital needs moves into its own record before erasure?
+15. **Key management in reality:** who issues and holds hospital keys? Is there an existing PKI (Telematikinfrastruktur / KIM)
+    we should use instead of our own X25519 keys?
+16. **Minimised payload:** RACE, LVO flag, last-known-well, anticoagulants, ETA, strategy, unit. No name, address, position or
+    age. Does the hospital need anything else?
+17. **Hedera stretch goal:** which events should be anchored? We do alarm, routing, pre-alert, arrival, needle and groin as
+    salted SHA-256 digests on a simulated ledger.
+18. Is it OK that **development** uses cloud services with synthetic data only (DeepSeek LLM, Photon/Nominatim geocoding),
+    with a local LLM, local Whisper and a self-hosted geocoder in production?
+
+## Still open: workflow and judging
+
+19. Does the **dispatch centre** decide the destination, or do the paramedics on scene? Who would use the tool first?
+20. Should the demo run in **German**? Real calls are in German; the demo is in English.
+21. What matters most to the jury: clinical accuracy, privacy design, the live demo, or the minutes saved?

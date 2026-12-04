@@ -1,52 +1,41 @@
+import { AlertDialog } from '@astryxdesign/core/AlertDialog'
+import { Badge } from '@astryxdesign/core/Badge'
+import { Banner } from '@astryxdesign/core/Banner'
+import { Button } from '@astryxdesign/core/Button'
+import { Icon } from '@astryxdesign/core/Icon'
+import { Skeleton } from '@astryxdesign/core/Skeleton'
+import { StatusDot } from '@astryxdesign/core/StatusDot'
+import { Table, type TableColumn } from '@astryxdesign/core/Table'
+import { Text } from '@astryxdesign/core/Text'
+import { useToast } from '@astryxdesign/core/Toast'
+import { Hub } from '@lucasmarkes/hairline/react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ApiError, deleteCase, dispatchCase, listCases, queryKeys, type DeleteResult } from '../../api/client'
+import { Trash2 } from 'lucide-react'
+import { useCallback, useMemo, useState } from 'react'
+import { ApiError, deleteCase, dispatchCase, listCases, queryKeys } from '../../api/client'
 import type { Case, CaseStatus, WsEvent } from '../../api/types'
 import { useHospitalMap, useUnits } from '../../hooks/useHospitals'
 import { useNow } from '../../hooks/useNow'
 import { useSocket } from '../../hooks/useSocket'
-import { cx, fmtRelative, fmtStatus, fmtTime } from '../../lib/format'
+import { fmtRelative, fmtStatus, fmtTime, STRATEGY_PLAIN } from '../../lib/format'
 import { fmtLatLng } from '../../lib/geo'
-import { Button } from '../Button'
-import { Card } from '../Card'
-import { Chip, type ChipTone } from '../Chip'
-import { EmptyState } from '../EmptyState'
-import { StatusDot } from '../StatusDot'
+import { FigureState } from '../ui/Pane'
 import { removeCase, sortCases, unitsByDistance, upsertCase } from './caseCache'
 
-const STATUS_TONE: Record<CaseStatus, ChipTone> = {
-  new: 'warn',
-  dispatched: 'primary',
-  on_scene: 'primary',
-  transporting: 'primary',
-  arrived: 'secure',
-  treated: 'secure',
+const STATUS_VARIANT: Record<CaseStatus, 'warning' | 'info' | 'success' | 'neutral'> = {
+  new: 'warning',
+  dispatched: 'info',
+  on_scene: 'info',
+  transporting: 'info',
+  arrived: 'success',
+  treated: 'success',
   closed: 'neutral',
 }
 
-export interface ActiveCasesProps {
-  /** Highlight the case created in the current call. */
-  currentCaseId?: string | null
-  /** Called when a case is erased (so the page can drop its reference). */
-  onErased?: (caseId: string) => void
-  index?: number
-  className?: string
-}
-
-/** All cases (GET /api/cases), kept live via the dispatch WebSocket, with GDPR erasure. */
-export function ActiveCases({ currentCaseId, onErased, index = 7, className }: ActiveCasesProps) {
+/** All cases (GET /api/cases), kept live by the dispatch WebSocket. Lives on the page so the tab count stays current. */
+export function useLiveCases() {
   const qc = useQueryClient()
-  const hmap = useHospitalMap()
-  const units = useUnits()
-  const now = useNow(15_000)
-  const [confirmId, setConfirmId] = useState<string | null>(null)
-  const [erased, setErased] = useState<DeleteResult | null>(null)
-
-  const cases = useQuery({
-    queryKey: queryKeys.cases,
-    queryFn: ({ signal }) => listCases(signal),
-  })
-
+  const cases = useQuery({ queryKey: queryKeys.cases, queryFn: ({ signal }) => listCases(signal) })
   const onEvent = useCallback(
     (e: WsEvent) => {
       if (e.type === 'hello') {
@@ -69,19 +58,60 @@ export function ActiveCases({ currentCaseId, onErased, index = 7, className }: A
     [qc],
   )
   const ws = useSocket('dispatch', 'main', onEvent)
+  const list = useMemo(() => sortCases(cases.data ?? []), [cases.data])
+  return { cases, list, open: list.filter((c) => c.status !== 'closed').length, live: ws.state === 'open', wsState: ws.state }
+}
+
+export type LiveCases = ReturnType<typeof useLiveCases>
+
+/** Live connection state in words. */
+export function LiveState({ live, state }: { live: boolean; state: string }) {
+  const text = live ? 'Live' : state === 'connecting' ? 'Connecting' : 'Reconnecting'
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <StatusDot variant={live ? 'success' : 'warning'} isPulsing={!live} label={text} />
+      <Text type="supporting" color="secondary">
+        {text}
+      </Text>
+    </span>
+  )
+}
+
+type Row = { id: string; c: Case }
+
+export interface ActiveCasesProps {
+  data: LiveCases
+  /** The case created in the current call is marked. */
+  currentCaseId?: string | null
+  /** Called when a case is erased (so the page can drop its reference). */
+  onErased?: (caseId: string) => void
+}
+
+/** Every case with its state, plus GDPR erasure. */
+export function ActiveCases({ data, currentCaseId, onErased }: ActiveCasesProps) {
+  const qc = useQueryClient()
+  const hmap = useHospitalMap()
+  const units = useUnits()
+  const now = useNow(15_000)
+  const showToast = useToast()
+  const [confirm, setConfirm] = useState<Case | null>(null)
+  const { cases, list, open } = data
 
   const erase = useMutation({
     mutationFn: (id: string) => deleteCase(id),
     onSuccess: (res, id) => {
-      setConfirmId(null)
-      setErased(res)
+      setConfirm(null)
       qc.setQueryData<Case[]>(queryKeys.cases, (old) => removeCase(old, id))
       qc.removeQueries({ queryKey: queryKeys.case(id), exact: true })
       onErased?.(id)
+      showToast({
+        body: `Erased ${res.case_id}: ${res.erased.relay_rows} encrypted pre-alert${res.erased.relay_rows === 1 ? '' : 's'} and ${res.erased.salts} ledger salt${res.erased.salts === 1 ? '' : 's'} deleted. Its ledger entries can no longer be linked to anyone.`,
+        autoHideDuration: 8000,
+      })
     },
   })
 
-  const dispatchNearest = useMutation({
+  const sendNearest = useMutation({
     mutationFn: ({ id, unitId }: { id: string; unitId: string }) => dispatchCase(id, unitId),
     onSuccess: (c) => {
       qc.setQueryData(queryKeys.case(c.id), c)
@@ -89,185 +119,173 @@ export function ActiveCases({ currentCaseId, onErased, index = 7, className }: A
     },
   })
 
-  // Confirmation and the erasure receipt expire on their own.
-  useEffect(() => {
-    if (!confirmId) return
-    const t = window.setTimeout(() => setConfirmId(null), 5000)
-    return () => window.clearTimeout(t)
-  }, [confirmId])
-  useEffect(() => {
-    if (!erased) return
-    const t = window.setTimeout(() => setErased(null), 8000)
-    return () => window.clearTimeout(t)
-  }, [erased])
-
-  const list = useMemo(() => sortCases(cases.data ?? []), [cases.data])
-  const open = list.filter((c) => c.status !== 'closed').length
-  const live = ws.state === 'open'
+  const columns: TableColumn<Row>[] = [
+    {
+      key: 'case',
+      header: 'Case',
+      width: { type: 'pixel', value: 170 },
+      renderCell: ({ c }) => (
+        <div className="flex flex-col gap-0.5">
+          <span className="flex items-center gap-2">
+            <Text type="code" size="sm">
+              {c.id}
+            </Text>
+            {c.id === currentCaseId && <Badge label="This call" />}
+          </span>
+          <Text type="supporting" color="secondary" hasTabularNumbers>
+            {fmtTime(c.timestamps.call)}, {fmtRelative(c.timestamps.call, now)}
+          </Text>
+        </div>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      width: { type: 'pixel', value: 140 },
+      renderCell: ({ c }) => <Badge variant={STATUS_VARIANT[c.status]} label={c.status === 'new' ? 'No ambulance yet' : fmtStatus(c.status)} />,
+    },
+    {
+      key: 'location',
+      header: 'Location',
+      renderCell: ({ c }) => <Text maxLines={1}>{c.location.text ?? c.address_text ?? fmtLatLng(c.location)}</Text>,
+    },
+    {
+      key: 'unit',
+      header: 'Ambulance',
+      width: { type: 'pixel', value: 120 },
+      renderCell: ({ c }) =>
+        c.unit_id ? (
+          <Text type="code" size="sm">
+            {c.unit_id}
+          </Text>
+        ) : (
+          <Text color="secondary">None</Text>
+        ),
+    },
+    {
+      key: 'target',
+      header: 'Destination',
+      renderCell: ({ c }) => {
+        const target = c.prealert_hospital_id ?? c.target_hospital_id ?? c.decision?.recommended_hospital_id ?? null
+        return (
+          <div className="flex flex-col gap-0.5">
+            <Text maxLines={1}>{target ? (hmap[target]?.name ?? target) : 'Not decided'}</Text>
+            {c.decision && (
+              <Text type="supporting" color="secondary" maxLines={1}>
+                {STRATEGY_PLAIN[c.decision.recommended]}
+              </Text>
+            )}
+          </div>
+        )
+      },
+    },
+    {
+      key: 'race',
+      header: 'RACE',
+      width: { type: 'pixel', value: 80 },
+      align: 'end',
+      renderCell: ({ c }) =>
+        c.race_score == null ? (
+          <Text color="secondary">Not yet</Text>
+        ) : (
+          <Text hasTabularNumbers weight="semibold" color="inherit" className={c.race_score >= 5 ? 'text-error' : undefined}>
+            {c.race_score}
+          </Text>
+        ),
+    },
+    {
+      key: 'lkw',
+      header: 'Last known well',
+      width: { type: 'pixel', value: 140 },
+      renderCell: ({ c }) => (
+        <Text hasTabularNumbers color={c.lkw_iso ? 'primary' : 'secondary'}>
+          {c.lkw_iso ? fmtRelative(c.lkw_iso, now) : 'Unknown'}
+        </Text>
+      ),
+    },
+    {
+      key: 'actions',
+      header: <span className="sr-only">Actions</span>,
+      width: { type: 'pixel', value: 220 },
+      align: 'end',
+      renderCell: ({ c }) => {
+        const nearest = c.status === 'new' ? unitsByDistance(units.data, c.location)[0] : undefined
+        return (
+          <div className="flex justify-end gap-1.5">
+            {nearest && (
+              <Button
+                size="sm"
+                label={`Send ${nearest.id}`}
+                isLoading={sendNearest.isPending && sendNearest.variables?.id === c.id}
+                onClick={() => sendNearest.mutate({ id: c.id, unitId: nearest.id })}
+              />
+            )}
+            <Button size="sm" variant="ghost" label="Erase" icon={<Icon icon={Trash2} size="sm" />} onClick={() => setConfirm(c)} />
+          </div>
+        )
+      },
+    },
+  ]
 
   return (
-    <Card
-      index={index}
-      eyebrow="Active cases"
-      className={className}
-      actions={
-        <>
-          <span className="font-mono text-[11px] text-ink-soft">
-            {open} open · {list.length} total
-          </span>
-          <StatusDot
-            state={live ? 'ok' : ws.state === 'idle' ? 'idle' : 'warn'}
-            label={live ? 'Live' : ws.state === 'connecting' ? 'Connecting' : 'Reconnecting'}
-            pulse={!live}
-          />
-        </>
-      }
-    >
-      {erased && (
-        <p role="status" className="mb-3 rounded-card border border-secure/30 bg-secure-tint px-3 py-2 text-xs text-secure">
-          Erased {erased.case_id}: case record {erased.erased.case ? 'removed' : 'not found'}, {erased.erased.relay_rows}{' '}
-          encrypted pre-alert row(s) and {erased.erased.salts} digest salt(s) deleted. Ledger digests are now unlinkable.
-        </p>
-      )}
-      {(erase.isError || dispatchNearest.isError) && (
-        <p role="alert" className="mb-3 rounded-card border border-critical/30 bg-critical-tint px-3 py-2 text-xs text-critical">
-          {((erase.error ?? dispatchNearest.error) as Error).message}
-        </p>
+    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-5 px-6 py-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <Text as="h2" type="large" weight="semibold">
+            Cases
+          </Text>
+          <Text color="secondary">
+            {open} open, {list.length} in total. Changes from crews and hospitals appear here as they happen.
+          </Text>
+        </div>
+        <LiveState live={data.live} state={data.wsState} />
+      </div>
+
+      {(erase.isError || sendNearest.isError) && (
+        <Banner status="error" title="That did not work" description={((erase.error ?? sendNearest.error) as Error).message} />
       )}
 
       {cases.isPending ? (
-        <div className="space-y-2" aria-busy>
-          {[0, 1].map((i) => (
-            <div key={i} className="h-12 animate-pulse rounded-card bg-surface" />
+        <div className="flex flex-col gap-2" aria-busy>
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} height={52} index={i} />
           ))}
         </div>
       ) : cases.isError ? (
-        <EmptyState
-          icon="⚠"
-          title="Cases unavailable"
-          hint={
+        <Banner
+          status="error"
+          title="Cases are unavailable"
+          description={
             cases.error instanceof ApiError && cases.error.status === 0
-              ? 'Backend not reachable. Start it on :8000; the list reloads automatically when it is back.'
+              ? 'The backend is not reachable. The list reloads by itself when it is back.'
               : (cases.error as Error).message
           }
-          action={
-            <Button size="sm" variant="secondary" onClick={() => cases.refetch()}>
-              Retry
-            </Button>
-          }
+          endContent={<Button size="sm" label="Try again" onClick={() => cases.refetch()} />}
         />
       ) : list.length === 0 ? (
-        <EmptyState icon="☰" title="No cases" hint="Cases created from calls appear here and update live." />
+        <div className="py-10">
+          <FigureState figure={Hub} title="No cases yet" description="Cases you create from calls appear here and update live." />
+        </div>
       ) : (
-        <div className="-mx-4 overflow-x-auto">
-          <table className="w-full min-w-[760px] border-collapse text-sm">
-            <thead>
-              <tr className="border-y border-line bg-surface text-left">
-                {['Case', 'Status', 'Location', 'Unit', 'Target', 'RACE', 'LKW', ''].map((h) => (
-                  <th key={h} className="eyebrow px-4 py-2 font-normal text-ink-muted">
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {list.map((c) => {
-                const target = c.target_hospital_id ?? c.decision?.recommended_hospital_id ?? null
-                const nearestUnit = unitsByDistance(units.data, c.location)[0]
-                const confirming = confirmId === c.id
-                return (
-                  <tr
-                    key={c.id}
-                    className={cx(
-                      'border-b border-line align-middle',
-                      c.id === currentCaseId && 'bg-primary-tint/50',
-                      c.status === 'closed' && 'text-ink-muted',
-                    )}
-                  >
-                    <td className="px-4 py-2.5">
-                      <div className="font-mono text-[13px] font-semibold text-ink">{c.id}</div>
-                      <div className="num text-[11px] text-ink-muted" title={c.timestamps.call}>
-                        {fmtTime(c.timestamps.call)} · {fmtRelative(c.timestamps.call, now)}
-                      </div>
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <Chip tone={STATUS_TONE[c.status]} dot>
-                        {fmtStatus(c.status)}
-                      </Chip>
-                    </td>
-                    <td className="max-w-56 px-4 py-2.5">
-                      <div className="truncate" title={c.location.text ?? c.address_text ?? undefined}>
-                        {c.location.text ?? c.address_text ?? <span className="num text-xs">{fmtLatLng(c.location)}</span>}
-                      </div>
-                    </td>
-                    <td className="px-4 py-2.5 font-mono text-[13px]">{c.unit_id ?? '–'}</td>
-                    <td className="max-w-52 px-4 py-2.5">
-                      <div className="truncate" title={target ? (hmap[target]?.name ?? target) : undefined}>
-                        {target ? (hmap[target]?.name ?? target) : '–'}
-                      </div>
-                      {c.decision && (
-                        <div className="font-mono text-[11px] text-ink-muted">
-                          {c.decision.recommended === 'mothership' ? 'Mothership' : 'Drip-and-ship'}
-                          {c.decision.lvo_suspected ? ' · LVO' : ''}
-                        </div>
-                      )}
-                    </td>
-                    <td className="px-4 py-2.5">
-                      {c.race_score == null ? (
-                        <span className="text-ink-muted">–</span>
-                      ) : (
-                        <span className={cx('num font-semibold', c.race_score >= 5 ? 'text-critical' : 'text-ink')}>
-                          {c.race_score}
-                        </span>
-                      )}
-                    </td>
-                    <td className="num px-4 py-2.5 text-xs">{c.lkw_iso ? fmtRelative(c.lkw_iso, now) : '–'}</td>
-                    <td className="px-4 py-2.5">
-                      <div className="flex justify-end gap-1.5">
-                        {c.status === 'new' && nearestUnit && (
-                          <Button
-                            size="sm"
-                            variant="secondary"
-                            loading={dispatchNearest.isPending && dispatchNearest.variables?.id === c.id}
-                            onClick={() => dispatchNearest.mutate({ id: c.id, unitId: nearestUnit.id })}
-                            title={`Dispatch the nearest unit (${nearestUnit.id})`}
-                          >
-                            Dispatch {nearestUnit.id}
-                          </Button>
-                        )}
-                        {confirming ? (
-                          <>
-                            <Button
-                              size="sm"
-                              variant="critical"
-                              loading={erase.isPending && erase.variables === c.id}
-                              onClick={() => erase.mutate(c.id)}
-                            >
-                              Confirm erase
-                            </Button>
-                            <Button size="sm" variant="ghost" onClick={() => setConfirmId(null)}>
-                              Cancel
-                            </Button>
-                          </>
-                        ) : (
-                          <Button
-                            size="sm"
-                            variant="danger-outline"
-                            onClick={() => setConfirmId(c.id)}
-                            title="GDPR erasure: deletes the case, its encrypted pre-alerts and digest salts"
-                          >
-                            Erase
-                          </Button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
+        <div className="overflow-x-auto rounded-lg border border-border">
+          <Table<Row> data={list.map((c) => ({ id: c.id, c }))} idKey="id" columns={columns} hasHover />
         </div>
       )}
-    </Card>
+
+      <Text as="p" type="supporting" color="secondary">
+        Erase is the GDPR right to erasure: it deletes the case, its encrypted pre-alerts and the salts of its ledger
+        entries. The ledger keeps only digests that can no longer be linked to the case.
+      </Text>
+
+      <AlertDialog
+        isOpen={confirm !== null}
+        onOpenChange={(o) => !o && setConfirm(null)}
+        title={`Erase case ${confirm?.id ?? ''}?`}
+        description="This deletes the case, its encrypted pre-alerts and the salts that link its ledger entries. It cannot be undone."
+        actionLabel="Erase case"
+        isActionLoading={erase.isPending}
+        onAction={() => confirm && erase.mutate(confirm.id)}
+      />
+    </div>
   )
 }

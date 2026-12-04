@@ -7,10 +7,10 @@
 |---|---|---|---|---|---|
 | Address, callback number, exact position | yes | yes (to reach the patient) | **no** | no | no |
 | RACE score, LVO flag, last-known-well, anticoagulants | yes | yes | yes, **sealed** | ciphertext only (shown as locked) | ciphertext only |
-| Age | exact | exact | **age band** ("70-79") | no | no |
+| Age | exact | exact | **none** (field kept, always null) | no | no |
 | Event facts (alarm, routing, pre-alert, arrival, needle, groin) | yes | own cases | its own status only | no | **salted SHA-256 digest only** |
 
-The pre-alert payload is fixed by schema (`PrealertPayload`): case id, RACE, LVO flag, last-known-well, anticoagulants, age band, ETA, strategy and unit. It contains no name, address, phone number or coordinates. The WebSocket fan-out follows the same rules. A hospital socket never receives plaintext case data. An ambulance socket only receives cases assigned to its own unit.
+The pre-alert payload is fixed by schema (`PrealertPayload`): case id, RACE, LVO flag, last-known-well, anticoagulants, ETA, strategy and unit. It contains no name, address, phone number, coordinates or age (`age_band` stays in the schema for compatibility but is always null since 2026-12-04: the handout data has no age, routing does not need it). The WebSocket fan-out follows the same rules. A hospital socket never receives plaintext case data. An ambulance socket only receives cases assigned to its own unit.
 
 ## 2. Processing close to the source (Art. 25, privacy by design)
 - **Routing runs locally.** The decision uses a precomputed travel-time matrix shipped with the app, so incident coordinates never leave the system. Map polylines use a public routing server with synthetic demo points only. Production would self-host it.

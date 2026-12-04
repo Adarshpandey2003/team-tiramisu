@@ -1,0 +1,816 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Stroke Logistics Primer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet">
+<style>
+  /* Paper (light, default) and Paper Dark, house style since 25.10.2026 */
+  :root[data-theme="light"] {
+    --bg-base: #ffffff;
+    --bg-surface-1: #ffffff;
+    --bg-surface-2: #eef2f7;
+    --bg-surface-3: #eef2f7;
+    --border-subtle: #d4d4d8;
+    --border-strong: #a1a1aa;
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+    --text-faint: #94a3b8;
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.10);
+    --accent-strong: #1d4ed8;
+    --accent-rgb: 37 99 235;
+    --success: #15803d;
+    --danger: #b91c1c;
+    --info: #0284c7;
+    --warn: #b45309;
+    --grid-line-rgb: 15 23 42;
+    --radius-card: 12px;
+    --radius-pill: 8px;
+    --card-bg: #ffffff;
+    --card-border: #d4d4d8;
+    --card-shadow: none;
+    --card-hover-shadow: none;
+    --card-hover-border: #a1a1aa;
+    --quote-bg: rgba(37, 99, 235, 0.10);
+    --quote-border: #2563eb;
+    --quote-text: #0f172a;
+  }
+
+  :root[data-theme="dark"] {
+    --bg-base: #0c0c0d;
+    --bg-surface-1: #131315;
+    --bg-surface-2: #161618;
+    --bg-surface-3: #161618;
+    --border-subtle: #27272a;
+    --border-strong: #3f3f46;
+    --text-primary: #ececee;
+    --text-secondary: #a1a1aa;
+    --text-muted: #71717a;
+    --text-faint: #52525b;
+    --accent: #60a5fa;
+    --accent-soft: rgba(96, 165, 250, 0.12);
+    --accent-strong: #93c5fd;
+    --accent-rgb: 96 165 250;
+    --success: #4ade80;
+    --danger: #f87171;
+    --info: #38bdf8;
+    --warn: #fb923c;
+    --grid-line-rgb: 236 236 238;
+    --radius-card: 12px;
+    --radius-pill: 8px;
+    --card-bg: #131315;
+    --card-border: #27272a;
+    --card-shadow: none;
+    --card-hover-shadow: none;
+    --card-hover-border: #3f3f46;
+    --quote-bg: rgba(96, 165, 250, 0.12);
+    --quote-border: #60a5fa;
+    --quote-text: #ececee;
+  }
+
+  :root {
+    --font-mono: "JetBrains Mono", "iA Writer Mono", Menlo, ui-monospace, "SF Mono", monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  html { background: var(--bg-base); }
+  body {
+    background: var(--bg-base);
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: 13.5px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    min-height: 100vh;
+    position: relative;
+    transition: background 240ms ease, color 240ms ease;
+  }
+
+  body::before, body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+  body::before {
+    background-image:
+      linear-gradient(rgb(var(--grid-line-rgb) / 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(var(--grid-line-rgb) / 0.04) 1px, transparent 1px);
+    background-size: 32px 32px;
+    -webkit-mask-image: radial-gradient(ellipse 100% 60% at 50% 0%, black 30%, transparent 80%);
+            mask-image: radial-gradient(ellipse 100% 60% at 50% 0%, black 30%, transparent 80%);
+  }
+  body::after {
+    background:
+      radial-gradient(ellipse 60vmax 50vmax at 12% 18%, rgba(245,197,24,0.13), transparent 60%),
+      radial-gradient(ellipse 50vmax 45vmax at 78% 28%, rgba(34,211,238,0.07), transparent 65%);
+    animation: aurora 40s ease-in-out infinite alternate;
+  }
+  :root[data-theme="light"] body::after {
+    background:
+      radial-gradient(ellipse 70vmax 50vmax at 15% 10%, rgba(251, 225, 209, 0.6), transparent 60%),
+      radial-gradient(ellipse 50vmax 40vmax at 85% 20%, rgba(247, 247, 248, 0.9), transparent 65%);
+    animation: none;
+  }
+  :root[data-theme="light"] body::before {
+    -webkit-mask-image: radial-gradient(ellipse 100% 50% at 50% 0%, black 20%, transparent 70%);
+            mask-image: radial-gradient(ellipse 100% 50% at 50% 0%, black 20%, transparent 70%);
+  }
+  body::before, body::after { display: none; }
+  @keyframes aurora {
+    0%   { transform: translate3d(0,0,0) scale(1); opacity: 0.9; }
+    100% { transform: translate3d(2%, -1%, 0) scale(1.06); opacity: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    body::after { animation: none; }
+  }
+
+  .shell {
+    position: relative;
+    z-index: 1;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 24px 24px 96px;
+  }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    margin: 0 -24px 32px;
+    padding: 12px 24px;
+    background: color-mix(in srgb, var(--bg-base) 80%, transparent);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .live-dot {
+    width: 6px; height: 6px;
+    border-radius: 9999px;
+    background: var(--success);
+    box-shadow: none;
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse { 50% { opacity: 0.4; } }
+  @media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
+  .topbar .crumb {
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .topbar .crumb b {
+    color: var(--text-secondary);
+    font-weight: 500;
+  }
+
+  .theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-pill);
+    background: var(--bg-surface-1);
+    padding: 2px;
+  }
+  .theme-toggle button {
+    appearance: none;
+    background: transparent;
+    border: 0;
+    color: var(--text-muted);
+    padding: 6px 12px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-radius: calc(var(--radius-pill) - 2px);
+    transition: color 160ms, background 160ms;
+  }
+  .theme-toggle button:hover { color: var(--text-primary); }
+  .theme-toggle button[aria-pressed="true"] {
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+  }
+  .theme-toggle button:focus-visible {
+    outline: 1px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  .hero { margin-bottom: 48px; }
+  .hero .meta {
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+  }
+  .hero h1 {
+    font-size: 32px;
+    line-height: 1.2;
+    margin: 0 0 16px;
+    letter-spacing: -0.03em;
+    font-weight: 600;
+  }
+  .hero h1 em {
+    font-style: italic;
+    font-weight: 500;
+    color: var(--accent);
+  }
+  .hero .lede {
+    font-size: 14px;
+    color: var(--text-secondary);
+    max-width: 720px;
+    line-height: 1.6;
+    margin: 0;
+  }
+  .hero .lede strong { color: var(--text-primary); font-weight: 600; }
+
+  .section { margin-top: 56px; }
+  .section-label {
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .section-label .right { color: var(--text-faint); }
+  .section h2 {
+    font-size: 22px;
+    line-height: 1.25;
+    margin: 0 0 24px;
+    letter-spacing: -0.02em;
+    font-weight: 600;
+  }
+  .section h2 em {
+    font-style: italic;
+    font-weight: 500;
+    color: var(--accent);
+  }
+  .section > p.copy {
+    max-width: 720px;
+    color: var(--text-secondary);
+    margin: 0 0 16px;
+  }
+  .section > p.copy strong { color: var(--text-primary); font-weight: 600; }
+
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--card-shadow);
+    transition: border-color 200ms, box-shadow 200ms;
+    overflow: hidden;
+  }
+  .card + .card { margin-top: 16px; }
+  .card:hover {
+    border-color: var(--card-hover-border);
+    box-shadow: var(--card-hover-shadow);
+  }
+  .card-head {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border-subtle);
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .card-body { padding: 20px; }
+  .card-body p { margin: 0 0 12px; color: var(--text-secondary); }
+  .card-body p:last-child { margin-bottom: 0; }
+  .card-body strong { color: var(--text-primary); font-weight: 600; }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-secondary);
+    background: transparent;
+    white-space: nowrap;
+  }
+  .pill.accent {
+    border-color: rgb(var(--accent-rgb) / 0.4);
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+  }
+  .pill.warn { border-color: rgba(251,146,60,0.35); background: rgba(251,146,60,0.10); color: var(--warn); }
+  :root[data-theme="light"] .pill.warn { background: rgba(179,92,26,0.10); border-color: rgba(179,92,26,0.30); }
+
+  .table-scroll { overflow-x: auto; }
+  table.matrix {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  table.matrix th, table.matrix td {
+    text-align: left;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border-subtle);
+    vertical-align: top;
+  }
+  table.matrix thead th {
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    font-weight: 500;
+    border-bottom: 1px solid var(--border-strong);
+  }
+  table.matrix tbody tr:last-child td { border-bottom: 0; }
+  table.matrix tbody td.lbl { color: var(--text-primary); font-weight: 500; width: 28%; min-width: 180px; }
+  table.matrix tbody td.val { color: var(--text-secondary); }
+  table.matrix tbody td.ref {
+    font-size: 11px;
+    color: var(--text-muted);
+    min-width: 200px;
+  }
+
+  ul.bullets {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  ul.bullets > li {
+    display: flex;
+    gap: 14px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  ul.bullets > li:last-child { border-bottom: 0; padding-bottom: 0; }
+  ul.bullets > li:first-child { padding-top: 0; }
+  ul.bullets .marker {
+    flex: 0 0 auto;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    color: var(--text-faint);
+    width: 28px;
+    padding-top: 2px;
+  }
+  ul.bullets .body { flex: 1; min-width: 0; }
+  ul.bullets .head {
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  ul.bullets .answer {
+    color: var(--text-secondary);
+    font-size: 13.5px;
+    line-height: 1.6;
+  }
+  ul.bullets .answer strong { color: var(--text-primary); font-weight: 600; }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 720px) {
+    .grid-2 { grid-template-columns: 1fr; }
+  }
+  .grid-2 .card + .card { margin-top: 0; }
+
+  blockquote.pull {
+    margin: 24px 0 0;
+    padding: 24px 28px;
+    background: var(--quote-bg);
+    border-radius: var(--radius-card);
+    color: var(--quote-text);
+    font-style: italic;
+    font-weight: 400;
+    font-size: 15px;
+    line-height: 1.55;
+    letter-spacing: -0.005em;
+  }
+  :root[data-theme="dark"] blockquote.pull {
+    color: var(--accent-strong);
+    border: 1px solid rgb(var(--accent-rgb) / 0.35);
+  }
+  :root[data-theme="light"] blockquote.pull {
+    border-left: 3px solid var(--quote-border);
+    font-size: 16px;
+  }
+
+  .callout {
+    margin-top: 16px;
+    padding: 16px 18px;
+    border-radius: var(--radius-card);
+    border: 1px solid rgba(248,113,113,0.30);
+    background: rgba(248,113,113,0.06);
+  }
+  :root[data-theme="light"] .callout {
+    border-color: rgba(181,64,64,0.25);
+    background: rgba(181,64,64,0.06);
+  }
+  .callout-label {
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--danger);
+    margin-bottom: 10px;
+  }
+  .callout ul { margin: 0; padding-left: 18px; }
+  .callout li { margin-bottom: 4px; color: var(--text-secondary); font-size: 13.5px; }
+  .callout li:last-child { margin-bottom: 0; }
+  .callout li strong { color: var(--text-primary); font-weight: 600; }
+
+  .footer {
+    margin-top: 64px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border-subtle);
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  code { font-family: var(--font-mono); font-size: 0.95em; color: var(--text-primary); background: var(--bg-surface-2); border: 1px solid var(--border-subtle); border-radius: 4px; padding: 0 4px; }
+</style>
+</head>
+<body>
+  <div class="shell">
+
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span class="crumb">· challenge primer · time is brain · <b>medtech &amp; more hackathon</b> · dec 2026</span>
+      </div>
+      <div class="theme-toggle" role="group" aria-label="Theme">
+        <button type="button" data-theme-btn="light" aria-pressed="true">· light</button>
+        <button type="button" data-theme-btn="dark" aria-pressed="false">· dark</button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="meta">· stroke logistics primer · v1.0 · december 2026</div>
+      <h1>The prehospital <em>stroke chain</em>,<br/>in ten minutes.</h1>
+      <p class="lede">
+        Everything you need to model the <strong>Time Is Brain</strong> challenge, written for teams without a medical background. The disease, the two treatments, the routing dilemma, and the numbers your model will bend. Clinical depth beyond this page is deliberately left out: you will not need it.
+      </p>
+    </section>
+
+    <section class="section">
+      <div class="section-label"><span>· 01 · the disease</span><span class="right">· why there is a clock</span></div>
+      <h2>A blocked artery and a <em>clock</em>.</h2>
+      <p class="copy">
+        A stroke cuts the blood supply to part of the brain. In about 85% of cases a clot blocks an artery (<strong>ischemic</strong> stroke). In the rest, a vessel bleeds into the brain (<strong>hemorrhagic</strong> stroke). From the outside the two look identical, and treating one with the other's therapy can be fatal. Only a CT scan tells them apart.
+      </p>
+      <p class="copy">
+        That single fact shapes all stroke logistics: <strong>therapy cannot start in the ambulance.</strong> It starts behind a hospital door, after imaging. Until then, the patient loses roughly <strong>1.9 million neurons per minute</strong>.
+      </p>
+    </section>
+
+    <section class="section">
+      <div class="section-label"><span>· 02 · the treatments</span><span class="right">· needle vs. catheter</span></div>
+      <h2>Two treatments, <em>unevenly distributed</em>.</h2>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><span>· thrombolysis · the needle</span><span class="pill">any stroke unit</span></div>
+          <div class="card-body">
+            <p>An IV drug dissolves the clot. Available at every stroke unit, so usually reachable fast. Two limits: it must start within <strong>4.5 hours</strong> of symptom onset, and it often fails against large clots.</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span>· thrombectomy · the catheter</span><span class="pill warn">hubs only</span></div>
+          <div class="card-body">
+            <p>A catheter is threaded from the groin to the brain and pulls the clot out mechanically. Highly effective, but only for <strong>large vessel occlusions</strong> (LVO, roughly a third of ischemic strokes), and only offered at specialized centers. Window: <strong>6 hours</strong> standard, up to 24 for selected patients.</p>
+          </div>
+        </div>
+      </div>
+      <p class="copy" style="margin-top: 16px;">
+        The tension behind the whole challenge: <strong>the therapy that helps the sickest patients most is offered in the fewest places.</strong>
+      </p>
+    </section>
+
+    <section class="section">
+      <div class="section-label"><span>· 03 · the routing decision</span><span class="right">· the lever your tool moves</span></div>
+      <h2>Drip-and-ship or <em>mothership</em>?</h2>
+      <div class="card">
+        <div class="card-body">
+          <ul class="bullets">
+            <li>
+              <div class="marker">A</div>
+              <div class="body">
+                <div class="head">Drip and ship</div>
+                <div class="answer">Drive to the <strong>nearest stroke unit</strong>, start thrombolysis there, transfer to a hub if imaging confirms an LVO. Fast to the first therapy, slow to thrombectomy: the second leg adds the full door-in-door-out delay.</div>
+              </div>
+            </li>
+            <li>
+              <div class="marker">B</div>
+              <div class="body">
+                <div class="head">Mothership</div>
+                <div class="answer">Drive past the nearest hospital <strong>straight to a thrombectomy hub</strong>. Fast to the decisive therapy if it is an LVO. If it is not, the patient paid extra minutes of thrombolysis delay for nothing.</div>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </div>
+      <p class="copy" style="margin-top: 16px;">
+        The crew must choose <strong>without imaging</strong>. Field scores such as <strong>RACE</strong> (0 to 9; values of 5 and above suggest an LVO) estimate severity from symptoms alone, and they are wrong often enough that routing on them is a real gamble. A large randomized trial in Catalonia (RACECAT, 2022) found no universal winner between the two strategies: the answer depends on the region's geography and its transfer performance. That is exactly why this challenge exists.
+      </p>
+      <blockquote class="pull">
+        The most consequential treatment decision in stroke is a routing decision, taken at the roadside, with incomplete information.
+      </blockquote>
+    </section>
+
+    <section class="section">
+      <div class="section-label"><span>· 04 · time targets</span><span class="right">· the numbers your model bends</span></div>
+      <h2>Minutes, <em>measured</em>.</h2>
+      <div class="card">
+        <div class="table-scroll">
+          <table class="matrix">
+            <thead>
+              <tr>
+                <th>· interval</th>
+                <th>· target</th>
+                <th>· note</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="lbl">Onset → emergency call</td>
+                <td class="val">As short as possible</td>
+                <td class="ref">Biggest hidden delay; treat as given input</td>
+              </tr>
+              <tr>
+                <td class="lbl">On-scene time</td>
+                <td class="val">15–20 min</td>
+                <td class="ref">Assessment, severity score, routing decision</td>
+              </tr>
+              <tr>
+                <td class="lbl">Door → needle</td>
+                <td class="val">&lt; 30 min</td>
+                <td class="ref">Guideline max 60; good German units reach 20–30</td>
+              </tr>
+              <tr>
+                <td class="lbl">Door → groin puncture</td>
+                <td class="val">60–90 min</td>
+                <td class="ref">Direct arrivals; faster for announced transfers</td>
+              </tr>
+              <tr>
+                <td class="lbl">Door-in-door-out (DIDO)</td>
+                <td class="val">&lt; 60 min</td>
+                <td class="ref">Real-world medians often exceed two hours; the weak point of drip-and-ship</td>
+              </tr>
+              <tr>
+                <td class="lbl">Thrombolysis window</td>
+                <td class="val">4.5 h from onset</td>
+                <td class="ref">Longer only with advanced imaging selection</td>
+              </tr>
+              <tr>
+                <td class="lbl">Thrombectomy window</td>
+                <td class="val">6 h, up to 24 h selected</td>
+                <td class="ref">Late window requires advanced imaging</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-label"><span>· 05 · the chain</span><span class="right">· onset to reperfusion</span></div>
+      <h2>Ten steps from onset to <em>reperfusion</em>.</h2>
+      <div class="card">
+        <div class="card-body">
+          <ul class="bullets">
+            <li>
+              <div class="marker">01</div>
+              <div class="body">
+                <div class="head">Onset</div>
+                <div class="answer">The clock starts. Often unwitnessed: wake-up strokes are discovered hours in.</div>
+              </div>
+            </li>
+            <li>
+              <div class="marker">02</div>
+              <div class="body">
+                <div class="head">Emergency call (112)</div>
+                <div class="answer">Recognition delay by patient or bystanders is the largest single time loss in the chain.</div>
+              </div>
+            </li>
+            <li>
+              <div class="marker">03</div>
+              <div class="body">
+                <div class="head">Dispatch and drive-out</div>
+                <div class="answer">Ambulance to scene, typically 10–15 minutes depending on coverage.</div>
+              </div>
+            </li>
+            <li>
+              <div class="marker">04</div>
+              <div class="body">
+                <div class="head">On scene</div>
+                <div class="answer">Stroke recognition (FAST), severity score (RACE), vitals. 15–20 minutes.</div>
+              </div>
+            </li>
+            <li>
+              <div class="marker">05</div>
+              <div class="body">
+                <div class="head">Routing decision <span class="pill accent">lever</span></div>
+                <div class="answer">Nearest stroke unit or distant hub. <strong>This is the decision your tool supports.</strong></div>
+              </div>
+            </li>
+            <li>
+              <div class="marker">06</div>
+              <div class="body">
+                <div class="head">Transport</div>
+                <div class="answer">Ground or helicopter. Air is faster over distance but costs setup time and depends on daylight and weather.</div>
+              </div>
+            </li>
+            <li>
+              <div class="marker">07</div>
+              <div class="body">
+                <div class="head">Door and imaging</div>
+                <div class="answer">CT within minutes of arrival decides ischemic vs. hemorrhagic, and whether an LVO is present.</div>
+              </div>
+            </li>
+            <li>
+              <div class="marker">08</div>
+              <div class="body">
+                <div class="head">Treatment starts</div>
+                <div class="answer">Needle (thrombolysis) and, where indicated and available, groin puncture (thrombectomy).</div>
+              </div>
+            </li>
+            <li>
+              <div class="marker">09</div>
+              <div class="body">
+                <div class="head">Secondary transfer <span class="pill accent">lever</span></div>
+                <div class="answer">Only in drip-and-ship with confirmed LVO: re-dispatch, DIDO delay, second drive. The interval good routing avoids.</div>
+              </div>
+            </li>
+            <li>
+              <div class="marker">10</div>
+              <div class="body">
+                <div class="head">Reperfusion</div>
+                <div class="answer">Blood flow restored. Onset-to-reperfusion is the number your model minimizes.</div>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-label"><span>· 06 · the region</span><span class="right">· saxony-anhalt as test bed</span></div>
+      <h2>A rural state as <em>test bed</em>.</h2>
+      <p class="copy">
+        Saxony-Anhalt: about 2.1 million people, largely rural, long distances in the north, the Harz mountains in the southwest. Thrombectomy is concentrated in a few hubs in Magdeburg, Halle and Dessau, while stroke units are spread across the state. Helicopters exist but depend on daylight and weather.
+      </p>
+      <p class="copy">
+        The hospitals sit in <code>centers.csv</code> (14 sites: Saxony-Anhalt plus Helmstedt and Wolfsburg, six of them thrombectomy centers), the synthetic cases in <code>scenarios.csv</code>, with the imaging result for each case kept apart in <code>ground-truth.csv</code>. Start with the eight <code>SHOW-</code> cases: each one is a typical routing dilemma. Road network and travel times come from public geodata such as OpenStreetMap. Any comparable region works too, so keep geography as data, not as code.
+      </p>
+    </section>
+
+    <section class="section">
+      <div class="section-label"><span>· 07 · building the model</span><span class="right">· what matters, what does not</span></div>
+      <h2>What to model, what to <em>skip</em>.</h2>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><span>· what drives the outcome</span></div>
+          <div class="card-body">
+            <ul class="bullets">
+              <li><div class="marker">P1</div><div class="body"><div class="answer">Incident location and travel time to every candidate hospital</div></div></li>
+              <li><div class="marker">P2</div><div class="body"><div class="answer">LVO probability, estimated from the field severity score</div></div></li>
+              <li><div class="marker">P3</div><div class="body"><div class="answer">DIDO delay at the first hospital in drip-and-ship</div></div></li>
+              <li><div class="marker">P4</div><div class="body"><div class="answer">Ground vs. air transport speed and availability</div></div></li>
+              <li><div class="marker">P5</div><div class="body"><div class="answer">Time already elapsed since onset, against both treatment windows</div></div></li>
+            </ul>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span>· fair simplifications</span></div>
+          <div class="card-body">
+            <ul class="bullets">
+              <li><div class="marker">S1</div><div class="body"><div class="answer">Average speeds per road class instead of live traffic</div></div></li>
+              <li><div class="marker">S2</div><div class="body"><div class="answer">Fixed in-hospital process times, taken from the target table</div></div></li>
+              <li><div class="marker">S3</div><div class="body"><div class="answer">Treatment benefit as a smooth decay over time since onset</div></div></li>
+              <li><div class="marker">S4</div><div class="body"><div class="answer">Synthetic incidence, proportional to population density</div></div></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="margin-top: 16px;">
+        <div class="card-head"><span>· privacy by design</span><span class="pill accent">part of the goal</span></div>
+        <div class="card-body">
+          <p>The hackathon data is synthetic, but build as if it were real: a production system would carry location and health data of emergency patients through every hop. Minimize what you store, process close to the source, and keep case data out of anything public. If you take the stretch goal, anchor only <strong>salted hash digests</strong> of decision points on the public ledger, never content.</p>
+        </div>
+      </div>
+      <div class="callout">
+        <div class="callout-label">· traps</div>
+        <ul>
+          <li><strong>Model the logistics, not the disease.</strong> Neurobiology depth will not win the pitch.</li>
+          <li><strong>No real patient data, ever.</strong> The challenge is built to need none, and none is allowed.</li>
+          <li><strong>Do not burn day one on perfect routing.</strong> A crude prototype that answers the question beats an unfinished optimizer.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-label"><span>· 08 · glossary</span><span class="right">· ten terms</span></div>
+      <h2>The vocabulary you will <em>hear</em>.</h2>
+      <div class="card">
+        <div class="table-scroll">
+          <table class="matrix">
+            <thead>
+              <tr>
+                <th>· term</th>
+                <th>· meaning</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="lbl">Stroke unit</td><td class="val">Hospital ward specialized in acute stroke care; offers thrombolysis</td></tr>
+              <tr><td class="lbl">Thrombectomy center / hub</td><td class="val">Center that additionally offers catheter clot retrieval</td></tr>
+              <tr><td class="lbl">LVO</td><td class="val">Large vessel occlusion; the severe stroke type that needs thrombectomy</td></tr>
+              <tr><td class="lbl">Thrombolysis</td><td class="val">IV clot-dissolving drug; "the needle"</td></tr>
+              <tr><td class="lbl">Mechanical thrombectomy</td><td class="val">Catheter-based clot removal; "the groin puncture"</td></tr>
+              <tr><td class="lbl">RACE score</td><td class="val">Prehospital severity scale, 0–9; higher values suggest LVO</td></tr>
+              <tr><td class="lbl">NIHSS</td><td class="val">In-hospital stroke severity scale, used by neurologists</td></tr>
+              <tr><td class="lbl">DIDO</td><td class="val">Door-in-door-out: time a transfer patient spends at the first hospital</td></tr>
+              <tr><td class="lbl">Drip and ship / mothership</td><td class="val">The two routing strategies; see section 03</td></tr>
+              <tr><td class="lbl">Reperfusion</td><td class="val">Restored blood flow; the endpoint the whole chain is racing toward</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>· time is brain · challenge primer · v1.0 · dr. jens neumann · neurology</span>
+      <span>· medtech &amp; more hackathon · 03–05 dec 2026 · stimulate magdeburg</span>
+    </footer>
+
+  </div>
+
+<script>
+  (function () {
+    const root = document.documentElement;
+    const KEY = "paper-primer-theme";
+
+    function getInitial() {
+      try {
+        const stored = localStorage.getItem(KEY);
+        if (stored === "dark" || stored === "light") return stored;
+      } catch (_) {}
+      return "light";
+    }
+
+    function apply(theme, save) {
+      root.setAttribute("data-theme", theme);
+      document.querySelectorAll("[data-theme-btn]").forEach(btn => {
+        btn.setAttribute("aria-pressed", btn.dataset.themeBtn === theme ? "true" : "false");
+      });
+      if (save) { try { localStorage.setItem(KEY, theme); } catch (_) {} }
+    }
+
+    apply(getInitial());
+
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-theme-btn]");
+      if (!btn) return;
+      apply(btn.dataset.themeBtn, true);
+    });
+  })();
+</script>
+
+</body>
+</html>

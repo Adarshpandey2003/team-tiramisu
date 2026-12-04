@@ -25,7 +25,12 @@ class Settings(BaseSettings):
     # Routing
     routing_provider: Literal["matrix", "haversine", "osrm_public"] = "matrix"
     osrm_public_url: str = "https://router.project-osrm.org"
-    time_constants_file: Path = DATA_DIR / "time_constants.yaml"
+    time_profiles_file: Path = DATA_DIR / "time_profiles.yaml"
+    time_profile: Literal["target", "realistic"] = "realistic"   # default profile (DecideRequest.profile overrides)
+    decision_mode: Literal["rule", "expected"] = "rule"           # default mode (DecideRequest.decision_mode overrides)
+    # Cross-border hospitals (Lüneburg, Uelzen, Braunschweig, Leipzig x2, Jena, Gera, Potsdam, Neuruppin,
+    # Nordhausen) from data/hospitals_extension.json. Not in the challenge handout -> off by default.
+    include_extension_hospitals: bool = False
 
     # Privacy / relay
     relay_store: Literal["memory", "supabase"] = "memory"

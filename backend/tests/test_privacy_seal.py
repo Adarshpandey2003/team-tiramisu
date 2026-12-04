@@ -64,6 +64,10 @@ def test_committed_pubkeys_cover_every_hospital():
     hospitals_file = keys.PUBKEYS_FILE.parent / "hospitals.json"
     if not hospitals_file.exists() or not keys.PUBKEYS_FILE.exists():
         pytest.skip("hospitals.json / hospital_pubkeys.json not generated yet")
-    data = json.loads(hospitals_file.read_text(encoding="utf-8"))
-    hospital_ids = {h["id"] for h in (data["hospitals"] if isinstance(data, dict) else data)}
+    hospital_ids: set[str] = set()
+    for name in ("hospitals.json", "hospitals_extension.json"):      # extension too: the flag can be toggled
+        path = keys.PUBKEYS_FILE.parent / name
+        if path.exists():
+            data = json.loads(path.read_text(encoding="utf-8"))
+            hospital_ids |= {h["id"] for h in (data["hospitals"] if isinstance(data, dict) else data)}
     assert set(keys.load_pubkeys()) == hospital_ids, "re-run scripts/gen_keys.py"

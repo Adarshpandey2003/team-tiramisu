@@ -23,7 +23,9 @@ def client():
         yield c
 
 
-SALZWEDEL = {"lat": 52.85, "lng": 11.15}
+SALZWEDEL = {"lat": 52.8712, "lng": 11.0874}       # handout SHOW-01 (farm road west of Salzwedel)
+HANDOUT_IDS = {"UKH", "BGH", "MMH", "UKMD", "KMD", "BBG", "NMB", "WR", "WOB", "DE", "GA", "HDL", "HE", "SDL"}
+HUBS = {"UKH", "BGH", "MMH", "UKMD", "KMD", "DE"}
 
 
 def test_hospitals_list(client):
@@ -31,9 +33,10 @@ def test_hospitals_list(client):
     assert r.status_code == 200
     hs = r.json()
     ids = {h["id"] for h in hs}
-    assert {"UKMD", "KMD", "BGH", "MMH", "UKH", "UEL", "UKL"} <= ids
-    assert len(ids) == len(hs)
-    assert all(h["verified"] is False and h["source"] for h in hs)
+    assert ids == HANDOUT_IDS and len(ids) == len(hs)             # extension hospitals are off by default
+    assert {h["id"] for h in hs if h["thrombectomy"]} == HUBS     # six hubs incl. Dessau; Bernburg is not one
+    assert all(h["stroke_unit"] for h in hs)
+    assert all(h["verified"] is True and h["source"] and h["extension"] is False for h in hs)
     assert all(50.5 < h["lat"] < 53.5 and 10.0 < h["lng"] < 13.5 for h in hs)
     assert any(h["thrombectomy"] for h in hs) and any(h["stroke_unit"] and not h["thrombectomy"] for h in hs)
     assert not any("key" in k for h in hs for k in h)
@@ -52,12 +55,23 @@ def test_hospital_by_id_and_404(client):
 
 
 def test_decide_salzwedel_pitch_scenario(client):
-    r = client.post("/api/routing/decide", json={**SALZWEDEL, "race": 7, "lkw_minutes_ago": 60, "phase": "scene"})
+    body = {**SALZWEDEL, "race": 7, "lkw_minutes_ago": 69, "phase": "scene", "profile": "realistic"}
+    r = client.post("/api/routing/decide", json={**body, "helicopter_available": True})
     assert r.status_code == 200
     d = r.json()
-    assert d["nearest_stroke_unit_id"] == "UEL" and d["baseline_hospital_id"] == "UEL"
-    assert d["recommended"] == "mothership" and d["lvo_suspected"] is True
-    assert d["minutes_saved_groin"] > 30
+    assert d["nearest_stroke_unit_id"] == "GA" and d["baseline_hospital_id"] == "GA"
+    assert d["recommended"] == "mothership" and d["recommended_hospital_id"] == "KMD" and d["lvo_suspected"] is True
+    assert d["recommended_transport_mode"] == "air" and d["strategies"][1]["transport_mode"] == "air"
+    assert d["minutes_saved_groin"] > 30 and d["p_lvo"] == pytest.approx(0.509, abs=0.001)
+    assert d["time_profile"] == "realistic" and d["decision_mode"] == "rule" and d["constants_version"].startswith("realistic:")
+    assert any("helicopter" in s.lower() for s in d["explanation"])
+    # ground only: thrombolysis delay of going direct is above the 30 min rule limit -> stop at Gardelegen;
+    # the expected-time mode (p_lvo 0.51) goes direct.
+    ground = client.post("/api/routing/decide", json=body).json()
+    assert ground["recommended"] == "drip_and_ship" and ground["recommended_hospital_id"] == "GA"
+    assert all(s["transport_mode"] == "ground" for s in ground["strategies"])
+    expected = client.post("/api/routing/decide", json={**body, "decision_mode": "expected"}).json()
+    assert expected["recommended"] == "mothership" and expected["decision_mode"] == "expected"
     assert [s["key"] for s in d["strategies"]] == ["drip_and_ship", "mothership"]
     assert all(s["geometry"] is None for s in d["strategies"])
     assert 3 <= len(d["explanation"]) <= 6
@@ -67,14 +81,17 @@ def test_decide_salzwedel_pitch_scenario(client):
 
 def test_decide_low_race_nearest_su(client):
     d = client.post("/api/routing/decide", json={**SALZWEDEL, "race": 2}).json()
-    assert d["recommended"] == "drip_and_ship" and d["recommended_hospital_id"] == "UEL"
+    assert d["recommended"] == "drip_and_ship" and d["recommended_hospital_id"] == "GA"
     assert d["minutes_saved_groin"] == 0
 
 
 def test_decide_dispatch_phase_is_later(client):
     scene = client.post("/api/routing/decide", json={**SALZWEDEL, "race": 7, "phase": "scene"}).json()
     disp = client.post("/api/routing/decide", json={**SALZWEDEL, "race": 7, "phase": "dispatch"}).json()
-    assert disp["strategies"][1]["groin_min"] == pytest.approx(scene["strategies"][1]["groin_min"] + 32, abs=0.15)
+    # realistic profile default: response 15 + on scene 20
+    assert disp["strategies"][1]["groin_min"] == pytest.approx(scene["strategies"][1]["groin_min"] + 35, abs=0.15)
+    own = client.post("/api/routing/decide", json={**SALZWEDEL, "race": 7, "phase": "dispatch", "response_min": 14}).json()
+    assert own["strategies"][1]["groin_min"] == pytest.approx(scene["strategies"][1]["groin_min"] + 34, abs=0.15)
 
 
 def test_decide_with_geometry_straight_fallback(client):
@@ -125,10 +142,40 @@ def test_region_scenarios(client):
     r = client.get("/api/region/scenarios")
     assert r.status_code == 200
     sc = r.json()
-    assert sc[0]["id"] == "salzwedel" and sc[0]["race"] == 7
-    assert any(s["id"] == "harz" for s in sc)
-    assert any(s["race"] < 5 for s in sc)
+    assert [s["id"] for s in sc] == [f"SHOW-0{i}" for i in range(1, 9)]
+    s1 = sc[0]
+    assert s1["name"].startswith("SHOW-01") and "Salzwedel" in s1["description"] and s1["race"] == 7
+    # scene decision point: LKW->call 35 + response 14 + on scene 20 (realistic)
+    assert s1["lkw_minutes_ago"] == 69 and s1["response_min"] == 14 and s1["anticoagulants"] is None
+    assert s1["helicopter_available"] is True and s1["daylight"] is True and s1["showcase"] is True
+    assert s1["race_items"] == {"facial": 2, "arm": 2, "leg": 1, "gaze": 1, "aphasia": 1, "agnosia": 0}
+    assert s1["weak_side"] == "right" and s1["call_time"] == "10:40" and s1["onset_known"] is True
+    s6 = next(s for s in sc if s["id"] == "SHOW-06")
+    assert s6["onset_known"] is False and s6["lkw_minutes_ago"] == 470 + 9 + 20
+    assert client.get("/api/region/scenarios", params={"profile": "target"}).json()[0]["lkw_minutes_ago"] == 35 + 14 + 15
     for s in sc:
-        d = client.post("/api/routing/decide", json={k: s[k] for k in ("lat", "lng", "race", "lkw_minutes_ago",
-                                                                       "anticoagulants")})
+        body = {k: s[k] for k in ("lat", "lng", "race", "lkw_minutes_ago", "anticoagulants", "helicopter_available",
+                                  "onset_known")}
+        d = client.post("/api/routing/decide", json=body)
         assert d.status_code == 200
+    d6 = client.post("/api/routing/decide", json={k: s6[k] for k in ("lat", "lng", "race", "lkw_minutes_ago",
+                                                                     "onset_known")}).json()
+    assert d6["recommended"] == "mothership" and d6["lysis_possible"] is False
+    assert "late_window_requires_advanced_imaging" in d6["flags"]
+    assert any("advanced imaging" in e for e in d6["explanation"])
+
+
+def test_all_scenarios_no_ground_truth(client):
+    every = client.get("/api/region/scenarios", params={"all": 1}).json()
+    assert len(every) == 208 and every[0]["id"] == "SHOW-01" and every[8]["id"] == "SYN-001"
+    assert client.get("/api/scenarios").json() == every
+    assert len(client.get("/api/scenarios", params={"showcase": "false"}).json()) == 200
+    forbidden = {"final_diagnosis", "lvo", "occlusion_site", "mimic_type", "thrombolysis_contraindicated",
+                 "thrombectomy_candidate", "note"}
+    assert not any(forbidden & set(s) for s in every)
+    assert client.get("/api/scenarios/SHOW-02").json()["helicopter_available"] is False
+    assert client.get("/api/scenarios/NOPE").status_code == 404
+    d = client.get("/api/scenarios/SHOW-01/decision", params={"profile": "realistic", "mode": "rule"}).json()
+    assert d["recommended"] == "mothership" and d["recommended_transport_mode"] == "air"
+    d = client.get("/api/scenarios/SHOW-01/decision", params={"helicopter": "false"}).json()
+    assert d["helicopter_available"] is False and d["recommended_transport_mode"] == "ground"

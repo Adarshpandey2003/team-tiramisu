@@ -1,107 +1,112 @@
+import { Badge } from '@astryxdesign/core/Badge'
+import { Icon } from '@astryxdesign/core/Icon'
+import { Step, Stepper } from '@astryxdesign/core/Stepper'
+import { Text } from '@astryxdesign/core/Text'
+import { MapPin, Phone } from 'lucide-react'
 import type { Case, StrokeSigns } from '../../api/types'
-import { Card } from '../Card'
-import { Chip } from '../Chip'
-import { LkwClock } from '../LkwClock'
-import { Timeline } from '../Timeline'
-import { caseTimelineStep, fmtStatus, fmtTime } from '../../lib/format'
+import { caseTimelineStep, fmtTime, TIMELINE_STEPS } from '../../lib/format'
 import { fmtLatLng } from '../../lib/geo'
+import { LkwClock } from '../LkwClock'
+import { Group } from '../ui/Pane'
 
 const SIGN_LABELS: Record<keyof StrokeSigns, string> = {
-  face: 'Face',
-  arm: 'Arm',
-  leg: 'Leg',
-  speech: 'Speech',
-  gaze: 'Gaze',
-  vision: 'Vision',
-  neglect: 'Neglect',
+  face: 'Face drooping',
+  arm: 'Arm weakness',
+  leg: 'Leg weakness',
+  speech: 'Speech problems',
+  gaze: 'Eyes turned',
+  vision: 'Vision loss',
+  neglect: 'Ignores one side',
 }
 
-const anticoagLabel = (v: boolean | null) => (v === true ? 'Yes' : v === false ? 'No' : 'Unknown')
+const yesNo = (v: boolean | null) => (v === true ? 'Yes' : v === false ? 'No' : 'Unknown')
 
-/** Case id, incident location, crew-only address + callback, the LKW clock and the case timeline. */
+/** Where the patient is, how to reach the caller, what the caller reported, the clock and where the case stands. */
 export function CaseHeader({ c, lkwIso }: { c: Case; lkwIso: string | null }) {
-  const reported = c.extraction
-    ? (Object.keys(SIGN_LABELS) as (keyof StrokeSigns)[]).filter((k) => c.extraction?.stroke_signs[k] === true)
-    : []
-  const locationText = c.location.text?.trim() || fmtLatLng([c.location.lat, c.location.lng])
+  const reported = c.extraction ? (Object.keys(SIGN_LABELS) as (keyof StrokeSigns)[]).filter((k) => c.extraction?.stroke_signs[k] === true) : []
+  const place = c.address_text?.trim() || c.location.text?.trim() || fmtLatLng([c.location.lat, c.location.lng])
+  const step = TIMELINE_STEPS.findIndex((s) => s.key === caseTimelineStep(c))
+  const times: Record<string, string | null> = {
+    onset: lkwIso,
+    call: c.timestamps.call,
+    on_scene: c.timestamps.on_scene,
+    routing: c.timestamps.prealert,
+    door: c.timestamps.arrived,
+    treatment: c.timestamps.needle ?? c.timestamps.groin,
+  }
 
   return (
-    <Card
-      index={1}
-      eyebrow="Case"
-      title={<span className="num text-xl">{c.id}</span>}
-      actions={
-        <>
-          <Chip tone={c.status === 'arrived' ? 'secure' : 'primary'} size="md" dot>
-            {fmtStatus(c.status)}
-          </Chip>
-        </>
-      }
-      padding="lg"
-    >
-      <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <dl className="space-y-3 text-sm">
-          <div>
-            <dt className="eyebrow">Incident location</dt>
-            <dd className="mt-0.5 text-base font-medium text-ink">📍 {locationText}</dd>
-          </div>
-          <div className="rounded-card border border-line bg-surface p-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="eyebrow">Crew only</span>
-              <span className="font-mono text-[10px] text-ink-muted">not shared with the hospital</span>
-            </div>
-            <dd className="mt-1.5 text-ink">
-              {c.address_text?.trim() || <span className="text-ink-muted">No address given</span>}
-            </dd>
-            <dd className="mt-1">
-              {c.callback_number ? (
-                <a href={`tel:${c.callback_number.replace(/[^\d+]/g, '')}`} className="num text-base font-semibold text-primary underline-offset-2 hover:underline">
-                  ☎ {c.callback_number}
-                </a>
-              ) : (
-                <span className="text-ink-muted">No callback number</span>
-              )}
-            </dd>
-          </div>
-          <div className="flex flex-wrap gap-x-5 gap-y-1 text-ink-soft">
-            <span>
-              Age <span className="num text-ink">{c.age ?? '–'}</span>
+    <div className="flex flex-col gap-6">
+      <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col gap-3">
+          <div className="flex items-start gap-2.5">
+            <span className="pt-1 text-secondary">
+              <Icon icon={MapPin} size="sm" color="inherit" />
             </span>
-            <span>
-              Anticoagulants <span className="font-medium text-ink">{anticoagLabel(c.anticoagulants)}</span>
-            </span>
-            <span>
-              Dispatched <span className="num text-ink">{fmtTime(c.timestamps.dispatched)}</span>
-            </span>
+            <Text type="large" weight="semibold">
+              {place}
+            </Text>
           </div>
-          {reported.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-xs text-ink-soft">Reported by caller:</span>
-              {reported.map((k) => (
-                <Chip key={k} tone="warn">
-                  {SIGN_LABELS[k]}
-                </Chip>
-              ))}
-            </div>
+          {c.callback_number ? (
+            <a
+              href={`tel:${c.callback_number.replace(/[^\d+]/g, '')}`}
+              className="inline-flex min-h-12 w-fit items-center gap-2.5 rounded-md border border-border px-3 text-primary hover:bg-muted"
+            >
+              <Icon icon={Phone} size="sm" color="inherit" />
+              <Text weight="semibold" hasTabularNumbers color="inherit">
+                {c.callback_number}
+              </Text>
+            </a>
+          ) : (
+            <Text color="secondary">No callback number</Text>
           )}
-        </dl>
-        <div className="min-w-0">
-          <LkwClock lkwIso={lkwIso} size="lg" />
+          <Text type="supporting" color="secondary">
+            Address and phone are for the crew only. The hospital never receives them.
+          </Text>
+        </div>
+        <LkwClock lkwIso={lkwIso} size="lg" />
+      </div>
+
+      <div className="flex flex-wrap gap-x-8 gap-y-3">
+        <div className="flex flex-col">
+          <Text type="supporting" color="secondary">
+            Age
+          </Text>
+          <Text weight="semibold" hasTabularNumbers>
+            {c.age ?? 'Unknown'}
+          </Text>
+        </div>
+        <div className="flex flex-col">
+          <Text type="supporting" color="secondary">
+            Blood thinners
+          </Text>
+          <Text weight="semibold">{yesNo(c.anticoagulants)}</Text>
+        </div>
+        <div className="flex flex-col">
+          <Text type="supporting" color="secondary">
+            Sent
+          </Text>
+          <Text weight="semibold" hasTabularNumbers>
+            {fmtTime(c.timestamps.dispatched)}
+          </Text>
         </div>
       </div>
-      <Timeline
-        className="mt-5"
-        compact
-        active={caseTimelineStep(c)}
-        times={{
-          onset: lkwIso,
-          call: c.timestamps.call,
-          on_scene: c.timestamps.on_scene,
-          routing: c.timestamps.prealert,
-          door: c.timestamps.arrived,
-          treatment: c.timestamps.needle ?? c.timestamps.groin,
-        }}
-      />
-    </Card>
+
+      {reported.length > 0 && (
+        <Group label="The caller reported">
+          <div className="flex flex-wrap gap-1.5">
+            {reported.map((k) => (
+              <Badge key={k} variant="error" label={SIGN_LABELS[k]} />
+            ))}
+          </div>
+        </Group>
+      )}
+
+      <Stepper activeStep={step} label="Where this case stands" density="compact" indicatorPosition="on-track" horizontalOptions={{ minimumStepWidth: 72, collapsedVariant: "withLabel" }}>
+        {TIMELINE_STEPS.map((s, i) => (
+          <Step key={s.key} step={i} label={s.label} description={times[s.key] ? fmtTime(times[s.key]) : undefined} />
+        ))}
+      </Stepper>
+    </div>
   )
 }

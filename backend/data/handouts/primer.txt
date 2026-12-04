@@ -1,0 +1,137 @@
+ 
+ Stroke Logistics Primer 
+ · challenge primer · time is brain · medtech & more hackathon · dec 2026 
+ · light 
+ · dark 
+ · stroke logistics primer · v1.0 · december 2026
+ The prehospital stroke chain ,
+in ten minutes.
+ Everything you need to model the Time Is Brain challenge, written for teams without a medical background. The disease, the two treatments, the routing dilemma, and the numbers your model will bend. Clinical depth beyond this page is deliberately left out: you will not need it.
+ · 01 · the disease · why there is a clock 
+ A blocked artery and a clock .
+ A stroke cuts the blood supply to part of the brain. In about 85% of cases a clot blocks an artery ( ischemic stroke). In the rest, a vessel bleeds into the brain ( hemorrhagic stroke). From the outside the two look identical, and treating one with the other's therapy can be fatal. Only a CT scan tells them apart.
+ That single fact shapes all stroke logistics: therapy cannot start in the ambulance. It starts behind a hospital door, after imaging. Until then, the patient loses roughly 1.9 million neurons per minute .
+ · 02 · the treatments · needle vs. catheter 
+ Two treatments, unevenly distributed .
+ · thrombolysis · the needle any stroke unit 
+ An IV drug dissolves the clot. Available at every stroke unit, so usually reachable fast. Two limits: it must start within 4.5 hours of symptom onset, and it often fails against large clots.
+ · thrombectomy · the catheter hubs only 
+ A catheter is threaded from the groin to the brain and pulls the clot out mechanically. Highly effective, but only for large vessel occlusions (LVO, roughly a third of ischemic strokes), and only offered at specialized centers. Window: 6 hours standard, up to 24 for selected patients.
+ The tension behind the whole challenge: the therapy that helps the sickest patients most is offered in the fewest places. 
+ · 03 · the routing decision · the lever your tool moves 
+ Drip-and-ship or mothership ?
+ A
+ Drip and ship
+ Drive to the nearest stroke unit , start thrombolysis there, transfer to a hub if imaging confirms an LVO. Fast to the first therapy, slow to thrombectomy: the second leg adds the full door-in-door-out delay.
+ B
+ Mothership
+ Drive past the nearest hospital straight to a thrombectomy hub . Fast to the decisive therapy if it is an LVO. If it is not, the patient paid extra minutes of thrombolysis delay for nothing.
+ The crew must choose without imaging . Field scores such as RACE (0 to 9; values of 5 and above suggest an LVO) estimate severity from symptoms alone, and they are wrong often enough that routing on them is a real gamble. A large randomized trial in Catalonia (RACECAT, 2022) found no universal winner between the two strategies: the answer depends on the region's geography and its transfer performance. That is exactly why this challenge exists.
+ The most consequential treatment decision in stroke is a routing decision, taken at the roadside, with incomplete information.
+ · 04 · time targets · the numbers your model bends 
+ Minutes, measured .
+ · interval 
+ · target 
+ · note 
+ Onset → emergency call 
+ As short as possible 
+ Biggest hidden delay; treat as given input 
+ On-scene time 
+ 15–20 min 
+ Assessment, severity score, routing decision 
+ Door → needle 
+ < 30 min 
+ Guideline max 60; good German units reach 20–30 
+ Door → groin puncture 
+ 60–90 min 
+ Direct arrivals; faster for announced transfers 
+ Door-in-door-out (DIDO) 
+ < 60 min 
+ Real-world medians often exceed two hours; the weak point of drip-and-ship 
+ Thrombolysis window 
+ 4.5 h from onset 
+ Longer only with advanced imaging selection 
+ Thrombectomy window 
+ 6 h, up to 24 h selected 
+ Late window requires advanced imaging 
+ · 05 · the chain · onset to reperfusion 
+ Ten steps from onset to reperfusion .
+ 01
+ Onset
+ The clock starts. Often unwitnessed: wake-up strokes are discovered hours in.
+ 02
+ Emergency call (112)
+ Recognition delay by patient or bystanders is the largest single time loss in the chain.
+ 03
+ Dispatch and drive-out
+ Ambulance to scene, typically 10–15 minutes depending on coverage.
+ 04
+ On scene
+ Stroke recognition (FAST), severity score (RACE), vitals. 15–20 minutes.
+ 05
+ Routing decision lever 
+ Nearest stroke unit or distant hub. This is the decision your tool supports. 
+ 06
+ Transport
+ Ground or helicopter. Air is faster over distance but costs setup time and depends on daylight and weather.
+ 07
+ Door and imaging
+ CT within minutes of arrival decides ischemic vs. hemorrhagic, and whether an LVO is present.
+ 08
+ Treatment starts
+ Needle (thrombolysis) and, where indicated and available, groin puncture (thrombectomy).
+ 09
+ Secondary transfer lever 
+ Only in drip-and-ship with confirmed LVO: re-dispatch, DIDO delay, second drive. The interval good routing avoids.
+ 10
+ Reperfusion
+ Blood flow restored. Onset-to-reperfusion is the number your model minimizes.
+ · 06 · the region · saxony-anhalt as test bed 
+ A rural state as test bed .
+ Saxony-Anhalt: about 2.1 million people, largely rural, long distances in the north, the Harz mountains in the southwest. Thrombectomy is concentrated in a few hubs in Magdeburg, Halle and Dessau, while stroke units are spread across the state. Helicopters exist but depend on daylight and weather.
+ The hospitals sit in centers.csv (14 sites: Saxony-Anhalt plus Helmstedt and Wolfsburg, six of them thrombectomy centers), the synthetic cases in scenarios.csv , with the imaging result for each case kept apart in ground-truth.csv . Start with the eight SHOW- cases: each one is a typical routing dilemma. Road network and travel times come from public geodata such as OpenStreetMap. Any comparable region works too, so keep geography as data, not as code.
+ · 07 · building the model · what matters, what does not 
+ What to model, what to skip .
+ · what drives the outcome 
+ P1
+ Incident location and travel time to every candidate hospital
+ P2
+ LVO probability, estimated from the field severity score
+ P3
+ DIDO delay at the first hospital in drip-and-ship
+ P4
+ Ground vs. air transport speed and availability
+ P5
+ Time already elapsed since onset, against both treatment windows
+ · fair simplifications 
+ S1
+ Average speeds per road class instead of live traffic
+ S2
+ Fixed in-hospital process times, taken from the target table
+ S3
+ Treatment benefit as a smooth decay over time since onset
+ S4
+ Synthetic incidence, proportional to population density
+ · privacy by design part of the goal 
+ The hackathon data is synthetic, but build as if it were real: a production system would carry location and health data of emergency patients through every hop. Minimize what you store, process close to the source, and keep case data out of anything public. If you take the stretch goal, anchor only salted hash digests of decision points on the public ledger, never content.
+ · traps
+ Model the logistics, not the disease. Neurobiology depth will not win the pitch.
+ No real patient data, ever. The challenge is built to need none, and none is allowed.
+ Do not burn day one on perfect routing. A crude prototype that answers the question beats an unfinished optimizer.
+ · 08 · glossary · ten terms 
+ The vocabulary you will hear .
+ · term 
+ · meaning 
+ Stroke unit Hospital ward specialized in acute stroke care; offers thrombolysis 
+ Thrombectomy center / hub Center that additionally offers catheter clot retrieval 
+ LVO Large vessel occlusion; the severe stroke type that needs thrombectomy 
+ Thrombolysis IV clot-dissolving drug; "the needle" 
+ Mechanical thrombectomy Catheter-based clot removal; "the groin puncture" 
+ RACE score Prehospital severity scale, 0–9; higher values suggest LVO 
+ NIHSS In-hospital stroke severity scale, used by neurologists 
+ DIDO Door-in-door-out: time a transfer patient spends at the first hospital 
+ Drip and ship / mothership The two routing strategies; see section 03 
+ Reperfusion Restored blood flow; the endpoint the whole chain is racing toward 
+ · time is brain · challenge primer · v1.0 · dr. jens neumann · neurology 
+ · medtech & more hackathon · 03–05 dec 2026 · stimulate magdeburg 
+

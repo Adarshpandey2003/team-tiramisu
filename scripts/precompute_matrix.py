@@ -4,6 +4,10 @@
     .venv/Scripts/python ../scripts/precompute_matrix.py            # ~3 km grid, ~30 requests
     .venv/Scripts/python ../scripts/precompute_matrix.py --dry-run  # only count grid points
 
+Columns = the 14 handout hospitals (data/hospitals.json) PLUS the cross-border extension hospitals
+(data/hospitals_extension.json), so INCLUDE_EXTENSION_HOSPITALS can be toggled without re-running.
+The grid points of an existing travel_matrix.json are reused (same lattice; --new-grid regenerates).
+
 1. ~3 km lattice over the Saxony-Anhalt bbox, clipped to data/sachsen-anhalt.geojson
    (own point-in-polygon, see app/routing/grid.py).
 2. OSRM /table with sources = grid chunk, destinations = all hospitals; <= 100 coordinates per
@@ -32,7 +36,7 @@ sys.path.insert(0, str(BACKEND))
 
 from app.routing.grid import GRID_STEP_KM, generate_grid  # noqa: E402
 from app.routing.haversine import haversine_km  # noqa: E402
-from app.routing.provider import load_hospitals  # noqa: E402
+from app.routing.provider import load_hospital_set  # noqa: E402
 
 OSRM = os.environ.get("OSRM_PUBLIC_URL", "https://router.project-osrm.org").rstrip("/")
 ORS_URL = "https://api.openrouteservice.org/v2/matrix/driving-car"
@@ -97,11 +101,18 @@ def main() -> int:
     ap.add_argument("--sleep", type=float, default=1.1, help="seconds between requests (<= 1 req/s)")
     ap.add_argument("--out", type=Path, default=OUT)
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--no-extension", action="store_true", help="only the 14 handout hospitals")
+    ap.add_argument("--new-grid", action="store_true", help="regenerate the lattice instead of reusing --out's grid")
     args = ap.parse_args()
 
-    hospitals = load_hospitals()
+    hospitals = load_hospital_set(include_extension=not args.no_extension)
     hpts = [(h.lat, h.lng) for h in hospitals]
     grid = generate_grid(step_km=args.step_km)
+    if not args.new_grid and args.out.exists():
+        old = json.loads(args.out.read_text(encoding="utf-8"))
+        if old.get("grid_step_km") == args.step_km:
+            grid = {k: old[k] for k in ("origin", "lat_step", "lng_step")} | {"points": old["grid_points"]}
+            print(f"reusing {len(grid['points'])} grid points from {args.out.name}")
     points = [(p[0], p[1]) for p in grid["points"]]
     chunk = MAX_COORDS - len(hpts)
     n_req = -(-len(points) // chunk) + 1

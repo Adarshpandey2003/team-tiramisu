@@ -8,8 +8,8 @@ Team Tiramisu built this prototype at the MedTech & More Hackathon Magdeburg (3�
 |---|---|---|---|
 | **Dispatch** | `/dispatch` | Call taker at the dispatch center | Turns a live or replayed English-language call into a transcript. The LLM extracts the stroke signs, last-known-well, anticoagulants, age and address. A deterministic "ask next" list follows. The screen shows a preliminary routing and lets the call taker create the case and dispatch a unit. |
 | **Ambulance** | `/ambulance/:unitId` | Paramedics (e.g. `RTW-SAW-1`) | Receives its own cases live, with the big last-known-well clock. The crew enters the RACE items (0–9, ≥ 5 = suspected LVO). The screen re-decides drip-and-ship vs mothership with a "why", shows the route map and sends the sealed pre-alert. |
-| **Hospital** | `/hospital/:hospitalId` | Receiving stroke unit (e.g. `LG`) | Loads its secret key file. The pre-alert is decrypted **in the browser**, with an ETA countdown and a preparation checklist. The screen reports arrival, needle and groin back. Alerts for other hospitals show as 🔒 ciphertext. |
-| **Region** | `/region` | Judges, planners | A heatmap of the whole state by recommended strategy and minutes saved. RACE and LKW controls, scenario buttons (Salzwedel first), and click anywhere for the full comparison. |
+| **Hospital** | `/hospital/:hospitalId` | Receiving stroke unit (e.g. `KMD`) | Loads its secret key file. The pre-alert is decrypted **in the browser**, with an ETA countdown and a preparation checklist. The screen reports arrival, needle and groin back. Alerts for other hospitals show as 🔒 ciphertext. |
+| **Region** | `/region` | Judges, planners | A heatmap of the whole state by recommended strategy and minutes saved. RACE and LKW controls, scenario buttons (the 8 handout SHOW cases), and click anywhere for the full comparison. |
 
 `/` is a role picker.
 
@@ -31,7 +31,7 @@ Team Tiramisu built this prototype at the MedTech & More Hackathon Magdeburg (3�
                                                          │ realtime/   WebSocket hub, per-role fan-out  │
                                                          │ cases/      in-memory case store             │
                                                          └─────────────────────────────────────────────┘
- backend/data: hospitals.json · hospital_pubkeys.json · travel_matrix.json · time_constants.yaml · units.json
+ backend/data: hospitals.json (14 handout centers) · hospitals_extension.json (cross-border, off) · hospital_pubkeys.json · travel_matrix.json · time_profiles.yaml · units.json · handouts/ (official challenge data)
  backend/keys/<ID>.key: hospital secret keys (git-ignored; the server never reads them)
 ```
 
@@ -111,13 +111,13 @@ Invoke-RestMethod -Method Post http://localhost:8000/api/llm/provider -ContentTy
 
 `ROUTING_PROVIDER` in `backend/.env`:
 
-- `matrix` (default): looks up `backend/data/travel_matrix.json`, which was precomputed once from the public OSRM server. It covers 2,295 grid points at 3 km spacing × 21 hospitals, plus hospital × hospital transfers. Offline and instant, so incident coordinates never leave the system.
+- `matrix` (default): looks up `backend/data/travel_matrix.json`, which was precomputed once from the public OSRM server. It covers 2,295 grid points at 3 km spacing × 24 hospitals (14 handout + 10 extension), plus hospital × hospital transfers. Offline and instant, so incident coordinates never leave the system.
 - `osrm_public`: live times from `OSRM_PUBLIC_URL`. It needs internet, so use synthetic points only.
 - `haversine`: distance × 1.3 ÷ 70 km/h. It runs fully offline (tests). It underestimates mountain roads such as the Harz.
 
 Route polylines on the maps always come from public OSRM. If you are offline, the maps fall back to straight lines.
 
-Clinical and logistic time constants (door-to-needle, door-in-door-out, …) are in `backend/data/time_constants.yaml`. Restart the backend after editing them. Each decision records the `constants_version` (a hash of that file). To rebuild the matrix after changing `hospitals.json` (about 30 requests to the public server, throttled), run:
+Clinical and logistic times come from the handout (`time-targets.json`) as two profiles in `backend/data/time_profiles.yaml`: `target` and `realistic` (default, `TIME_PROFILE`). Restart the backend after editing. Each decision records `constants_version` (`<profile>:<hash of that file>`). `DECISION_MODE` = `rule` (default, RACE ≥ 5) or `expected` (expected time to effective treatment from p_lvo). `INCLUDE_EXTENSION_HOSPITALS=true` adds the cross-border hospitals. To rebuild the matrix after changing the hospital files (about 32 requests to the public server, throttled), run:
 
 ```powershell
 backend\.venv\Scripts\python scripts\precompute_matrix.py
@@ -178,19 +178,19 @@ node scripts\js_seal_check.mjs                                  # Python sealed 
 Run `python scripts\dev.py` and open three browser tabs (Chrome or Edge, for speech).
 
 1. **Dispatch** (`/dispatch`): choose **scripted replay** and the Salzwedel call (`salzwedel-lvo`), then press play. The synthetic English call streams in word by word. Extracted fields fill in live (face, arm, speech, last-known-well, anticoagulants, age, address), and the "ask next" list shrinks. The incident pin appears with a preliminary recommendation. Create the case and dispatch **RTW-SAW-1**, the nearest unit. With a microphone you can speak English instead (browser speech; the badge shows local or cloud).
-2. **Ambulance** (`/ambulance/RTW-SAW-1`): the case arrives over the WebSocket with the address, callback number and the running last-known-well clock. Enter the RACE items, e.g. total **7**. The recommendation flips to **mothership: direct to Lüneburg** and lists its reasons (thrombectomy ~102 min earlier, thrombolysis 28 min later, within the 30 min limit). Send the pre-alert. It is sealed for Lüneburg only.
-3. **Hospital** (`/hospital/LG`): load `backend/keys/LG.key`. The alert decrypts in the browser: RACE, LVO flag, LKW, anticoagulants, age band, ETA countdown and preparation checklist. It contains no name, address or phone number. Press **arrived**, then **groin**; the ambulance and dispatch tabs update. Now open `/hospital/UEL` in another tab. Uelzen sees that an alert exists (🔒) but cannot read it.
+2. **Ambulance** (`/ambulance/RTW-SAW-1`): the case arrives over the WebSocket with the address, callback number and the running last-known-well clock. Enter the RACE items, e.g. total **7**. The recommendation and its reasons update (handout hospitals, realistic profile, ground only: Gardelegen in rule mode because going direct to Klinikum Magdeburg would delay thrombolysis by 39 min; see docs/scenario-numbers.md for helicopter / expected-mode numbers). Send the pre-alert. It is sealed for the target hospital only.
+3. **Hospital** (`/hospital/<target id>`, e.g. `GA` or `KMD`): load `backend/keys/<id>.key`. The alert decrypts in the browser: RACE, LVO flag, LKW, anticoagulants, ETA countdown (no age: privacy by design) and preparation checklist. It contains no name, address or phone number. Press **arrived**, then **groin**; the ambulance and dispatch tabs update. Now open another hospital (e.g. `/hospital/WOB`) in a second tab. It sees that an alert exists (🔒) but cannot read it.
 4. **Erasure**: delete the case from Dispatch. The case, the relay ciphertext and the digest salts disappear on every screen.
-5. **Region** (`/region`, for the judges): the heatmap of the state at RACE 7 / LKW 60 min. Blue cells favour going direct. Click the **Salzwedel** scenario, or anywhere on the map, for the full comparison. Change RACE to 3 and most of the map turns back to "nearest stroke unit". The **Harz (Hasselfelde)** scenario is the fallback inside Saxony-Anhalt.
+5. **Region** (`/region`, for the judges): the heatmap of the state at RACE 7 / LKW 60 min. Blue cells favour going direct. Click a handout scenario (SHOW-01 Salzwedel, SHOW-02 Harz at night, …), or anywhere on the map, for the full comparison. Change RACE to 3 and most of the map turns back to "nearest stroke unit".
 
 The pitch numbers are in [docs/scenario-numbers.md](docs/scenario-numbers.md) and the script in [docs/pitch.md](docs/pitch.md).
 
 ## Data caveats
 
 - **Synthetic data only.** All calls, patients, addresses, phone numbers and ambulance units are invented. Never enter real patient data.
-- **The hospital list is unverified.** All 21 entries in `backend/data/hospitals.json` have `verified=false`. They were compiled from the DSG stroke unit directory (11/2026) and hospital websites. Thrombectomy capability, especially Lüneburg and Braunschweig, still needs confirmation. Swap in the organisers' data when it is available.
-- Drive times are civilian car times from OSRM, without blue lights (`ambulance_speed_factor` in `time_constants.yaml`). The matrix is slightly pessimistic in absolute terms (+3–21 % vs live OSRM). Minutes *saved* are much more accurate, because both strategies carry the same bias.
-- Time constants (DTN, DIDO, …) are configurable defaults, not measured regional values.
+- **Hospitals = the official handout** (`backend/data/handouts/centers.csv`, 14 centers, six thrombectomy hubs incl. Dessau; capabilities simplified for the hackathon, DSG list non-commercial use, OSM ODbL). The cross-border hospitals in `hospitals_extension.json` are our own unverified research (`verified=false`) and are off by default.
+- Drive times are OSRM car times × 0.85 for blue-light driving (`ambulance_speed_factor` in `time_profiles.yaml`, handout: 10–20 % faster). Helicopter legs use the handout model (10 + km/220 km/h + 5 min). The matrix is slightly pessimistic in absolute terms (+3–21 % vs live OSRM). Minutes *saved* are much more accurate, because both strategies carry the same bias.
+- Time profiles (DTN, DIDO, …) are the primer's targets / realistic values, not measured regional values. The 30 min needle-delay cap (rule mode) and the 10 min helicopter gain threshold are team choices.
 - This is a decision aid prototype, not a medical device. Case state lives in memory and there is no authentication. See the production hardening list in the privacy note.
 
 ## Docs

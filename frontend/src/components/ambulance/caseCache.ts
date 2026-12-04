@@ -1,4 +1,4 @@
-// Helpers to keep the react-query case caches (queryKeys.cases, queryKeys.unitCases(unit), queryKeys.case(id)) consistent
+// Helpers to keep the shared react-query case cache (queryKeys.cases list + queryKeys.case(id)) consistent
 // when a case arrives over the WebSocket or comes back from a mutation.
 import type { QueryClient } from '@tanstack/react-query'
 import { queryKeys } from '../../api/client'
@@ -26,33 +26,26 @@ export function asCase(v: unknown): Case | null {
   return typeof c.id === 'string' && typeof c.status === 'string' && !!c.location && !!c.timestamps ? (c as Case) : null
 }
 
-/** Prefix of every per-unit list (`queryKeys.unitCases(unitId)` = ['cases', 'unit', unitId]). */
-const UNIT_LISTS = ['cases', 'unit'] as const
-
-function upsertInto(list: Case[], c: Case): Case[] {
-  const i = list.findIndex((p) => p.id === c.id)
-  if (i === -1) return [...list, c]
-  const next = list.slice()
+const upsert = (c: Case) => (prev: Case[] | undefined) => {
+  if (!prev) return prev // list not loaded yet: the next fetch brings it
+  const i = prev.findIndex((p) => p.id === c.id)
+  if (i === -1) return [...prev, c]
+  const next = prev.slice()
   next[i] = c
   return next
 }
 
-/**
- * Insert or replace a case in the list caches and the single-case cache. A unit's list only ever holds that
- * unit's cases: a case now assigned elsewhere is dropped from it.
- */
+/** Prefix of every per-unit list (queryKeys.unitCases). */
+const UNIT_LISTS = ['cases', 'unit'] as const
+
+/** Insert or replace a case in the list caches (all cases + per-unit lists) and the single-case cache. */
 export function upsertCase(qc: QueryClient, c: Case): void {
   qc.setQueryData(queryKeys.case(c.id), c)
-  qc.setQueryData<Case[]>(queryKeys.cases, (prev) => (prev ? upsertInto(prev, c) : prev)) // unloaded: next fetch brings it
-  for (const q of qc.getQueryCache().findAll({ queryKey: UNIT_LISTS })) {
-    const unitId = q.queryKey[2]
-    qc.setQueryData<Case[]>(q.queryKey, (prev) =>
-      !prev ? prev : c.unit_id === unitId ? upsertInto(prev, c) : prev.filter((p) => p.id !== c.id),
-    )
-  }
+  qc.setQueryData<Case[]>(queryKeys.cases, upsert(c))
+  qc.setQueriesData<Case[]>({ queryKey: UNIT_LISTS }, upsert(c))
 }
 
-/** Remove a case everywhere (erased, or reassigned away from this unit). */
+/** Remove an erased case everywhere. */
 export function removeCase(qc: QueryClient, caseId: string): void {
   qc.removeQueries({ queryKey: queryKeys.case(caseId), exact: true })
   qc.setQueryData<Case[]>(queryKeys.cases, (prev) => prev?.filter((p) => p.id !== caseId))

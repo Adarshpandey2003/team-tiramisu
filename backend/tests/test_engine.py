@@ -1,8 +1,9 @@
 """Decision engine, config and routing providers.
 
-Engine cases use a tiny synthetic network with hand-computed numbers and the default time
-constants (DTN 30, DTG direct 60, DTG transfer 45, DIDO 90, transfer overhead 15,
-max needle delay 30, lysis window 270, EVT window 1440, RACE threshold 5):
+Engine cases use a tiny synthetic network with hand-computed numbers and a fixed LEGACY set of time
+constants, independent of data/time_profiles.yaml (DTN 30, DTG direct 60, DTG transfer 45, DIDO 90,
+transfer overhead 15, speed factor 1.0, response 12, on scene 20, max needle delay 30, lysis window 270,
+EVT window 1440, RACE threshold 5). Profile, helicopter, p_lvo and wake-up tests are in test_engine_handout.py.
 
     SU   stroke unit only        drive 20 min
     TC1  thrombectomy center     drive 50 min     transfer SU->TC1 40 min
@@ -26,7 +27,9 @@ from app.routing.matrix import MatrixProvider
 from app.routing.models import Hospital
 from app.routing.provider import cached_hospitals, effective_provider_name, get_provider
 
-C = TimeConstants()
+C = TimeConstants(profile="legacy", response_to_scene_min=12, on_scene_min=20, door_to_groin_direct_min=60,
+                  door_to_groin_transfer_min=45, door_in_door_out_min=90, transfer_overhead_min=15,
+                  ambulance_speed_factor=1.0)
 
 
 def H(hid: str, su: bool, tc: bool, lat: float = 52.0, lng: float = 11.0) -> Hospital:
@@ -189,7 +192,7 @@ def test_dispatch_phase_offset_counts_against_lysis_window():
 
 
 def test_speed_factor_scales_drives_only():
-    c = TimeConstants(ambulance_speed_factor=0.5)
+    c = C.model_copy(update={"ambulance_speed_factor": 0.5})
     d = decide(race=7, c=c)
     a, b = strat(d, "drip_and_ship"), strat(d, "mothership")
     assert (a.drive_to_first_min, a.transfer_drive_min, a.groin_min) == (10, 12.5, 10 + 90 + 15 + 12.5 + 45)
@@ -220,14 +223,17 @@ def test_region_cell():
 
 # --------------------------------------------------------------------------------------- config
 def test_time_constants_loaded_with_version():
-    c, version = load_time_constants()
-    assert c.door_to_needle_min == 30 and c.race_lvo_threshold == 5
-    assert len(version) == 12 and all(ch in "0123456789abcdef" for ch in version)
+    c, version = load_time_constants(profile="realistic")
+    assert c.door_to_needle_min == 30 and c.race_lvo_threshold == 5 and c.profile == "realistic"
+    prof, digest = version.split(":")
+    assert prof == "realistic" and len(digest) == 12 and all(ch in "0123456789abcdef" for ch in digest)
 
 
 def test_missing_constants_file_uses_defaults(tmp_path):
-    c, version = load_time_constants(tmp_path / "nope.yaml")
+    c, version = load_time_constants(tmp_path / "nope.yaml", profile="realistic")
     assert version == "defaults" and c == TimeConstants()
+    t, _ = load_time_constants(tmp_path / "nope.yaml", profile="target")
+    assert (t.door_in_door_out_min, t.door_to_groin_direct_min, t.on_scene_min) == (60, 60, 15)
 
 
 # ------------------------------------------------------------------------------------ providers
@@ -291,7 +297,7 @@ def test_real_matrix_sanity_vs_haversine():
     h = hav.durations_to_hospitals(*MD)
     assert set(m) == {x.id for x in cached_hospitals()}
     assert 55 * 60 < m["UKH"] < 75 * 60
-    for hid in ("UKH", "BBG", "HZW", "UEL"):
+    for hid in ("UKH", "BBG", "WR", "GA", "DE"):
         assert 0.6 < m[hid] / h[hid] < 1.4, hid
     assert 50 * 60 < mp.transfer("UKMD", "UKH") < 70 * 60
     assert mp.transfer("UKMD", "UKMD") == 0

@@ -1,25 +1,22 @@
+import { Icon } from '@astryxdesign/core/Icon'
+import { Text } from '@astryxdesign/core/Text'
+import { CircleCheck } from 'lucide-react'
 import type { AskNextItem } from '../../api/types'
-import { cx } from '../../lib/format'
-import { Card } from '../Card'
-import { Chip } from '../Chip'
-import { EmptyState } from '../EmptyState'
 
 export interface AskNextListProps {
   items: AskNextItem[] | null | undefined
-  /** Free-text suggestion from the model (shown only when the deterministic list is empty). */
+  /** Free-text suggestion from the model (shown only when the checklist is complete). */
   suggestion?: string | null
   hasResult: boolean
-  index?: number
-  className?: string
 }
 
 const FIELD_LABEL: Record<string, string> = {
-  last_known_well: 'LKW',
+  last_known_well: 'Last known well',
   onset_witnessed: 'Onset',
   wake_up_stroke: 'Onset',
-  location_text: 'Location',
-  location: 'Location',
-  anticoagulants: 'Anticoag.',
+  location_text: 'Address',
+  location: 'Address',
+  anticoagulants: 'Blood thinners',
   age: 'Age',
   face: 'Face',
   arm: 'Arm',
@@ -28,57 +25,68 @@ const FIELD_LABEL: Record<string, string> = {
   gaze: 'Gaze',
   vision: 'Vision',
   neglect: 'Neglect',
-  stroke_mimic_hints: 'Mimic',
+  stroke_mimic_hints: 'Something else?',
 }
 const fieldLabel = (f: string) => FIELD_LABEL[f] ?? FIELD_LABEL[f.split('.').pop() ?? ''] ?? f.replace(/_/g, ' ')
 
-/** Deterministic checklist of what to ask next (English questions); the top item is highlighted. */
-export function AskNextList({ items, suggestion, hasResult, index = 3, className }: AskNextListProps) {
+/** The fixed checklist of what to ask next, in English; the first question stands out. */
+export function AskNextList({ items, suggestion, hasResult }: AskNextListProps) {
   const sorted = [...(items ?? [])].sort((a, b) => a.priority - b.priority)
+  const [first, ...rest] = sorted
+
+  if (!hasResult) {
+    return (
+      <Text as="p" color="secondary">
+        The next question to ask appears here once the caller starts talking.
+      </Text>
+    )
+  }
+
+  if (!first) {
+    return (
+      <div className="flex flex-col gap-2">
+        <span className="inline-flex items-center gap-2 text-success">
+          <Icon icon={CircleCheck} size="sm" color="inherit" />
+          <Text weight="medium" color="inherit">
+            Everything on the checklist is covered
+          </Text>
+        </span>
+        {suggestion && (
+          <Text color="secondary">
+            The model suggests: <span>“{suggestion}”</span>
+          </Text>
+        )}
+      </div>
+    )
+  }
+
   return (
-    <Card
-      index={index}
-      eyebrow="Ask next"
-      className={className}
-      actions={<span className="font-mono text-[11px] text-primary">Checklist</span>}
-    >
-      {!hasResult ? (
-        <EmptyState icon="?" title="No questions yet" hint="The next questions appear once the call has been analysed." />
-      ) : sorted.length === 0 ? (
-        <div className="space-y-2">
-          <div className="rounded-card border border-secure/25 bg-secure-tint px-3 py-2 text-sm text-secure">
-            All checklist fields are covered.
-          </div>
-          {suggestion && <p className="text-sm text-ink-soft">Model suggests: „{suggestion}“</p>}
-        </div>
-      ) : (
-        <ol className="space-y-2">
-          {sorted.map((q, i) => (
-            <li
-              key={`${q.field}-${q.priority}`}
-              className={cx(
-                'flex items-start gap-3 rounded-card border px-3 py-2.5',
-                i === 0 ? 'border-primary bg-primary text-white' : 'border-line bg-canvas text-ink',
-              )}
-            >
-              <span
-                className={cx(
-                  'num mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold',
-                  i === 0 ? 'bg-white text-primary' : 'border border-line-strong text-ink-soft',
-                )}
-              >
-                {i + 1}
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1.5 rounded-lg bg-accent-bg px-4 py-3.5 text-on-accent" aria-live="polite">
+        <Text type="supporting" color="inherit" className="opacity-80">
+          Ask now, about {fieldLabel(first.field).toLowerCase()}
+        </Text>
+        <p className="text-lg leading-snug font-medium text-on-accent">
+          {first.question}
+        </p>
+      </div>
+      {rest.length > 0 && (
+        <ol className="flex flex-col" start={2}>
+          {rest.map((q, i) => (
+            <li key={`${q.field}-${q.priority}`} className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-baseline gap-2 border-b border-border py-2 last:border-b-0">
+              <Text type="supporting" color="secondary" hasTabularNumbers>
+                {i + 2}
+              </Text>
+              <span>
+                <Text>{q.question}</Text>
               </span>
-              <span lang="de" className={cx('min-w-0 flex-1', i === 0 ? 'text-[15px] font-medium' : 'text-sm')}>
-                {q.question}
-              </span>
-              <Chip tone="neutral" className={cx('shrink-0', i === 0 && 'border-white/30 bg-white/15 text-white')}>
+              <Text type="supporting" color="secondary">
                 {fieldLabel(q.field)}
-              </Chip>
+              </Text>
             </li>
           ))}
         </ol>
       )}
-    </Card>
+    </div>
   )
 }

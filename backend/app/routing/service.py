@@ -4,13 +4,13 @@ Owned/implemented by the routing slice. Signatures are fixed; bodies are filled 
 from app.routing import engine
 from app.routing.config import load_time_constants
 from app.routing.models import Decision, DecideRequest, Hospital, StrategyResult
-from app.routing.osrm_public import leg_feature
+from app.routing.osrm_public import leg_feature, straight_line_feature
 from app.routing.provider import cached_hospitals, effective_provider_name, get_provider
 from app.settings import settings
 
 
 def list_hospitals() -> list[Hospital]:
-    """All hospitals from data/hospitals.json (no keys)."""
+    """Active hospitals: data/hospitals.json (+ hospitals_extension.json if INCLUDE_EXTENSION_HOSPITALS)."""
     return list(cached_hospitals())
 
 
@@ -22,16 +22,20 @@ def _strategy_geometry(s: StrategyResult, origin: tuple[float, float]) -> dict:
     """FeatureCollection of the legs of one strategy (OSRM polylines, straight-line fallback)."""
     first = get_hospital(s.first_hospital_id)
     feats = []
+
+    def leg(a: tuple[float, float], b: tuple[float, float], minutes: float, mode: str | None) -> dict:
+        if mode == "air":       # helicopter: straight line, duration = modelled air leg
+            return straight_line_feature(a, b, minutes * 60)
+        return leg_feature(a, b, minutes * 60)
+
     if first is not None:
-        f = leg_feature(origin, (first.lat, first.lng), s.drive_to_first_min * 60)
-        f["properties"]["leg"] = "to_first"
-        f["properties"]["to"] = first.id
+        f = leg(origin, (first.lat, first.lng), s.drive_to_first_min, s.transport_mode)
+        f["properties"].update(leg="to_first", to=first.id, mode=s.transport_mode or "ground")
         feats.append(f)
         tc = get_hospital(s.thrombectomy_hospital_id)
         if tc is not None and tc.id != first.id and s.transfer_drive_min is not None:
-            t = leg_feature((first.lat, first.lng), (tc.lat, tc.lng), s.transfer_drive_min * 60)
-            t["properties"]["leg"] = "transfer"
-            t["properties"]["to"] = tc.id
+            t = leg((first.lat, first.lng), (tc.lat, tc.lng), s.transfer_drive_min, s.transfer_mode)
+            t["properties"].update(leg="transfer", to=tc.id, mode=s.transfer_mode or "ground")
             feats.append(t)
     return {"type": "FeatureCollection", "features": feats}
 
@@ -39,7 +43,7 @@ def _strategy_geometry(s: StrategyResult, origin: tuple[float, float]) -> dict:
 def decide(req: DecideRequest) -> Decision:
     """Deterministic routing decision (no network unless include_geometry=True)."""
     provider = get_provider(settings.routing_provider)
-    constants, version = load_time_constants()
+    constants, version = load_time_constants(profile=req.profile)
     durations = provider.durations_to_hospitals(req.lat, req.lng)
     decision = engine.decide(
         durations,
@@ -52,6 +56,11 @@ def decide(req: DecideRequest) -> Decision:
         phase=req.phase,
         constants_version=version,
         routing_provider=effective_provider_name(provider),
+        response_min=req.response_min,
+        origin=(req.lat, req.lng),
+        helicopter_available=req.helicopter_available,
+        decision_mode=req.decision_mode or settings.decision_mode,
+        onset_known=req.onset_known,
     )
     if req.include_geometry:
         origin = (req.lat, req.lng)

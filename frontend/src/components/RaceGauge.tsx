@@ -1,21 +1,21 @@
+import { Badge } from '@astryxdesign/core/Badge'
 import { cx } from '../lib/format'
-import { Chip } from './Chip'
 
 export interface RaceGaugeProps {
-  /** RACE total 0–9; null = not yet assessed. */
+  /** RACE total 0–9; null = not scored yet. */
   score: number | null | undefined
   /** Pixel diameter (default 140). */
   size?: number
   /** LVO threshold (default 5). */
   threshold?: number
-  /** Show the "Suspected LVO" / "No LVO signs" chip below. Default true. */
+  /** Show the verdict badge below. Default true. */
   showLabel?: boolean
   className?: string
 }
 
 const MAX = 9
 
-/** Ring gauge for the RACE score 0–9; red at ≥ 5 (suspected large-vessel occlusion). */
+/** Ring gauge for the RACE score 0–9 with a tick at the threshold; red from 5 (suspected large-vessel occlusion). */
 export function RaceGauge({ score, size = 140, threshold = 5, showLabel = true, className }: RaceGaugeProps) {
   const known = score !== null && score !== undefined
   const value = known ? Math.max(0, Math.min(MAX, score)) : 0
@@ -23,24 +23,13 @@ export function RaceGauge({ score, size = 140, threshold = 5, showLabel = true, 
   const stroke = Math.max(8, Math.round(size / 12))
   const r = (size - stroke) / 2
   const c = 2 * Math.PI * r
-  const color = !known ? 'var(--color-line)' : lvo ? 'var(--color-critical)' : 'var(--color-primary)'
+  const color = !known ? 'var(--color-border-emphasized)' : lvo ? 'var(--color-error)' : 'var(--color-text-primary)'
 
   return (
     <div className={cx('inline-flex flex-col items-center gap-2', className)}>
       <div className="relative" style={{ width: size, height: size }}>
         <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden>
-          <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--color-line)" strokeWidth={stroke} />
-          {/* threshold tick */}
-          <circle
-            cx={size / 2}
-            cy={size / 2}
-            r={r}
-            fill="none"
-            stroke="var(--color-ink-muted)"
-            strokeWidth={stroke}
-            strokeDasharray={`1.5 ${c}`}
-            strokeDashoffset={-(threshold / MAX) * c}
-          />
+          <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--color-border-emphasized)" strokeWidth={stroke} />
           <circle
             cx={size / 2}
             cy={size / 2}
@@ -50,34 +39,39 @@ export function RaceGauge({ score, size = 140, threshold = 5, showLabel = true, 
             strokeWidth={stroke}
             strokeLinecap="round"
             strokeDasharray={`${(value / MAX) * c} ${c}`}
-            style={{ transition: 'stroke-dasharray 300ms ease' }}
+            className="transition-[stroke-dasharray] duration-300 motion-reduce:transition-none"
+          />
+          {/* threshold tick, drawn on top */}
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            fill="none"
+            stroke="var(--color-text-secondary)"
+            strokeWidth={stroke + 4}
+            strokeDasharray={`2 ${c}`}
+            strokeDashoffset={-(threshold / MAX) * c}
           />
         </svg>
-        <div
-          className="absolute inset-0 flex flex-col items-center justify-center"
-          role="img"
-          aria-label={known ? `RACE ${value} of 9` : 'RACE not assessed'}
-        >
+        <div className="absolute inset-0 flex flex-col items-center justify-center" role="img" aria-label={known ? `RACE ${value} of 9` : 'RACE not scored yet'}>
           <span
-            className={cx('num font-bold leading-none', lvo ? 'text-critical' : known ? 'text-ink' : 'text-ink-muted')}
+            className={cx('leading-none font-semibold tabular-nums', lvo ? 'text-error' : known ? 'text-primary' : 'text-secondary')}
             style={{ fontSize: size * 0.32 }}
           >
             {known ? value : '–'}
           </span>
-          <span className="num text-ink-muted" style={{ fontSize: Math.max(10, size * 0.09) }}>
-            / 9 RACE
+          <span className="text-secondary tabular-nums" style={{ fontSize: Math.max(11, size * 0.09) }}>
+            of 9
           </span>
         </div>
       </div>
       {showLabel &&
         (lvo ? (
-          <Chip tone="critical" variant="solid" dot>
-            Suspected LVO · RACE ≥ {threshold}
-          </Chip>
+          <Badge variant="error" label="Suspected large-vessel occlusion" />
         ) : known ? (
-          <Chip tone="neutral">No LVO signs · RACE &lt; {threshold}</Chip>
+          <Badge label={`Below ${threshold}: no large-vessel signs`} />
         ) : (
-          <Chip tone="neutral">RACE not assessed</Chip>
+          <Badge label="Not scored yet" />
         ))}
     </div>
   )

@@ -1,70 +1,83 @@
-import type { Scenario } from '../../api/client'
+import { Badge } from '@astryxdesign/core/Badge'
+import { Banner } from '@astryxdesign/core/Banner'
+import { Button } from '@astryxdesign/core/Button'
+import { List, ListItem } from '@astryxdesign/core/List'
+import { Skeleton } from '@astryxdesign/core/Skeleton'
+import { Text } from '@astryxdesign/core/Text'
+import type { Scenario, TimeProfile } from '../../api/types'
 import { useScenarios } from '../../hooks/useHospitals'
-import { cx, fmtMinutes } from '../../lib/format'
+import { fmtMinutes } from '../../lib/format'
 import { errorText } from './errorText'
 
 export interface ScenarioListProps {
   activeId: string | null
   onSelect: (s: Scenario) => void
+  /** The scene LKW of a handout case depends on the time profile. */
+  profile?: TimeProfile
 }
 
-/** Demo presets from GET /api/region/scenarios. Clicking one sets RACE/LKW/anticoagulants and the incident point. */
-export function ScenarioList({ activeId, onSelect }: ScenarioListProps) {
-  const { data, isPending, isError, error, refetch } = useScenarios()
+/** Conditions of a handout case in a few words: "daylight, fog". */
+function conditions(s: Scenario): string | null {
+  const parts = [s.daylight === true ? 'daylight' : s.daylight === false ? 'dark' : null, s.weather || null].filter(Boolean)
+  return parts.length ? parts.join(', ') : null
+}
+
+/** The handout SHOW cases from GET /api/region/scenarios. Picking one sets the patient and drops the pin there. */
+export function ScenarioList({ activeId, onSelect, profile }: ScenarioListProps) {
+  const { data, isPending, isError, error, refetch } = useScenarios(profile)
 
   if (isPending) {
     return (
-      <div className="space-y-2" aria-busy>
+      <div className="flex flex-col gap-2" aria-busy>
         {[0, 1, 2].map((i) => (
-          <div key={i} className="h-11 animate-pulse rounded-card bg-surface" />
+          <Skeleton key={i} height={52} index={i} />
         ))}
       </div>
     )
   }
   if (isError) {
     return (
-      <div className="rounded-card border border-dashed border-line p-3 text-xs text-ink-soft">
-        Presets unavailable: {errorText(error)}.{' '}
-        <button type="button" className="font-semibold text-primary hover:underline" onClick={() => refetch()}>
-          Retry
-        </button>
-      </div>
+      <Banner
+        status="warning"
+        title="Example places unavailable"
+        description={errorText(error)}
+        endContent={<Button size="sm" label="Try again" onClick={() => void refetch()} />}
+      />
     )
   }
   if (!data.length) {
-    return <p className="text-xs text-ink-soft">No presets configured. Click anywhere on the map instead.</p>
+    return <Text color="secondary">No example places. Click anywhere on the map instead.</Text>
   }
 
   return (
-    <ul className="space-y-2">
+    <List hasDividers density="balanced" edge="outset">
       {data.map((s) => {
-        const active = s.id === activeId
+        const cond = conditions(s)
         return (
-          <li key={s.id}>
-            <button
-              type="button"
-              onClick={() => onSelect(s)}
-              aria-pressed={active}
-              className={cx(
-                'w-full rounded-card border px-3 py-2.5 text-left transition-colors',
-                active ? 'border-primary bg-primary-tint' : 'border-line bg-canvas hover:border-line-strong hover:bg-surface',
-              )}
-            >
-              <span className="flex items-center justify-between gap-2">
-                <span className={cx('truncate font-mono text-[13px] font-semibold', active ? 'text-primary' : 'text-ink')}>
-                  {s.name}
-                </span>
-                {active && <span aria-hidden className="size-2 shrink-0 rounded-full bg-primary" />}
+          <ListItem
+            key={s.id}
+            isSelected={s.id === activeId}
+            onClick={() => onSelect(s)}
+            align="first-line"
+            label={<Text weight="semibold">{s.name}</Text>}
+            description={
+              <span className="flex flex-col gap-1.5">
+                <Text type="supporting" color="secondary" hasTabularNumbers>
+                  {s.nearest_town ? `${s.nearest_town}. ` : ''}RACE {s.race}, {fmtMinutes(s.lkw_minutes_ago)} since last known well
+                  {s.anticoagulants ? ', blood thinners' : ''}
+                  {cond ? `. ${cond}` : ''}
+                </Text>
+                {(s.helicopter_available || s.onset_known === false) && (
+                  <span className="flex flex-wrap gap-1.5">
+                    {s.helicopter_available && <Badge variant="info" label="🚁 Helicopter available" />}
+                    {s.onset_known === false && <Badge variant="warning" label="Wake-up" />}
+                  </span>
+                )}
               </span>
-              <span className="num mt-0.5 block text-[11px] text-ink-soft">
-                RACE {s.race} · LKW {fmtMinutes(s.lkw_minutes_ago)}
-                {s.anticoagulants ? ' · anticoagulated' : ''}
-              </span>
-              {active && <span className="mt-1.5 block text-xs leading-snug text-ink-soft">{s.description}</span>}
-            </button>
-          </li>
+            }
+          />
         )
       })}
-    </ul>
+    </List>
   )
 }

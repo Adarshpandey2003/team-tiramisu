@@ -1,7 +1,9 @@
-import { Chip } from '../Chip'
-import { Segmented } from '../Segmented'
-import { Toggle } from '../Toggle'
-import { cx, fmtMinutes } from '../../lib/format'
+import { Badge } from '@astryxdesign/core/Badge'
+import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
+import { Slider } from '@astryxdesign/core/Slider'
+import { Switch } from '@astryxdesign/core/Switch'
+import { fmtMinutes } from '../../lib/format'
+import { Group } from '../ui/Pane'
 
 /** RACE at or above this suggests a large-vessel occlusion (same threshold as the engine and RaceGauge). */
 export const LVO_THRESHOLD = 5
@@ -17,117 +19,74 @@ export interface RegionParams {
   anticoagulants: boolean
 }
 
-const RACE_OPTIONS = Array.from({ length: 10 }, (_, v) => ({
-  value: v,
-  label: String(v),
-  tone: v >= LVO_THRESHOLD ? ('critical' as const) : ('primary' as const),
-}))
+const RACE_VALUES = Array.from({ length: 10 }, (_, v) => String(v))
 
 export interface RegionControlsProps {
   value: RegionParams
   onChange: (next: RegionParams) => void
 }
 
-/** RACE 0–9, time since last known well (slider or unknown), anticoagulated switch. */
+/** The imagined patient: RACE 0–9, time since last known well (or unknown), blood thinners. */
 export function RegionControls({ value, onChange }: RegionControlsProps) {
   const { race, lkw, anticoagulants } = value
-  const lvo = race >= LVO_THRESHOLD
-  const sliderValue = lkw ?? 60
-  const windowState =
-    lkw === null ? null : lkw >= LYSIS_WINDOW_MIN ? 'closed' : lkw >= LYSIS_WINDOW_MIN - 90 ? 'closing' : 'open'
+  const status =
+    lkw === null
+      ? undefined
+      : lkw >= LYSIS_WINDOW_MIN
+        ? { type: 'warning' as const, message: 'Past 4.5 h: no lysis, only thrombectomy counts' }
+        : lkw >= LYSIS_WINDOW_MIN - 90
+          ? { type: 'warning' as const, message: 'The lysis window is closing: drive time decides' }
+          : undefined
 
   return (
-    <div className="space-y-5">
-      <div>
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <span className="text-sm font-semibold text-ink" id="race-label">
-            RACE score
-          </span>
-          {lvo ? (
-            <Chip tone="critical" dot>
-              LVO suspected
-            </Chip>
+    <div className="flex flex-col gap-6">
+      <Group
+        label="RACE score"
+        aside={
+          race >= LVO_THRESHOLD ? (
+            <Badge variant="error" label="Suspected large-vessel occlusion" />
           ) : (
-            <Chip tone="neutral">No LVO (RACE &lt; {LVO_THRESHOLD})</Chip>
-          )}
+            <Badge label="Below 5: no large-vessel signs" />
+          )
+        }
+      >
+        <div className="tib-dense-segments">
+          <SegmentedControl label="RACE score" layout="fill" value={String(race)} onChange={(v) => onChange({ ...value, race: Number(v) })}>
+            {RACE_VALUES.map((v) => (
+              <SegmentedControlItem key={v} value={v} label={v} />
+            ))}
+          </SegmentedControl>
         </div>
-        <Segmented
-          label="RACE score"
-          block
-          size="md"
-          className="[&>button]:min-w-0 [&>button]:px-0"
-          options={RACE_OPTIONS}
-          value={race}
-          onChange={(v) => onChange({ ...value, race: v })}
-        />
-      </div>
+      </Group>
 
-      <div>
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <label htmlFor="lkw-slider" className="text-sm font-semibold text-ink">
-            Time since last known well
-          </label>
-          <span
-            className={cx(
-              'num rounded-md px-2 py-0.5 text-sm font-semibold',
-              lkw === null
-                ? 'bg-surface text-ink-soft'
-                : windowState === 'closed'
-                  ? 'bg-critical-tint text-critical'
-                  : windowState === 'closing'
-                    ? 'bg-warn-tint text-warn-strong'
-                    : 'bg-primary-tint text-primary',
-            )}
-          >
-            {lkw === null ? 'unknown' : fmtMinutes(lkw)}
-          </span>
-        </div>
-        <input
-          id="lkw-slider"
-          type="range"
+      <div className="flex flex-col gap-3">
+        <Slider
+          label="Time since last known well"
+          width="100%"
           min={0}
           max={LKW_MAX_MIN}
           step={LKW_STEP_MIN}
-          value={sliderValue}
-          onChange={(e) => onChange({ ...value, lkw: Number(e.target.value) })}
-          className={cx('w-full accent-primary', lkw === null && 'opacity-40')}
-          aria-valuetext={lkw === null ? 'unknown' : `${lkw} minutes`}
+          value={lkw ?? 60}
+          valueDisplay="text"
+          formatValue={(v) => fmtMinutes(v)}
+          marks={[
+            { value: 0, label: '0' },
+            { value: LYSIS_WINDOW_MIN, label: '4.5 h' },
+            { value: LKW_MAX_MIN, label: '6 h' },
+          ]}
+          status={status}
+          isDisabled={lkw === null}
+          disabledMessage="The onset time is unknown, so the time windows are not applied"
+          onChange={(v: number) => onChange({ ...value, lkw: v })}
         />
-        <div className="relative mt-1 flex justify-between font-mono text-[11px] text-ink-muted">
-          <span>0</span>
-          <span
-            className="absolute -translate-x-1/2 text-warn-strong"
-            style={{ left: `${(LYSIS_WINDOW_MIN / LKW_MAX_MIN) * 100}%` }}
-          >
-            4.5 h
-          </span>
-          <span>6 h</span>
-        </div>
-        <div className="mt-2 flex items-center justify-between gap-2">
-          <span className="text-xs text-ink-soft">
-            {lkw === null
-              ? 'Unknown onset: time windows not applied.'
-              : windowState === 'closed'
-                ? 'Lysis window (4.5 h) closed: thrombectomy only.'
-                : windowState === 'closing'
-                  ? 'Lysis window closing: drive time decides.'
-                  : 'Within the 4.5 h lysis window.'}
-          </span>
-          <button
-            type="button"
-            onClick={() => onChange({ ...value, lkw: lkw === null ? 60 : null })}
-            className="shrink-0 font-mono text-[11px] font-semibold text-primary underline-offset-2 hover:underline"
-          >
-            {lkw === null ? 'set time' : 'mark unknown'}
-          </button>
-        </div>
+        <Switch size="sm" label="Onset time unknown" value={lkw === null} onChange={(on) => onChange({ ...value, lkw: on ? null : 60 })} />
       </div>
 
-      <Toggle
-        label="Anticoagulated"
-        hint="Contraindication check for IV thrombolysis"
-        checked={anticoagulants}
-        onChange={(c) => onChange({ ...value, anticoagulants: c })}
+      <Switch
+        label="Takes blood thinners"
+        description="Rules out the clot-dissolving drug (lysis)"
+        value={anticoagulants}
+        onChange={(on) => onChange({ ...value, anticoagulants: on })}
       />
     </div>
   )

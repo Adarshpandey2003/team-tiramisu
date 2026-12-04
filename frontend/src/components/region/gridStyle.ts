@@ -1,15 +1,17 @@
 // Pure helpers for the Region heatmap: cell classification, colours, lattice lookup and summary stats.
 // No React / Leaflet imports so they stay trivially testable.
 
-import type { RegionCellProps, RegionGrid } from '../../api/types'
+import type { RegionGrid } from '../../api/client'
+import type { RegionCellProps } from '../../api/types'
 
 /** How a grid cell is drawn. */
 export type CellKind = 'mothership' | 'drip_and_ship' | 'same'
 
 export const CELL_COLORS: Record<CellKind, string> = {
-  mothership: '#2563EB', // --color-mother
-  drip_and_ship: '#64748B', // --color-drip
-  same: '#94A3B8', // --color-ink-muted
+  // Canvas fills need concrete colours; these read on both the light and the dark base map.
+  mothership: '#2563EB',
+  drip_and_ship: '#64748B',
+  same: '#94A3B8',
 }
 
 /** Value range per strategy over the current grid; intensities are relative to it (see the legend). */
@@ -57,11 +59,11 @@ export function gridScale(grid: RegionGrid | undefined): GridScale {
   return { saved, needle }
 }
 
-/** Lattice steps in degrees. Uses the grid's `cell_size_lng_deg` when present, else a 52°N estimate. */
+/** Lattice steps in degrees. The backend sends `cell_size_lng_deg` as an extra key; fall back to a 52°N estimate. */
 export function gridSteps(grid: RegionGrid): { dlat: number; dlng: number } {
   const dlat = grid.cell_size_deg
-  const lng = grid.cell_size_lng_deg
-  const dlng = typeof lng === 'number' && lng > 0 ? lng : dlat / Math.cos((52 * Math.PI) / 180)
+  const extra = (grid as RegionGrid & { cell_size_lng_deg?: number }).cell_size_lng_deg
+  const dlng = typeof extra === 'number' && extra > 0 ? extra : dlat / Math.cos((52 * Math.PI) / 180)
   return { dlat, dlng }
 }
 

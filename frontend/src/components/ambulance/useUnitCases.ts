@@ -18,14 +18,14 @@ export interface UnitCases {
 }
 
 /**
- * Cases for one ambulance unit: initial load via GET /api/cases?unit_id= (filtered on the server, so other
- * crews' addresses and callback numbers never reach this tablet), live updates via the `ambulance/{unitId}`
- * WebSocket room (only that unit's cases are pushed).
+ * Cases for one ambulance unit: initial load via GET /api/cases (filtered by unit_id),
+ * live updates via the `ambulance/{unitId}` WebSocket room (only that unit's cases are pushed).
  */
 export function useUnitCases(unitId: string): UnitCases {
   const qc = useQueryClient()
   const [gone, setGone] = useState<UnitCases['gone']>([])
 
+  // Server-side filter: other crews' addresses and callback numbers never reach this page.
   const query = useQuery({
     queryKey: queryKeys.unitCases(unitId),
     queryFn: ({ signal }) => listCases({ unit_id: unitId }, signal),
@@ -50,12 +50,11 @@ export function useUnitCases(unitId: string): UnitCases {
       }
       const c = asCase(e.data.case)
       if (!c) return
+      upsertCase(qc, c)
       if (c.unit_id !== unitId) {
-        // re-dispatch: the server also tells the previous unit, with the new unit_id -> keep nothing of it
-        removeCase(qc, c.id)
+        // re-dispatch: the server also tells the previous unit, with the new unit_id
         setGone((g) => (g.some((x) => x.id === c.id) ? g : [...g, { id: c.id, reason: 'reassigned' }]))
       } else {
-        upsertCase(qc, c)
         setGone((g) => (g.some((x) => x.id === c.id) ? g.filter((x) => x.id !== c.id) : g))
       }
     },
@@ -65,7 +64,6 @@ export function useUnitCases(unitId: string): UnitCases {
   const socket = useSocket('ambulance', unitId || null, onEvent)
 
   const cases = useMemo(
-    // the server already filters by unit; the unit check only guards against a stale cache entry
     () => (query.data ?? []).filter((c) => c.unit_id === unitId && isActiveCase(c)).sort(newestFirst),
     [query.data, unitId],
   )

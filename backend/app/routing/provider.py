@@ -13,9 +13,10 @@ from pathlib import Path
 from typing import Protocol, runtime_checkable
 
 from app.routing.models import Hospital
-from app.settings import DATA_DIR
+from app.settings import DATA_DIR, settings
 
-HOSPITALS_FILE = DATA_DIR / "hospitals.json"
+HOSPITALS_FILE = DATA_DIR / "hospitals.json"                     # the 14 centers of the challenge handout
+EXTENSION_FILE = DATA_DIR / "hospitals_extension.json"           # cross-border extension (off by default)
 UNITS_FILE = DATA_DIR / "units.json"
 
 
@@ -35,9 +36,24 @@ def load_hospitals(path: Path = HOSPITALS_FILE) -> list[Hospital]:
         return [Hospital(**h) for h in json.load(f)]
 
 
-@lru_cache(maxsize=1)
-def cached_hospitals() -> tuple[Hospital, ...]:
-    return tuple(load_hospitals())
+def load_hospital_set(include_extension: bool) -> list[Hospital]:
+    """Handout hospitals, plus the cross-border extension hospitals if `include_extension`."""
+    hs = load_hospitals(HOSPITALS_FILE)
+    if include_extension and EXTENSION_FILE.exists():
+        known = {h.id for h in hs}
+        hs += [h for h in load_hospitals(EXTENSION_FILE) if h.id not in known]
+    return hs
+
+
+@lru_cache(maxsize=2)
+def _cached_hospitals(include_extension: bool) -> tuple[Hospital, ...]:
+    return tuple(load_hospital_set(include_extension))
+
+
+def cached_hospitals(include_extension: bool | None = None) -> tuple[Hospital, ...]:
+    """Active hospital set (settings.include_extension_hospitals unless given explicitly)."""
+    flag = settings.include_extension_hospitals if include_extension is None else include_extension
+    return _cached_hospitals(bool(flag))
 
 
 def load_units(path: Path = UNITS_FILE) -> list[dict]:
@@ -58,10 +74,14 @@ def build_provider(name: str, hospitals: list[Hospital] | tuple[Hospital, ...]) 
     raise ValueError(f"unknown routing provider {name!r}")
 
 
-@lru_cache(maxsize=4)
+@lru_cache(maxsize=8)
+def _get_provider(name: str, include_extension: bool) -> RoutingProvider:
+    return build_provider(name, cached_hospitals(include_extension))
+
+
 def get_provider(name: str) -> RoutingProvider:
-    """Cached provider instance over the hospitals in data/hospitals.json."""
-    return build_provider(name, cached_hospitals())
+    """Cached provider instance over the active hospital set (see cached_hospitals)."""
+    return _get_provider(name, bool(settings.include_extension_hospitals))
 
 
 def effective_provider_name(provider: RoutingProvider) -> str:

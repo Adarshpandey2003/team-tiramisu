@@ -93,21 +93,22 @@ def generate_grid(
 # Heatmap
 # ---------------------------------------------------------------------------------------------
 
-@lru_cache(maxsize=1)
-def _grid_source() -> tuple[str, float, float, tuple[tuple[float, float, tuple[tuple[str, float], ...]], ...]]:
+@lru_cache(maxsize=2)
+def _grid_source(include_extension: bool = False) -> tuple[str, float, float, tuple[tuple[float, float, tuple[tuple[str, float], ...]], ...]]:
     """(provider_name, lat_step, lng_step, ((lat, lng, durations), ...)) from the matrix or haversine."""
     from app.routing.haversine import HaversineProvider
     from app.routing.matrix import MatrixUnavailable, TravelMatrix
     from app.routing.provider import cached_hospitals
 
-    hospitals = cached_hospitals()
+    hospitals = cached_hospitals(include_extension)
+    ids = {h.id for h in hospitals}
     hav = HaversineProvider(hospitals)
     try:
         m = TravelMatrix.load()
         rows = []
         for r, (lat, lng) in enumerate(m.points):
             d = hav.durations_to_hospitals(lat, lng)    # hospitals not in the matrix
-            d.update(m.row_durations(r))
+            d.update({hid: v for hid, v in m.row_durations(r).items() if hid in ids})
             rows.append((lat, lng, tuple(d.items())))
         return "matrix", m.dlat, m.dlng, tuple(rows)
     except (MatrixUnavailable, OSError, ValueError, KeyError):
@@ -116,16 +117,25 @@ def _grid_source() -> tuple[str, float, float, tuple[tuple[float, float, tuple[t
         return "haversine", g["lat_step"], g["lng_step"], tuple(rows)
 
 
+def region_grid(race: int | None = 7, lkw_minutes_ago: float | None = None, anticoagulants: bool | None = None,
+                profile: str | None = None) -> dict:
+    """GeoJSON FeatureCollection<Point, RegionCellProps> for the heatmap (cached per inputs + profile + flag).
+    Ground transport only (scene phase); helicopter availability is per case, not per map cell."""
+    from app.settings import settings
+    return _region_grid(race, lkw_minutes_ago, anticoagulants, profile or settings.time_profile,
+                        bool(settings.include_extension_hospitals))
+
+
 @lru_cache(maxsize=64)
-def region_grid(race: int | None = 7, lkw_minutes_ago: float | None = None, anticoagulants: bool | None = None) -> dict:
-    """GeoJSON FeatureCollection<Point, RegionCellProps> for the heatmap (cached per inputs)."""
+def _region_grid(race: int | None, lkw_minutes_ago: float | None, anticoagulants: bool | None, profile: str,
+                 include_extension: bool) -> dict:
     from app.routing import engine
     from app.routing.config import load_time_constants
     from app.routing.provider import cached_hospitals, get_provider
 
-    c, version = load_time_constants()
-    hospitals = {h.id: h for h in cached_hospitals()}
-    source, dlat, dlng, rows = _grid_source()
+    c, version = load_time_constants(profile=profile)
+    hospitals = {h.id: h for h in cached_hospitals(include_extension)}
+    source, dlat, dlng, rows = _grid_source(include_extension)
     transfer = get_provider("matrix").transfer
 
     features = []
@@ -148,10 +158,11 @@ def region_grid(race: int | None = 7, lkw_minutes_ago: float | None = None, anti
         "cell_size_lng_deg": dlng,
         "routing_provider": source,
         "constants_version": version,
+        "time_profile": c.profile,
         "params": {"race": race, "lkw_minutes_ago": lkw_minutes_ago, "anticoagulants": anticoagulants},
     }
 
 
 def clear_cache() -> None:
     _grid_source.cache_clear()
-    region_grid.cache_clear()
+    _region_grid.cache_clear()

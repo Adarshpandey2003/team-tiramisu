@@ -1,20 +1,24 @@
+import { Banner } from '@astryxdesign/core/Banner'
+import { Button } from '@astryxdesign/core/Button'
+import { Icon } from '@astryxdesign/core/Icon'
+import { Selector } from '@astryxdesign/core/Selector'
+import { Text } from '@astryxdesign/core/Text'
 import { useQueryClient } from '@tanstack/react-query'
+import { Lock } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { getCase, sendPrealert } from '../../api/client'
 import type { Case, Hospital, RelayRecord } from '../../api/types'
-import { Button } from '../Button'
-import { InlineError } from '../InlineError'
-import { cx, fmtTime, truncateMiddle } from '../../lib/format'
+import { fmtTime, truncateMiddle } from '../../lib/format'
 import { upsertCase } from './caseCache'
+import { InlineError } from './InlineError'
 
 const hospitalName = (hmap: Record<string, Hospital>, id: string | null | undefined) =>
   id ? (hmap[id]?.name ?? id) : '–'
 
-/** The facts the sealed payload is built from; a later RACE/PATCH does not update an alert already sent. */
-const factsKey = (c: Case) => JSON.stringify([c.race_score, c.lkw_iso, c.anticoagulants, c.age])
+const RECOMMENDED = 'recommended'
 
 /**
- * "🔒 Send encrypted pre-alert to <hospital>". The backend seals the minimised payload with the target hospital's
+ * "Send encrypted pre-alert to <hospital>". The backend seals the minimised payload with the target hospital's
  * public key; only that hospital can open it. Choosing another hospital (reroute) re-seals for it and deletes
  * the old alert. Mount with `key={case.id}`.
  */
@@ -32,17 +36,14 @@ export function SendPreAlert({
   const [record, setRecord] = useState<RelayRecord | null>(null)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<unknown>(null)
-  const [sentFacts, setSentFacts] = useState<string | null>(null) // facts at the last send from this tablet
 
   const recommendedId = c.decision?.recommended_hospital_id ?? c.target_hospital_id
   const targetId = override || recommendedId
-  // where the last alert went: this session's record, else the server's prealert_hospital_id (survives reloads
-  // and later re-decisions, unlike target_hospital_id which follows the recommendation)
-  const sentId = record?.target_hospital_id ?? c.prealert_hospital_id
+  // where the last alert went: this session's record, else the server's view after a reload
+  const sentId = record?.target_hospital_id ?? c.prealert_hospital_id ?? null
   const sentAt = record?.created_at ?? c.timestamps.prealert
   const isReroute = !!sentId && !!targetId && sentId !== targetId
-  const stale = !!sentId && sentFacts !== null && sentFacts !== factsKey(c)
-  const upToDate = !!sentId && sentId === targetId && !stale
+  const upToDate = !!sentId && sentId === targetId
   const closed = c.status === 'closed' || c.status === 'treated'
 
   const options = useMemo(() => {
@@ -57,10 +58,8 @@ export function SendPreAlert({
     setSending(true)
     setError(null)
     try {
-      const facts = factsKey(c)
       const rec = await sendPrealert(c.id, targetId)
       setRecord(rec)
-      setSentFacts(facts)
       // the ambulance room gets no prealert.* events; refresh the case for timestamps.prealert / prealert_hospital_id
       try {
         upsertCase(qc, await getCase(c.id))
@@ -76,87 +75,78 @@ export function SendPreAlert({
 
   const targetName = hospitalName(hmap, targetId)
   const label = !targetId
-    ? 'Choose a target hospital'
+    ? 'Choose a hospital'
     : isReroute
-      ? `🔒 Reroute pre-alert to ${targetName}`
-      : sentId
-        ? `🔒 Re-send pre-alert to ${targetName}`
-        : `🔒 Send encrypted pre-alert to ${targetName}`
+      ? `Reroute the pre-alert to ${targetName}`
+      : upToDate
+        ? `Send again to ${targetName}`
+        : `Send encrypted pre-alert to ${targetName}`
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-3">
-        <label htmlFor="prealert-target" className="text-sm text-ink-soft">
-          Target hospital
-        </label>
-        <select
-          id="prealert-target"
-          value={override}
-          onChange={(e) => setOverride(e.target.value)}
-          className="h-12 min-w-0 flex-1 rounded-card border border-line bg-canvas px-3 text-sm text-ink outline-none focus:border-primary"
-        >
-          <option value="">
-            {recommendedId ? `Recommended: ${hospitalName(hmap, recommendedId)}` : 'No recommendation yet'}
-          </option>
-          {options
+    <div className="flex flex-col gap-4">
+      <Selector
+        label="Hospital"
+        size="lg"
+        width="100%"
+        value={override || RECOMMENDED}
+        onChange={(v) => setOverride(!v || v === RECOMMENDED ? '' : v)}
+        options={[
+          {
+            value: RECOMMENDED,
+            label: recommendedId ? `${hospitalName(hmap, recommendedId)} (recommended)` : 'No recommendation yet',
+          },
+          ...options
             .filter((h) => h.id !== recommendedId)
-            .map((h) => (
-              <option key={h.id} value={h.id}>
-                {h.name} · {h.thrombectomy ? 'thrombectomy' : 'stroke unit'}
-              </option>
-            ))}
-        </select>
-      </div>
+            .map((h) => ({ value: h.id, label: h.name, description: h.thrombectomy ? 'Thrombectomy centre' : 'Stroke unit' })),
+        ]}
+      />
 
-      {isReroute ? (
-        <InlineError
-          tone="warn"
-          error={`The pre-alert went to ${hospitalName(hmap, sentId)}. Sending now reroutes it to ${targetName}; the old alert is deleted.`}
+      {isReroute && (
+        <Banner
+          status="warning"
+          title={`The pre-alert went to ${hospitalName(hmap, sentId)}`}
+          description={`Sending now reroutes it to ${targetName} and deletes the old one.`}
         />
-      ) : (
-        stale && (
-          <InlineError
-            tone="warn"
-            error={`RACE, LKW or anticoagulants changed after the pre-alert was sealed. Re-send so ${hospitalName(hmap, sentId)} sees the current values.`}
-          />
-        )
       )}
 
       <Button
-        variant="secure"
-        size="xl"
-        block
-        loading={sending}
-        disabled={!targetId || closed}
+        variant={upToDate ? 'secondary' : 'primary'}
+        size="lg"
+        width="100%"
+        icon={<Icon icon={Lock} size="sm" />}
+        label={label}
+        isLoading={sending}
+        isDisabled={!targetId || closed}
         onClick={() => void send()}
-      >
-        {label}
-      </Button>
+      />
 
       {error !== null && <InlineError error={error} />}
 
       {sentId ? (
-        <div className={cx('rounded-card border p-4', upToDate ? 'border-secure/40 bg-secure-tint' : 'border-line bg-surface')}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-mono text-sm font-semibold text-secure">
-              🔒 Sealed for {hospitalName(hmap, sentId)}
+        <div className="flex flex-col gap-1 rounded-lg bg-success-muted p-4 text-on-success-muted" role="status">
+          <span className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-2">
+              <Icon icon={Lock} size="sm" color="inherit" />
+              <Text weight="semibold" color="inherit">
+                Sealed for {hospitalName(hmap, sentId)}
+              </Text>
             </span>
-            <span className="num text-xs text-ink-soft">sent {fmtTime(sentAt)}</span>
-          </div>
-          <p className="mt-1 text-sm text-ink">
-            Only {hospitalName(hmap, sentId)} can read this. No name, no address.
-          </p>
+            <Text type="supporting" color="inherit" hasTabularNumbers>
+              Sent {fmtTime(sentAt)}
+            </Text>
+          </span>
+          <Text color="inherit">Only {hospitalName(hmap, sentId)} can open it. It holds no name and no address.</Text>
           {record?.digest && (
-            <p className="num mt-1 text-[11px] text-ink-muted" title="Salted SHA-256 digest (simulated public ledger)">
-              ledger digest {truncateMiddle(record.digest)}
-            </p>
+            <Text type="supporting" color="inherit">
+              Ledger entry <Text type="code" size="sm" color="inherit">{truncateMiddle(record.digest)}</Text>
+            </Text>
           )}
         </div>
       ) : (
-        <p className="text-xs text-ink-soft">
-          Only {targetName} will be able to read it. No name, no address, no phone: RACE, LVO flag, last known well,
-          anticoagulants, age band, ETA and strategy only.
-        </p>
+        <Text as="p" type="supporting" color="secondary">
+          Only {targetName} can open it. It carries RACE, the large-vessel flag, last known well, blood thinners,
+          the arrival time and the strategy. No name, no address, no phone number.
+        </Text>
       )}
     </div>
   )

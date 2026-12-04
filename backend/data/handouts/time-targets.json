@@ -1,0 +1,35 @@
+{
+  "note": "Model parameters for the hackathon, taken from the primer. Targets, not guarantees; real-world medians are often slower.",
+  "on_scene_min": {
+    "low": 15,
+    "high": 20
+  },
+  "door_to_needle_min": {
+    "target": 30,
+    "guideline_max": 60
+  },
+  "door_to_groin_min": {
+    "direct_arrival": {
+      "low": 60,
+      "high": 90
+    },
+    "announced_transfer": "faster than direct arrivals; assume 30-45"
+  },
+  "door_in_door_out_min": {
+    "target": 60,
+    "realistic_median": 120
+  },
+  "thrombolysis_window_h": 4.5,
+  "thrombectomy_window_h": {
+    "standard": 6,
+    "extended_selected": 24
+  },
+  "ground_speed_assumption": "use OSRM / OpenStreetMap travel times; emergency driving roughly 10-20% faster than the routing estimate",
+  "helicopter_assumption": {
+    "cruise_kmh": 220,
+    "dispatch_and_liftoff_min": 10,
+    "landing_to_door_min": 5,
+    "availability": "daylight and no fog/snow (see helicopter_available per case)"
+  },
+  "race_lvo_threshold": 5
+}

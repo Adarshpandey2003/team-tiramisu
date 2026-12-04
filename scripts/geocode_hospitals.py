@@ -2,10 +2,11 @@
 
     cd backend
     .venv/Scripts/python ../scripts/geocode_hospitals.py               # report drift for all hospitals
-    .venv/Scripts/python ../scripts/geocode_hospitals.py --ids DES SDL --write   # update coords in hospitals.json
+    .venv/Scripts/python ../scripts/geocode_hospitals.py --ids DE SDL   # report drift (handout coords are authoritative; --write only for extension work)
 
 Respects the Nominatim usage policy: <= 1 request/s, generic User-Agent, no bulk use.
-Coordinates in hospitals.json mostly come from the DSG stroke-unit directory; this script
+Coordinates in hospitals.json come from the challenge handout (centers.csv, 2026-12-04) and are
+authoritative; this script
 reports how far each one is from the Nominatim result for its street address.
 """
 from __future__ import annotations
@@ -31,9 +32,9 @@ ADDRESSES: dict[str, dict[str, str]] = {
     "MMH": {"street": "Röntgenstraße 1", "postalcode": "06120", "city": "Halle (Saale)"},
     "UKH": {"street": "Ernst-Grube-Straße 40", "postalcode": "06120", "city": "Halle (Saale)"},
     "BBG": {"street": "Kustrenaer Straße 98", "postalcode": "06406", "city": "Bernburg"},
-    "HZW": {"street": "Ilsenburger Straße 15", "postalcode": "38855", "city": "Wernigerode"},
+    "WR": {"street": "Ilsenburger Straße 15", "postalcode": "38855", "city": "Wernigerode"},
     "NMB": {"street": "Humboldtstraße 31", "postalcode": "06618", "city": "Naumburg"},
-    "DES": {"street": "Auenweg 38", "postalcode": "06847", "city": "Dessau-Roßlau"},
+    "DE": {"street": "Auenweg 38", "postalcode": "06847", "city": "Dessau-Roßlau"},
     "SDL": {"street": "Wendstraße 31", "postalcode": "39576", "city": "Stendal"},
     "UEL": {"street": "Hagenskamp 34", "postalcode": "29525", "city": "Uelzen"},
     "LG": {"street": "Bögelstraße 1", "postalcode": "21339", "city": "Lüneburg"},

@@ -119,3 +119,19 @@ ollama pull gemma3n:e4b && ollama serve
 - Latency is end-to-end from the backend (network + queueing at the provider) and varies by time of day.
 - The live smoke test (`RUN_LIVE=1 .venv/Scripts/python -m pytest -q tests/test_llm_live.py`) checks one call
   plus the health probe against the configured provider.
+
+# Routing evaluation against the CT ground truth
+
+`routing_eval.py` routes all 208 handout cases with the engine (matrix provider, scene decision point) under four
+policies (`always_nearest`, `always_hub`, `race_rule`, `expected`) × profiles (`realistic`, `target`) × helicopter
+(per case / ground only), then scores them against `data/handouts/ground-truth.json`. Routing never reads the
+ground truth (tested in `tests/test_routing_eval.py`). Deterministic, offline, about 1 s.
+
+```bash
+cd backend
+.venv/Scripts/python eval/routing_eval.py              # writes ../docs/evaluation.md + eval/results/routing_eval.json
+.venv/Scripts/python eval/routing_eval.py --no-write   # headline numbers only
+```
+
+Results, method, assumptions and the DIDO / cap / helicopter sensitivity: [docs/evaluation.md](../../docs/evaluation.md).
+
