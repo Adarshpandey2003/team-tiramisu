@@ -1,0 +1,2276 @@
+[
+  {
+    "id": "mx-01-magdeburg-lvo",
+    "language": "mixed",
+    "title": "Magdeburg · Mann, 68 · Hemiparese links, Blickwendung rechts, Sprachstörung",
+    "case_type": "lvo",
+    "caller": "Sohn",
+    "caller_language_note": "Syrian native (Arabic), basic German, a few English words",
+    "location": {
+      "lat": 52.1285,
+      "lng": 11.618,
+      "text": "Rennebogen 142, Magdeburg (Neu Olvenstedt)"
+    },
+    "segments": [
+      {
+        "speaker": "dispatcher",
+        "text": "Notruf Feuerwehr und Rettungsdienst. Wo genau ist der Notfallort?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Hallo, ja, Magdeburg, Rennebogen... eins vier zwei. Neu Olvenstedt. Bitte schnell, mein Vater, er ist... er fällt."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Gut. Was ist mit Ihrem Vater passiert?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Er sitzt auf Sofa, trinkt Tee, und dann plötzlich Tee fällt runter. Er spricht nicht richtig. Nur so komische Wörter. Ich verstehe nicht, auch auf Arabisch nicht."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Schauen Sie ihm ins Gesicht. Ist das Gesicht schief? Hängt ein Mundwinkel?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Gesicht... ja, hier links, der Mund ist unten. Wie sagt man... it's hanging."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Ja, hängt. Bitte sagen Sie ihm, er soll beide Arme hochheben. Beide."
+      },
+      {
+        "speaker": "caller",
+        "text": "(spricht Arabisch) ... Der linke Arm geht nicht hoch. Nur rechts. Links ist wie tot, fällt runter."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Und das linke Bein? Kann er das bewegen?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Bein auch nicht. Er will aufstehen, geht nicht, links ist ganz schwach."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Wohin schaut er mit den Augen? Guckt er Sie an oder immer zu einer Seite?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Er guckt immer so nach rechts, zum Fenster. Immer rechts."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Wann ist das passiert? Wie viele Minuten?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Zehn Minuten? Nein... after the news, nach Nachrichten... ungefähr fünfzehn Minuten."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Fünfzehn Minuten. Wie alt ist Ihr Vater?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Achtundsechzig."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Nimmt er Blutverdünner? Tabletten für das Blut, Marcumar, Eliquis, Xarelto?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Moment, ich gucke Tabletten... Hier steht ASS 100 und Ramipril. Nur das. Kein Marcumar, kein Eliquis."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Gut. Rettungswagen und Notarzt sind unterwegs. Nichts essen, nichts trinken. Machen Sie unten die Haustür auf und legen Sie nicht auf."
+      },
+      {
+        "speaker": "caller",
+        "text": "Okay, okay. Nichts trinken. Ich bleibe am Telefon."
+      }
+    ],
+    "expected": {
+      "stroke_signs": {
+        "face": true,
+        "arm": true,
+        "leg": true,
+        "speech": true,
+        "gaze": true,
+        "vision": null,
+        "neglect": null
+      },
+      "last_known_well_minutes_ago": 15,
+      "wake_up_stroke": false,
+      "onset_witnessed": true,
+      "age": 68,
+      "anticoagulants": false,
+      "stroke_mimic_hints": [],
+      "race_estimate": 8,
+      "lvo_suspected": true
+    }
+  },
+  {
+    "id": "mx-02-halle-minor",
+    "language": "mixed",
+    "title": "Halle (Saale) · Mann, 39 · Armschwäche rechts, Uni-Labor",
+    "case_type": "minor_stroke",
+    "caller": "Kollege (Doktorand)",
+    "caller_language_note": "Indian student, English-dominant, basic German",
+    "location": {
+      "lat": 51.4895,
+      "lng": 11.964,
+      "text": "Kurt-Mothes-Straße, Weinberg-Campus, Gebäude 3, 2. OG, Halle (Saale)"
+    },
+    "segments": [
+      {
+        "speaker": "dispatcher",
+        "text": "Notruf 112, wo ist der Notfallort?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Hello, yes, sorry, ich bin in Halle, Universität, Weinberg Campus. Kurt-Mothes-Straße, das Gebäude Biologie."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Kurt-Mothes-Straße, Weinberg-Campus. Welches Gebäude, welcher Raum?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Building drei, zweite Etage, Labor. Someone will wait at the entrance."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Okay. Was ist passiert? Sie können langsam sprechen."
+      },
+      {
+        "speaker": "caller",
+        "text": "My colleague, Kollege, his hand... die Hand ist plötzlich schwach. He cannot hold the pipette. Er lässt fallen."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Kann er beide Arme hochheben und halten? Both arms up, ten seconds?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Moment... ja, he can lift both, but the right one goes down slowly. Langsam runter."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Ist das Gesicht schief? Bitte lächeln lassen. Smile?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Smile is normal. Gesicht normal, ja, both sides same."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Spricht er normal?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Yes, he is speaking normal, I understand everything. Sprache ist okay."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Seit wann? Wann war er zuletzt ganz normal?"
+      },
+      {
+        "speaker": "caller",
+        "text": "We had lunch at twelve, everything fine. It started at one o'clock, um eins. Now it is twenty past one."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Also seit zwanzig Minuten. Wie alt ist er?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Thirty-nine. Ja, neununddreißig, we had his birthday last month."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Nimmt er Blutverdünner? Blood thinners?"
+      },
+      {
+        "speaker": "caller",
+        "text": "I ask him... He says no, no medicines at all."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Gut. Der Rettungswagen kommt. Er soll sitzen bleiben, nichts essen oder trinken. Bitte schicken Sie jemand zum Eingang."
+      },
+      {
+        "speaker": "caller",
+        "text": "Okay, my friend goes down now. Thank you."
+      }
+    ],
+    "expected": {
+      "stroke_signs": {
+        "face": false,
+        "arm": true,
+        "leg": null,
+        "speech": false,
+        "gaze": null,
+        "vision": null,
+        "neglect": null
+      },
+      "last_known_well_minutes_ago": 20,
+      "wake_up_stroke": false,
+      "onset_witnessed": true,
+      "age": 39,
+      "anticoagulants": false,
+      "stroke_mimic_hints": [],
+      "race_estimate": 1,
+      "lvo_suspected": false
+    }
+  },
+  {
+    "id": "mx-03-stendal-lvo",
+    "language": "mixed",
+    "title": "Stendal · Frau, 79 · Aphasie, Hemiparese rechts, Blickwendung links",
+    "case_type": "lvo",
+    "caller": "Tochter",
+    "caller_language_note": "German native, Denglisch (Home Office, Meeting, weird, sorry, Location)",
+    "location": {
+      "lat": 52.602,
+      "lng": 11.849,
+      "text": "Uenglinger Straße 31, Stendal"
+    },
+    "segments": [
+      {
+        "speaker": "dispatcher",
+        "text": "Notruf Feuerwehr und Rettungsdienst. Wo ist der Notfallort?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Hi, ja, Stendal, Uenglinger Straße 31, bei meiner Mutter. Ich bin hier im Home Office, die wohnt bei uns unten."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Was ist passiert?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Die ist eben in der Küche total weird geworden. Ich hatte grad ein Meeting, hör so einen Rums, und sie sitzt auf dem Boden und redet nur Kauderwelsch. Also Wörter, aber die ergeben keinen Sinn."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Ist das Gesicht schief?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Ja, rechts hängt der Mund total runter. Sorry, ich bin grad voll durch."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Alles gut, Sie machen das gut. Kann sie beide Arme heben?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Der rechte Arm liegt einfach so da. Der linke geht."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Und das rechte Bein?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Auch komplett schlapp."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Die Augen, schaut sie in eine Richtung?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Hm, die guckt irgendwie die ganze Zeit nach links weg, ja."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Wann war sie zuletzt normal?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Um elf hab ich sie noch telefonieren gehört, ganz normal. Kurz danach kam der Rums. Jetzt ist es zehn nach elf."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Wie alt ist Ihre Mutter?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Neunundsiebzig."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Nimmt sie Blutverdünner?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Ähm, die hat so eine Tablettenbox... Ramipril, Simvastatin. Nee, kein Eliquis oder so, hat sie nicht."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Gut. Rettungswagen und Notarzt sind unterwegs. Nichts zu trinken geben. Schließen Sie die Haustür auf und legen Sie den Medikamentenplan bereit."
+      }
+    ],
+    "expected": {
+      "stroke_signs": {
+        "face": true,
+        "arm": true,
+        "leg": true,
+        "speech": true,
+        "gaze": true,
+        "vision": null,
+        "neglect": null
+      },
+      "last_known_well_minutes_ago": 10,
+      "wake_up_stroke": false,
+      "onset_witnessed": false,
+      "age": 79,
+      "anticoagulants": false,
+      "stroke_mimic_hints": [],
+      "race_estimate": 9,
+      "lvo_suspected": true
+    }
+  },
+  {
+    "id": "mx-04-dessau-wakeup",
+    "language": "mixed",
+    "title": "Dessau-Roßlau · Mann, 71 · beim Aufwachen bemerkt, Fazialisparese und Armparese links",
+    "case_type": "wake_up",
+    "caller": "Ehefrau",
+    "caller_language_note": "Ukrainian native, basic German, switches to English",
+    "location": {
+      "lat": 51.839,
+      "lng": 12.238,
+      "text": "Zerbster Straße 58, 3. Etage, Dessau-Roßlau"
+    },
+    "segments": [
+      {
+        "speaker": "dispatcher",
+        "text": "Notruf 112. Wo ist der Notfallort?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Dobryi... Entschuldigung. Dessau, Zerbster Straße fünfzig... acht. Achtundfünfzig. Dritte Etage."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Zerbster Straße 58, dritte Etage. Was ist passiert?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Mein Mann, er wacht auf heute Morgen, und er kann nicht aufstehen. Er ist schief. Er spricht schlecht. Like drunk, but he don't drink."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Ist der Mund schief, hängt eine Seite?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Ja, links Seite. Mund unten."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Bitten Sie ihn, beide Arme hochzuheben."
+      },
+      {
+        "speaker": "caller",
+        "text": "... Links Arm nicht. Rechts ja."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Versteht er Sie? Kann er antworten?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Er versteht, er sagt ja, nein. Aber Wörter sind... I don't know the word. Like mouth is full."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Verwaschen, ja, verstehe. Wann haben Sie ihn zuletzt gesund gesehen?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Gestern Abend, wir gucken Fernsehen bis elf, dann schlafen. Alles normal. Heute um sieben ich sehe so."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "War er in der Nacht wach, auf Toilette oder so?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Ich weiß nicht. Ich schlafe fest. I don't know."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Wie alt ist Ihr Mann?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Einundsiebzig."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Nimmt er Tabletten zur Blutverdünnung? Marcumar, Xarelto, Eliquis?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Blood thinner? Nein, nein. Nur für Blutdruck."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Gut. Der Rettungswagen ist unterwegs. Geben Sie ihm nichts zu essen und nichts zu trinken. Machen Sie die Wohnungstür auf und das Licht im Flur an."
+      },
+      {
+        "speaker": "caller",
+        "text": "Okay. Tür auf, Licht an. Danke, danke."
+      }
+    ],
+    "expected": {
+      "stroke_signs": {
+        "face": true,
+        "arm": true,
+        "leg": null,
+        "speech": true,
+        "gaze": null,
+        "vision": null,
+        "neglect": null
+      },
+      "last_known_well_minutes_ago": null,
+      "wake_up_stroke": true,
+      "onset_witnessed": false,
+      "age": 71,
+      "anticoagulants": false,
+      "stroke_mimic_hints": [],
+      "race_estimate": 4,
+      "lvo_suspected": false
+    }
+  },
+  {
+    "id": "mx-05-halberstadt-anticoag",
+    "language": "mixed",
+    "title": "Halberstadt · Frau, 82 · Marcumar, Hemiparese rechts, Wortfindungsstörung",
+    "case_type": "anticoagulated",
+    "caller": "Ehemann",
+    "caller_language_note": "Russian-German (Spätaussiedler), limited German, broken grammar, misunderstands one question",
+    "location": {
+      "lat": 51.903,
+      "lng": 11.042,
+      "text": "Sargstedter Weg 23, Halberstadt"
+    },
+    "segments": [
+      {
+        "speaker": "dispatcher",
+        "text": "Notruf Feuerwehr und Rettungsdienst. Wo ist der Notfallort?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Ja, hallo. Halberstadt, Sargstedter Weg dreiundzwanzig. Meine Frau, schnell bitte."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Was ist mit Ihrer Frau?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Sie hat gekocht Suppe, und dann sie ist gefallen, langsam, an Schrank. Ich habe gesehen. Jetzt sie liegt in Küche. Rechte Seite... wie sagt man... ganz schwach."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Spricht sie?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Sie spricht, aber falsch. Sie will sagen Löffel, sagt anders. Auf Russisch auch nicht richtig."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Ist das Gesicht schief?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Bitte? Was ist schief?"
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Das Gesicht. Der Mund. Hängt eine Seite nach unten?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Ah, Gesicht. Ja, rechts bisschen unten."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Kann sie den rechten Arm heben?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Nein. Nicht hoch. Bein rechts auch nicht."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Wann ist das passiert?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Vor zwanzig Minuten. Nein, halbe Stunde. Ja, halbe Stunde, ich habe zuerst Tochter angerufen."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Wie alt ist Ihre Frau?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Zweiundachtzig."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Nimmt sie Blutverdünner? Marcumar zum Beispiel?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Ja! Marcumar. Wegen Herz, Flimmern. Jeden Tag. Doktor macht Blut kontrollieren ein Mal Monat."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Das ist wichtig. Legen Sie den Marcumar-Pass bereit. Nichts zu trinken geben. Machen Sie die Haustür auf."
+      }
+    ],
+    "expected": {
+      "stroke_signs": {
+        "face": true,
+        "arm": true,
+        "leg": true,
+        "speech": true,
+        "gaze": null,
+        "vision": null,
+        "neglect": null
+      },
+      "last_known_well_minutes_ago": 30,
+      "wake_up_stroke": false,
+      "onset_witnessed": true,
+      "age": 82,
+      "anticoagulants": true,
+      "stroke_mimic_hints": [],
+      "race_estimate": 6,
+      "lvo_suspected": true
+    }
+  },
+  {
+    "id": "mx-06-halle-hypo",
+    "language": "mixed",
+    "title": "Halle (Saale) · Mann, 58 · Insulinpflichtig, verwirrt, schwitzend, BZ 38",
+    "case_type": "mimic_hypoglycaemia",
+    "caller": "Tochter (Teenagerin, übersetzt für Mutter)",
+    "caller_language_note": "Vietnamese family; teen daughter fluent in German translating for Vietnamese-speaking mother",
+    "location": {
+      "lat": 51.473,
+      "lng": 11.979,
+      "text": "Wolfgang-Borchert-Straße 47, 5. Stock, Halle (Silberhöhe)"
+    },
+    "segments": [
+      {
+        "speaker": "dispatcher",
+        "text": "Notruf 112, wo ist der Notfallort?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Hallo, ich ruf für meine Mama an, sie spricht nicht so gut Deutsch. Wolfgang-Borchert-Straße 47, Halle Silberhöhe, fünfter Stock."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Gut. Was ist passiert?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Mein Papa ist komisch. Er schwitzt total und redet so durcheinander, und seine Hände zittern. Mama hat ihn im Bad auf dem Boden gefunden."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Ist er wach? Reagiert er, wenn du ihn ansprichst?"
+      },
+      {
+        "speaker": "caller",
+        "text": "So halb. Er macht die Augen auf, aber er sagt komische Sachen."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Hat dein Papa Zucker, Diabetes?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Moment, ich frag Mama. (spricht Vietnamesisch) ... Ja, er spritzt Insulin. Mama sagt, er hat heute Mittag nicht gegessen, weil er im Laden war."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Ist das Gesicht schief? Hängt eine Seite?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Nee, das Gesicht ist normal. Nur ganz nass vom Schwitzen."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Kann er beide Arme heben?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Ja, beide gehen hoch, gleich hoch. Die zittern nur."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Habt ihr ein Blutzuckermessgerät?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Ja, Mama misst grad... Da steht 38."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Okay. Wann war er zuletzt normal?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Mama sagt, vor einer Stunde hat er noch ganz normal mit ihr telefoniert."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Wie alt ist dein Papa?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Achtundfünfzig."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Wenn er wach genug ist und schlucken kann, soll Mama ihm Saft oder Cola mit Zucker geben, kleine Schlucke. Wenn er nicht schlucken kann, nichts geben. Der Rettungswagen kommt."
+      },
+      {
+        "speaker": "caller",
+        "text": "Mama holt Saft. Er trinkt, ja, er schluckt."
+      }
+    ],
+    "expected": {
+      "stroke_signs": {
+        "face": false,
+        "arm": false,
+        "leg": null,
+        "speech": true,
+        "gaze": null,
+        "vision": null,
+        "neglect": null
+      },
+      "last_known_well_minutes_ago": 60,
+      "wake_up_stroke": false,
+      "onset_witnessed": false,
+      "age": 58,
+      "anticoagulants": null,
+      "stroke_mimic_hints": [
+        "hypoglycaemia"
+      ],
+      "race_estimate": 1,
+      "lvo_suspected": false
+    }
+  },
+  {
+    "id": "mx-07-leuna-lvo",
+    "language": "mixed",
+    "title": "Leuna · Mann, 54 · Chemiepark, globale Aphasie, Hemiplegie rechts, Blickwendung links",
+    "case_type": "lvo",
+    "caller": "Arbeitskollege",
+    "caller_language_note": "Polish native, limited German, a few Polish and English words",
+    "location": {
+      "lat": 51.312,
+      "lng": 12.009,
+      "text": "Chemiepark Leuna, Tor 2, Werkstatt Halle 7, Leuna"
+    },
+    "segments": [
+      {
+        "speaker": "dispatcher",
+        "text": "Notruf Feuerwehr und Rettungsdienst, wo ist der Notfallort?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Ja, Leuna, Chemiepark. Ich bin bei Tor... Haupttor? Nein, Tor zwei. Werkstatt, Halle sieben."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Was ist passiert?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Wir machen Pause, er trinkt Kaffee, er sagt nix mehr. Kaffee fällt. Er rutscht vom Stuhl. Ich habe gesehen, direkt."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Ist er wach?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Ja, Augen offen. Aber er spricht nicht. Gar nicht. Nur ehm, ehm."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Hängt das Gesicht auf einer Seite?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Ja, rechts. Rechts Mund unten."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Kann er die Arme heben?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Rechts nix. Links er hält mich fest, stark."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Und die Beine?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Rechts Bein auch nix. Wie... jak to się mówi... like dead."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Wohin schauen die Augen?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Er schaut nach links, immer links. Ich bin rechts, er schaut nicht zu mir."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Wann genau war das?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Pause fängt an neun Uhr, da war er normal, dann gleich passiert. Jetzt neun Uhr zehn. Also zehn Minuten."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Wie alt ist er?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Ich weiß nicht genau. Fünfzig? Fünfundfünfzig? Moment... anderer Kollege sagt, vierundfünfzig."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Okay. Rettungswagen und Notarzt sind unterwegs. Schicken Sie jemand zum Tor zwei, der die Kollegen hereinführt. Nichts zu trinken geben, nicht auflegen."
+      },
+      {
+        "speaker": "caller",
+        "text": "Ja, ja, ich schicke jemand zu Tor."
+      }
+    ],
+    "expected": {
+      "stroke_signs": {
+        "face": true,
+        "arm": true,
+        "leg": true,
+        "speech": true,
+        "gaze": true,
+        "vision": null,
+        "neglect": null
+      },
+      "last_known_well_minutes_ago": 10,
+      "wake_up_stroke": false,
+      "onset_witnessed": true,
+      "age": 54,
+      "anticoagulants": null,
+      "stroke_mimic_hints": [],
+      "race_estimate": 9,
+      "lvo_suspected": true
+    }
+  },
+  {
+    "id": "mx-08-bernburg-seizure",
+    "language": "mixed",
+    "title": "Bernburg · Frau, 86 · Krampfanfall bei bekannter Epilepsie, Zungenbiss",
+    "case_type": "mimic_seizure",
+    "caller": "24-Stunden-Pflegekraft",
+    "caller_language_note": "Romanian native, limited German, wrong articles and verb forms",
+    "location": {
+      "lat": 51.796,
+      "lng": 11.738,
+      "text": "Lindenstraße 12, Bernburg"
+    },
+    "segments": [
+      {
+        "speaker": "dispatcher",
+        "text": "Notruf 112, wo ist der Notfallort?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Bernburg, Lindenstraße zwölf. Ich bin Pflegerin, ich wohne bei die Oma. Sie hat Anfall, glaube ich."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Was genau haben Sie gesehen?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Sie sitzt in Sessel, dann plötzlich ganze Körper so... zuckt, zuckt. Arme und Beine. Augen nach oben. Zwei Minuten vielleicht. Jetzt ist vorbei."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Atmet sie jetzt?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Ja, atmet, laut, so schnarcht. Sie ist sehr müde, schläft."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Hatte sie so etwas schon mal? Epilepsie?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Ja, ja, sie hat Epilepsie seit Schlaganfall vor drei Jahre. Sie nimmt Levetiracetam. Aber gestern ich glaube sie hat Tablette nicht genommen, war im Mund, dann ausgespuckt."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Ist das Gesicht schief?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Nein. Gesicht normal, gleich wie immer."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Bewegt sie beide Arme?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Ja, sie hat beide Arme bewegt, sie hat Decke gezogen mit beide."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Wann war der Anfall?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Vor zehn Minuten. Vorher war sie normal, hat Kreuzworträtsel gemacht. Ich rufe zuerst Sohn, aber geht nicht ran."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Wie alt ist sie?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Sechsundachtzig."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Nimmt sie Blutverdünner?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Eliquis... nein, warte. Ich gucke Plan. Nein, kein Eliquis. ASS. Und Levetiracetam."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Gut. Legen Sie sie auf die Seite, nichts in den Mund. Wenn es wieder zuckt, schauen Sie auf die Uhr. Der Rettungswagen kommt."
+      },
+      {
+        "speaker": "caller",
+        "text": "Okay, auf Seite. Ich lege Medikamentenplan auf Tisch."
+      }
+    ],
+    "expected": {
+      "stroke_signs": {
+        "face": false,
+        "arm": false,
+        "leg": null,
+        "speech": null,
+        "gaze": null,
+        "vision": null,
+        "neglect": null
+      },
+      "last_known_well_minutes_ago": 10,
+      "wake_up_stroke": false,
+      "onset_witnessed": true,
+      "age": 86,
+      "anticoagulants": false,
+      "stroke_mimic_hints": [
+        "seizure"
+      ],
+      "race_estimate": 0,
+      "lvo_suspected": false
+    }
+  },
+  {
+    "id": "mx-09-burg-migraine",
+    "language": "mixed",
+    "title": "Burg · Frau, 41 · Flimmerskotom, Kribbeln linke Hand, bekannte Migräne mit Aura",
+    "case_type": "mimic_migraine",
+    "caller": "Arbeitskollegin",
+    "caller_language_note": "German native, Denglisch (sorry, Meeting, mega, no problem, perfekt)",
+    "location": {
+      "lat": 52.27,
+      "lng": 11.858,
+      "text": "Schartauer Straße 21, 2. OG, Bürogebäude, Burg"
+    },
+    "segments": [
+      {
+        "speaker": "dispatcher",
+        "text": "Notruf 112, wo ist der Notfallort?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Hi, sorry, Burg, Schartauer Straße 21, zweiter Stock, so ein Bürogebäude. Wir sind im Besprechungsraum."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Was ist passiert?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Unsere Kollegin sieht im Meeting plötzlich so Zickzack-Lichter, jetzt hat sie mega Kopfschmerzen und ihre Hand kribbelt. Wir sind voll unsicher, ob das so ein Schlaganfall-Ding ist."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Kann sie beide Arme hochheben und halten?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Ja, kann sie, beide bleiben oben. Also no problem."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Ist das Gesicht schief?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Nee, Gesicht ist normal. Sie lächelt sogar, also so halb."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Spricht sie normal?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Ja, total normal. Sie sagt, das hat sie öfter, Migräne mit Aura, aber noch nie so heftig."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Und das Sehen? Was genau sieht sie?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Sie sagt, links ist so ein Flimmern, das wird größer, und da sieht sie gerade nicht so viel."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Seit wann geht das so?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Das Flimmern fing vor zwanzig Minuten an, vorher war alles normal. Kopfschmerzen erst seit fünf Minuten."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Wie alt ist Ihre Kollegin?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Einundvierzig."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Nimmt sie Blutverdünner?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Nee, sagt sie. Nur die Pille und manchmal Ibuprofen."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Okay. Wir schicken einen Rettungswagen, das muss angeschaut werden. Sie soll sitzen bleiben, Licht dimmen, nichts essen oder trinken. Schicken Sie jemand zum Eingang."
+      },
+      {
+        "speaker": "caller",
+        "text": "Okay, perfekt, ich geh runter. Danke!"
+      }
+    ],
+    "expected": {
+      "stroke_signs": {
+        "face": false,
+        "arm": false,
+        "leg": null,
+        "speech": false,
+        "gaze": null,
+        "vision": true,
+        "neglect": null
+      },
+      "last_known_well_minutes_ago": 20,
+      "wake_up_stroke": false,
+      "onset_witnessed": true,
+      "age": 41,
+      "anticoagulants": false,
+      "stroke_mimic_hints": [
+        "migraine"
+      ],
+      "race_estimate": 0,
+      "lvo_suspected": false
+    }
+  },
+  {
+    "id": "mx-10-weissenfels-lvo",
+    "language": "mixed",
+    "title": "Weißenfels · Mann, 63 · Hemiparese links, Blickwendung, Neglect",
+    "case_type": "lvo",
+    "caller": "Ehefrau, dann Nachbarin",
+    "caller_language_note": "Turkish native wife with very limited German hands phone to German-speaking neighbour",
+    "location": {
+      "lat": 51.204,
+      "lng": 11.972,
+      "text": "Merseburger Straße 64, 1. Stock rechts, Weißenfels"
+    },
+    "segments": [
+      {
+        "speaker": "dispatcher",
+        "text": "Notruf Feuerwehr und Rettungsdienst. Wo ist der Notfallort?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Hallo, bitte, Weißenfels. Mein Mann, er ist... Merseburger... Straße. Ich weiß nicht Nummer."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Merseburger Straße in Weißenfels. Ist jemand bei Ihnen, der die Hausnummer weiß?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Moment, Nachbarin. Komm, bitte, komm! ... Hallo, ich bin die Nachbarin. Merseburger Straße 64, erster Stock rechts. Die Frau ist ganz aufgeregt, die versteht nicht alles."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Danke, dass Sie übernehmen. Was ist mit dem Mann?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Der sitzt am Tisch und hängt nach links weg. Der Mund ist links ganz schief. Er redet so verwaschen, ich versteh ihn kaum."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Kann er beide Arme hochheben?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Ich sag's ihm... Der linke Arm bleibt unten, der rechte geht hoch. Und das linke Bein schleift, er wollte vorhin aufstehen und ist fast umgefallen."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Wohin guckt er?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Nach rechts, die ganze Zeit. Wenn ich links von ihm stehe und rede, reagiert er gar nicht auf mich, als wär ich nicht da."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Wann ist das passiert?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Ich frag sie. ... (Ehefrau im Hintergrund auf Türkisch) Sie sagt, beim Mittagessen um eins, da war alles gut, dann plötzlich. Jetzt ist es Viertel nach eins."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Wie alt ist er?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Sie sagt... altmış üç... dreiundsechzig."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Nimmt er Blutverdünner?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Sie zeigt mir die Packungen: Metformin und was für den Blutdruck. Kein Blutverdünner, sagt sie."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Er hat also Diabetes. Kann sie den Zucker messen?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Ja, sie hat ein Gerät... 142 steht da."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Gut. Rettungswagen und Notarzt sind unterwegs. Haustür auf, nichts zu essen oder trinken mehr."
+      },
+      {
+        "speaker": "caller",
+        "text": "Mach ich. Ich bleib bei den beiden."
+      }
+    ],
+    "expected": {
+      "stroke_signs": {
+        "face": true,
+        "arm": true,
+        "leg": true,
+        "speech": true,
+        "gaze": true,
+        "vision": null,
+        "neglect": true
+      },
+      "last_known_well_minutes_ago": 15,
+      "wake_up_stroke": false,
+      "onset_witnessed": true,
+      "age": 63,
+      "anticoagulants": false,
+      "stroke_mimic_hints": [],
+      "race_estimate": 8,
+      "lvo_suspected": true
+    }
+  },
+  {
+    "id": "mx-11-quedlinburg-incomplete",
+    "language": "mixed",
+    "title": "Quedlinburg · Mann, Alter unbekannt · Passant am Marktplatz, kaum Informationen",
+    "case_type": "incomplete_info",
+    "caller": "Passant (Student), dann Passantin",
+    "caller_language_note": "Chinese student, very little German, mostly English; German passer-by joins",
+    "location": {
+      "lat": 51.7895,
+      "lng": 11.142,
+      "text": "Marktplatz am Rathaus, Quedlinburg"
+    },
+    "segments": [
+      {
+        "speaker": "dispatcher",
+        "text": "Notruf 112, wo ist der Notfallort?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Hello, sorry, my German is not good. Quedlinburg, the... Markt? Marktplatz, next to Rathaus."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Marktplatz Quedlinburg, am Rathaus. Was ist passiert? What happened?"
+      },
+      {
+        "speaker": "caller",
+        "text": "A man, ein Mann, he sits on the Bank, and he is leaning to one side. Ich kenne ihn nicht."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Spricht er? Can he talk?"
+      },
+      {
+        "speaker": "caller",
+        "text": "He talks but I don't understand. Maybe it is dialect? I don't know if it is normal."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Ist sein Gesicht schief? Face, one side down?"
+      },
+      {
+        "speaker": "caller",
+        "text": "I cannot see good, he has a hat and a big scarf, it's cold. Sorry."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Can he lift both arms? Beide Arme hoch?"
+      },
+      {
+        "speaker": "caller",
+        "text": "I asked him, he just looks at me. He holds his bag. I don't know."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "How long is he sitting there? Wie lange?"
+      },
+      {
+        "speaker": "caller",
+        "text": "I don't know. I came now, maybe two minutes. Before, I was in the café."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Is there someone nearby who speaks German? Jemand, der Deutsch spricht?"
+      },
+      {
+        "speaker": "caller",
+        "text": "A lady is coming from the shop. Moment... Hallo, ich bin hier. Der Mann riecht nicht nach Alkohol, aber er sagt nur so Silben, ich versteh ihn auch nicht."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Danke. Können Sie sehen, ob das Gesicht schief ist?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Mit dem Schal, nee, kann ich nicht sagen. Er lässt mich nicht ran."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Wissen Sie, wie alt er ungefähr ist?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Schwer zu sagen, älterer Herr halt. Keine Ahnung."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Gut. Der Rettungswagen ist gleich da. Bleiben Sie bitte beide bei ihm und winken Sie den Wagen heran."
+      },
+      {
+        "speaker": "caller",
+        "text": "Okay, we wait. Wir winken."
+      }
+    ],
+    "expected": {
+      "stroke_signs": {
+        "face": null,
+        "arm": null,
+        "leg": null,
+        "speech": true,
+        "gaze": null,
+        "vision": null,
+        "neglect": null
+      },
+      "last_known_well_minutes_ago": null,
+      "wake_up_stroke": null,
+      "onset_witnessed": false,
+      "age": null,
+      "anticoagulants": null,
+      "stroke_mimic_hints": [],
+      "race_estimate": 2,
+      "lvo_suspected": false
+    }
+  },
+  {
+    "id": "mx-12-beetzendorf-wakeup",
+    "language": "mixed",
+    "title": "Beetzendorf · Mann, 66 · Bauernhof, beim Wecken gefunden, Aphasie, Hemiparese rechts",
+    "case_type": "wake_up",
+    "caller": "Ehefrau",
+    "caller_language_note": "Polish native, limited German, occasional Polish and English words",
+    "location": {
+      "lat": 52.704,
+      "lng": 11.085,
+      "text": "Dorfstraße 7 (Bauernhof, grünes Tor), Beetzendorf"
+    },
+    "segments": [
+      {
+        "speaker": "dispatcher",
+        "text": "Notruf 112, wo ist der Notfallort?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Beetzendorf, Dorfstraße sieben. Ist Bauernhof, großes Tor grün. Proszę... bitte schnell."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Dorfstraße 7 in Beetzendorf, grünes Tor. Was ist passiert?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Mein Mann, ich will wecken für Kühe, fünf Uhr. Er liegt komisch im Bett. Er kann nicht sprechen. Gar nicht."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Ist er wach? Macht er die Augen auf?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Ja, Augen auf. Aber Augen gehen immer nach links. Auch wenn ich rechts stehe."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Ist das Gesicht schief?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Rechts hängt. Ja."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Und die Arme?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Rechte Arm liegt, wie nicht lebendig. Links er bewegt, er sucht Decke."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Wann haben Sie ihn zuletzt normal gesehen?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Gestern, zehn Uhr abends, er geht schlafen, alles gut. Ich schlafe in andere Zimmer, wegen Schnarchen."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Wie alt ist er?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Sechsundsechzig."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Nimmt er Blutverdünner? Tabletten für das Blut?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Ich weiß nicht. Er hat Tabletten, aber ich weiß nicht für was. Er macht alles allein. I can show to doctor."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Gut, legen Sie alle Tabletten bereit. Der Rettungswagen braucht etwas länger, Sie wohnen auf dem Land. Gibt es einen Hund?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Ja, Hund am Hof. Ich mache ihn in Stall."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Gut. Tor aufmachen, Licht am Hof an, und bleiben Sie am Telefon."
+      },
+      {
+        "speaker": "caller",
+        "text": "Tor auf, Licht an. Dobrze. Okay."
+      }
+    ],
+    "expected": {
+      "stroke_signs": {
+        "face": true,
+        "arm": true,
+        "leg": null,
+        "speech": true,
+        "gaze": true,
+        "vision": null,
+        "neglect": null
+      },
+      "last_known_well_minutes_ago": null,
+      "wake_up_stroke": true,
+      "onset_witnessed": false,
+      "age": 66,
+      "anticoagulants": null,
+      "stroke_mimic_hints": [],
+      "race_estimate": 7,
+      "lvo_suspected": true
+    }
+  },
+  {
+    "id": "mx-13-schierke-lvo",
+    "language": "mixed",
+    "title": "Schierke · Mann, 52 · Wanderweg Brocken, Hemiparese links, Blickwendung, Neglect",
+    "case_type": "lvo",
+    "caller": "Freund (Wanderpartner)",
+    "caller_language_note": "German native, Denglisch (random, weird, Panicken, checkt, Location, Smartwatch)",
+    "location": {
+      "lat": 51.772,
+      "lng": 10.655,
+      "text": "Eckerlochstieg, Wanderweg Schierke–Brocken, oberhalb Schierke"
+    },
+    "segments": [
+      {
+        "speaker": "dispatcher",
+        "text": "Notruf 112, wo ist der Notfallort?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Hi, wir sind im Harz, auf dem Wanderweg von Schierke hoch zum Brocken, dieser Eckerlochstieg. Location laut Handy: einundfünfzig Komma sieben sieben zwei, zehn Komma sechs fünf fünf."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Danke. Was ist passiert?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Mein Kumpel ist voll random umgekippt, also mehr so zur Seite weggesackt auf einen Stein. Und jetzt redet der total weird, so verwaschen."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Ist das Gesicht schief?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Ja, links hängt das voll runter. Sorry, ich bin echt am Panicken."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Sie machen das gut. Kann er beide Arme heben?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Der linke fällt einfach wieder runter. Rechts okay."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Kann er das linke Bein bewegen?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Nee, das linke Bein knickt weg, keine Chance."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Wohin schaut er?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Der guckt die ganze Zeit nach rechts ins Tal. Wenn ich links von ihm rede, checkt der gar nicht, dass ich da bin."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Wann ist das passiert?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Laut Smartwatch haben wir um zwölf Pause gemacht, da war alles normal, direkt danach ist er weggesackt. Jetzt ist es zwölf Uhr zwanzig."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Wie alt ist er?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Zweiundfünfzig."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Nimmt er Blutverdünner?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Ich schreib grad seiner Frau... sie schreibt: nein, keine Blutverdünner."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Gut. Es kommt der Rettungsdienst, wir prüfen einen Hubschrauber. Bleiben Sie bei ihm, ziehen Sie ihm eine Jacke über, nichts zu trinken. Lassen Sie das Handy an."
+      },
+      {
+        "speaker": "caller",
+        "text": "Okay, Akku hat noch sechzig Prozent. Ich bleib dran."
+      }
+    ],
+    "expected": {
+      "stroke_signs": {
+        "face": true,
+        "arm": true,
+        "leg": true,
+        "speech": true,
+        "gaze": true,
+        "vision": null,
+        "neglect": true
+      },
+      "last_known_well_minutes_ago": 20,
+      "wake_up_stroke": false,
+      "onset_witnessed": true,
+      "age": 52,
+      "anticoagulants": false,
+      "stroke_mimic_hints": [],
+      "race_estimate": 9,
+      "lvo_suspected": true
+    }
+  },
+  {
+    "id": "mx-14-sangerhausen-anticoag",
+    "language": "mixed",
+    "title": "Sangerhausen · Mann, 77 · Eliquis, Hemiparese rechts, Aphasie",
+    "case_type": "anticoagulated",
+    "caller": "Enkelin (übersetzt für Mutter)",
+    "caller_language_note": "Afghan family; teen granddaughter fluent in German translates for Dari-speaking mother",
+    "location": {
+      "lat": 51.475,
+      "lng": 11.301,
+      "text": "Kylische Straße 30, 2. Stock, Sangerhausen"
+    },
+    "segments": [
+      {
+        "speaker": "dispatcher",
+        "text": "Notruf 112, wo ist der Notfallort?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Hallo, Sangerhausen, Kylische Straße 30, zweiter Stock. Es geht um meinen Opa. Meine Mutter ist hier, aber sie spricht nicht so gut Deutsch, ich übersetze."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Gut, danke. Was ist mit deinem Opa passiert?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Er hat gebetet und ist nicht mehr hochgekommen. Er liegt auf dem Teppich und die rechte Seite geht nicht."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Hat das jemand gesehen?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Meine Mutter war im Zimmer. (spricht Dari) ... Sie sagt, er ist einfach langsam zur Seite gefallen."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Ist das Gesicht schief?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Ja, der Mund rechts hängt runter."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Kann er den rechten Arm heben?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Nein, gar nicht. Und das rechte Bein auch nicht."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Kann er sprechen?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Er redet, aber falsche Wörter. Meine Mutter sagt, auf Dari macht es auch keinen Sinn."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Wann war das?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Mama sagt, um halb sechs hat er angefangen zu beten, da war er normal, und kurz danach ist es passiert. Jetzt ist es Viertel vor sechs."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Wie alt ist er?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Mama sagt achtundsiebzig. Nee, warte, siebenundsiebzig, achtundsiebzig wird er erst."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Nimmt er Blutverdünner? Eliquis, Xarelto, Marcumar?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Ich hab hier die Packung. Eliquis, fünf Milligramm. Morgens und abends, wegen Herzrhythmus."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Gut. Gib die Eliquis-Packung und den Medikamentenplan den Sanitätern mit. Nichts zu trinken. Kann jemand runter und die Haustür aufmachen?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Ja, mein Bruder geht runter."
+      }
+    ],
+    "expected": {
+      "stroke_signs": {
+        "face": true,
+        "arm": true,
+        "leg": true,
+        "speech": true,
+        "gaze": null,
+        "vision": null,
+        "neglect": null
+      },
+      "last_known_well_minutes_ago": 15,
+      "wake_up_stroke": false,
+      "onset_witnessed": true,
+      "age": 77,
+      "anticoagulants": true,
+      "stroke_mimic_hints": [],
+      "race_estimate": 8,
+      "lvo_suspected": true
+    }
+  },
+  {
+    "id": "mx-15-bitterfeld-intox",
+    "language": "mixed",
+    "title": "Bitterfeld-Wolfen · Mann, 38 · Gartensparte, Alkohol, Lallen, gestürzt",
+    "case_type": "mimic_intoxication",
+    "caller": "Freund",
+    "caller_language_note": "German native, Denglisch (random, easy, sorry)",
+    "location": {
+      "lat": 51.62,
+      "lng": 12.331,
+      "text": "Gartensparte Sonnenschein, Parzelle 14, Bitterfeld-Wolfen"
+    },
+    "segments": [
+      {
+        "speaker": "dispatcher",
+        "text": "Notruf 112, wo ist der Notfallort?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Ja hi, wir sind in Bitterfeld, Gartensparte Sonnenschein, Parzelle vierzehn. Hinten am Weg zum See."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Was ist passiert?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Unser Kumpel ist voll random umgekippt, vom Gartenstuhl runter. Der lallt total und kommt nicht hoch."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Hat er Alkohol getrunken?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Ähm, ja. Wir grillen seit Mittag. Der hatte so acht, neun Bier und dann noch Pfeffi. Ehrlich jetzt."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Ist das Gesicht schief, hängt eine Seite?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Nee, sieht normal aus. So wie immer, wenn er dicht ist."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Kann er beide Arme hochheben?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Ja, beide gehen hoch, gleich. Aber er schwankt halt total, auch im Sitzen."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Versteht man, was er sagt?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Lallt halt. Aber er sagt so Sachen wie lass mich, alles easy. Der weiß schon, was er sagen will."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Seit wann ist er so?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Umgekippt ist er vor zehn Minuten, haben alle gesehen. Aber gelallt hat der schon länger, wurde halt immer mehr."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Wie alt ist er?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Achtunddreißig."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Hat er Diabetes oder nimmt er Medikamente?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Nee, nix. Keine Tabletten, kein Zucker."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Okay. Wir schicken einen Rettungswagen. Legen Sie ihn auf die Seite, falls er erbricht, und geben Sie ihm nichts mehr zu trinken. Einer soll vorne am Tor der Sparte warten."
+      },
+      {
+        "speaker": "caller",
+        "text": "Okay, sorry nochmal. Einer von uns geht vor zum Tor."
+      }
+    ],
+    "expected": {
+      "stroke_signs": {
+        "face": false,
+        "arm": false,
+        "leg": null,
+        "speech": true,
+        "gaze": null,
+        "vision": null,
+        "neglect": null
+      },
+      "last_known_well_minutes_ago": null,
+      "wake_up_stroke": false,
+      "onset_witnessed": true,
+      "age": 38,
+      "anticoagulants": false,
+      "stroke_mimic_hints": [
+        "intoxication"
+      ],
+      "race_estimate": 0,
+      "lvo_suspected": false
+    }
+  },
+  {
+    "id": "mx-16-oschersleben-minor",
+    "language": "mixed",
+    "title": "Oschersleben · Frau, 84 · Taubheit und leichte Armschwäche links",
+    "case_type": "minor_stroke",
+    "caller": "Tochter",
+    "caller_language_note": "Russian-German (Spätaussiedlerin), intermediate German, misunderstands two questions",
+    "location": {
+      "lat": 52.029,
+      "lng": 11.23,
+      "text": "Halberstädter Straße 45, Oschersleben"
+    },
+    "segments": [
+      {
+        "speaker": "dispatcher",
+        "text": "Notruf 112, wo ist der Notfallort?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Oschersleben, Halberstädter Straße fünfundvierzig. Meine Mama. Sie ist alt, vierundachtzig."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Was ist passiert?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Sie trinkt Tee, und Tasse ist aus Hand gefallen. Linke Hand. Sie sagt, Hand ist wie fremd, taub."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Ist das Gesicht schief?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Gesicht... nein, ich sehe nicht schief. Normal."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Kann sie beide Arme nach vorne strecken und zehn Sekunden halten?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Wie, nach vorne? Sie liegt nicht, sie sitzt."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Sie soll im Sitzen beide Arme ausstrecken, wie ein Tablett tragen, Augen zu."
+      },
+      {
+        "speaker": "caller",
+        "text": "Ah, so. Moment... Ja. Linke Arm geht langsam bisschen nach unten. Rechts bleibt."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Spricht sie normal?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Ja, sie spricht normal. Sie schimpft sogar, dass ich anrufe."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Wann war das mit der Tasse?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Wann? Heute."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Wie viele Minuten ist das her, ungefähr?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Ah, Minuten. Vor vierzig Minuten. Sie wollte nicht, dass ich anrufe, ich habe gewartet, aber wird nicht besser."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Nimmt sie Blutverdünner, also Marcumar, Xarelto, Eliquis?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Sie nimmt Tablette für Blut... ASS, ja? Aspirin. Nur das, kein Marcumar."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Okay, der Rettungswagen kommt. Sie soll sitzen bleiben, nichts essen, nichts trinken. Legen Sie den Medikamentenplan bereit."
+      },
+      {
+        "speaker": "caller",
+        "text": "Ja, mache ich. Sie ist böse auf mich, aber egal."
+      }
+    ],
+    "expected": {
+      "stroke_signs": {
+        "face": false,
+        "arm": true,
+        "leg": null,
+        "speech": false,
+        "gaze": null,
+        "vision": null,
+        "neglect": null
+      },
+      "last_known_well_minutes_ago": 40,
+      "wake_up_stroke": false,
+      "onset_witnessed": true,
+      "age": 84,
+      "anticoagulants": false,
+      "stroke_mimic_hints": [],
+      "race_estimate": 1,
+      "lvo_suspected": false
+    }
+  },
+  {
+    "id": "mx-17-havelberg-lvo",
+    "language": "mixed",
+    "title": "Havelberg · Mann, 60 · Pferdehof, Aphasie, Armparese rechts, Blickwendung links",
+    "case_type": "lvo",
+    "caller": "Mitarbeiter (Landarbeiter)",
+    "caller_language_note": "Ukrainian native, limited German, switches to English",
+    "location": {
+      "lat": 52.819,
+      "lng": 12.083,
+      "text": "Am Deich 4 (Pferdehof, außerhalb), Havelberg"
+    },
+    "segments": [
+      {
+        "speaker": "dispatcher",
+        "text": "Notruf 112, wo ist der Notfallort?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Hallo. Havelberg. Ich arbeite auf Hof bei mein Chef. Am Deich vier. Außerhalb Stadt, an Elbe."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Gut. Was ist passiert?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Chef ist im Stall, sitzt auf Stroh. He cannot... wie sagt man... er kann nicht Arm hoch. Rechte Arm."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Ist das Gesicht schief?"
+      },
+      {
+        "speaker": "caller",
+        "text": "One side is down. Rechts. Mund rechts unten."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Spricht er?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Nein. Er versucht, aber kommen nur Laute, keine Wörter. Auf Deutsch nicht, gar nicht."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Wohin schaut er mit den Augen?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Er guckt nach links, immer links. Ich stehe rechts, er sieht nicht zu mir."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Und die Beine? Kann er stehen?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Ich weiß nicht, er sitzt. Ich will nicht, dass er fällt."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Richtig so, lassen Sie ihn sitzen. Wann haben Sie ihn zuletzt normal gesehen?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Halbe Stunde? Nein... wir füttern zusammen Pferde um acht, alles normal. Dann ich fahre Traktor. Jetzt ist acht Uhr fünfundvierzig, ich finde ihn jetzt."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Also zuletzt normal um acht. Wie alt ist er?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Er hatte im Sommer große Party, sechzig Jahre. Also sechzig."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Nimmt er Blutverdünner?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Weiß ich nicht. Ich bin nur Arbeiter. Sorry."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Rettungswagen und Notarzt kommen, eventuell ein Hubschrauber. Machen Sie das Tor auf, und wenn es Hunde gibt, bitte wegsperren."
+      },
+      {
+        "speaker": "caller",
+        "text": "Hund ist an Kette. Tor mache ich auf. I stay with him."
+      }
+    ],
+    "expected": {
+      "stroke_signs": {
+        "face": true,
+        "arm": true,
+        "leg": null,
+        "speech": true,
+        "gaze": true,
+        "vision": null,
+        "neglect": null
+      },
+      "last_known_well_minutes_ago": 45,
+      "wake_up_stroke": false,
+      "onset_witnessed": false,
+      "age": 60,
+      "anticoagulants": null,
+      "stroke_mimic_hints": [],
+      "race_estimate": 7,
+      "lvo_suspected": true
+    }
+  },
+  {
+    "id": "mx-18-jessen-minor",
+    "language": "mixed",
+    "title": "Jessen · Mann, 72 · Imbiss, Doppelbilder, Schwindel, Gangunsicherheit",
+    "case_type": "minor_stroke",
+    "caller": "Imbissbetreiber",
+    "caller_language_note": "Vietnamese native, long-time resident, basic German, drops articles",
+    "location": {
+      "lat": 51.793,
+      "lng": 12.958,
+      "text": "Schloßstraße 9, Asia-Imbiss, Jessen"
+    },
+    "segments": [
+      {
+        "speaker": "dispatcher",
+        "text": "Notruf 112, wo ist der Notfallort?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Jessen, Schloßstraße neun. Imbiss, Asia-Imbiss. Mein Imbiss."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Was ist passiert?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Ein Kunde, Mann, er isst Nudel, dann er sagt, er sieht doppelt. Alles zwei, zwei. Und ihm ist schwindlig."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Ist das Gesicht schief?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Nein, nicht schief. Gesicht gut."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Kann er beide Arme hochheben?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Ja, beide hoch, gleich."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Spricht er normal?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Bisschen langsam? Ich weiß nicht, ich kenne nicht, wie er spricht normal. Er ist nicht Stammkunde."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Kann er aufstehen und gehen?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Er will zu Toilette, er schwankt, ich halte ihn. Er geht wie betrunken, aber er trinkt nur Cola."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Wann hat das angefangen?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Er kommt rein um zwölf, bestellt, alles normal. Problem kommt beim Essen, so zwölf Uhr fünfzehn. Jetzt ist zwölf Uhr fünfundzwanzig."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Wissen Sie, wie alt er ist?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Ich frage... Er sagt zweiundsiebzig."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Fragen Sie ihn bitte, ob er Blutverdünner nimmt."
+      },
+      {
+        "speaker": "caller",
+        "text": "Er sagt nein, keine. Nur Tablette für Cholesterin."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Gut. Er soll sich hinsetzen oder hinlegen, nicht mehr laufen, nichts mehr essen oder trinken. Der Rettungswagen kommt."
+      },
+      {
+        "speaker": "caller",
+        "text": "Okay, ich mache Stuhl. Danke."
+      }
+    ],
+    "expected": {
+      "stroke_signs": {
+        "face": false,
+        "arm": false,
+        "leg": null,
+        "speech": null,
+        "gaze": null,
+        "vision": true,
+        "neglect": null
+      },
+      "last_known_well_minutes_ago": 10,
+      "wake_up_stroke": false,
+      "onset_witnessed": true,
+      "age": 72,
+      "anticoagulants": false,
+      "stroke_mimic_hints": [],
+      "race_estimate": 0,
+      "lvo_suspected": false
+    }
+  },
+  {
+    "id": "mx-19-sandersdorf-brehna-incomplete",
+    "language": "mixed",
+    "title": "Sandersdorf-Brehna · Mann, Alter unbekannt · LKW-Fahrer in Kabine, A9-Parkplatz",
+    "case_type": "incomplete_info",
+    "caller": "LKW-Fahrer (Bekannter vom Parkplatz)",
+    "caller_language_note": "Romanian native, very limited German, mostly English",
+    "location": {
+      "lat": 51.604,
+      "lng": 12.225,
+      "text": "A9 LKW-Parkplatz bei Brehna, Fahrtrichtung Berlin"
+    },
+    "segments": [
+      {
+        "speaker": "dispatcher",
+        "text": "Notruf 112, wo ist der Notfallort?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Hello, ja, Autobahn neun, Parkplatz... Brehna? Richtung Berlin. LKW Parkplatz."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "A9 bei Brehna, Richtung Berlin, LKW-Parkplatz. Welcher LKW? Farbe?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Weiß, Kennzeichen Bulgarien. Ich stehe daneben."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Was ist passiert?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Kollege, other driver, er ist in Kabine. Ich klopfe, er macht Tür auf, he looks bad. Er sagt etwas, aber er spricht Bulgarisch, I don't understand. I don't know if it is normal."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Ist sein Gesicht schief? Face, one side down?"
+      },
+      {
+        "speaker": "caller",
+        "text": "It's dark, ist dunkel in Kabine. Licht kaputt. I cannot see good."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Kann er beide Arme heben? Both arms up?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Er liegt auf Bett in Kabine. He moves arms, but... I don't know. Maybe both."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Wann haben Sie ihn zuletzt gesehen, als es ihm gut ging?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Gestern Abend? We eat together at Raststätte. Maybe eight, maybe nine, I don't know. Then sleep."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Wie alt ist er ungefähr?"
+      },
+      {
+        "speaker": "caller",
+        "text": "I don't know. I know him only from parking. Sorry."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Nimmt er Medikamente? Medicine?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Don't know. Nicht wissen."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Okay. Rettungswagen und Polizei kommen. Machen Sie die Warnblinker an und bleiben Sie bei ihm. Stay on the phone."
+      },
+      {
+        "speaker": "caller",
+        "text": "Okay, Warnblinker. I wait at truck."
+      }
+    ],
+    "expected": {
+      "stroke_signs": {
+        "face": null,
+        "arm": null,
+        "leg": null,
+        "speech": null,
+        "gaze": null,
+        "vision": null,
+        "neglect": null
+      },
+      "last_known_well_minutes_ago": null,
+      "wake_up_stroke": null,
+      "onset_witnessed": false,
+      "age": null,
+      "anticoagulants": null,
+      "stroke_mimic_hints": [],
+      "race_estimate": 0,
+      "lvo_suspected": false
+    }
+  },
+  {
+    "id": "mx-20-kloetze-bells",
+    "language": "mixed",
+    "title": "Klötze · Mann, 45 · Gesichtslähmung rechts inkl. Stirn, Ohrenschmerzen, sonst unauffällig",
+    "case_type": "mimic_other",
+    "caller": "Ehefrau",
+    "caller_language_note": "German native, Denglisch (Insta, weird, easy, cool, sorry)",
+    "location": {
+      "lat": 52.625,
+      "lng": 11.168,
+      "text": "Lindenstraße 3, Klötze"
+    },
+    "segments": [
+      {
+        "speaker": "dispatcher",
+        "text": "Notruf 112, wo ist der Notfallort?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Hi, Klötze, Lindenstraße 3. Sorry, ich weiß nicht, ob das ein Notfall ist, aber ich hab so Schlaganfall-Videos auf Insta gesehen."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Was ist los?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Mein Mann hat ein schiefes Gesicht. Rechts hängt der Mundwinkel, und das rechte Auge geht nicht richtig zu. Total weird."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Seit wann genau?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Gestern Abend um zehn war noch alles normal, da hatte er nur Ohrenschmerzen rechts. Dann hat er geschlafen, und heute früh beim Zähneputzen lief ihm Wasser aus dem Mund."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Kann er die Stirn runzeln, also die Augenbrauen hochziehen?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Moment... Links ja, rechts bewegt sich die Stirn gar nicht. Komplett glatt."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Kann er beide Arme hochheben und halten?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Ja, easy, beide oben, kein Problem."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Spricht er normal?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Ja, er spricht normal. Nur P und B klingen ein bisschen komisch, weil die Lippe nicht mitmacht. Aber Sätze und so, alles klar."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Sieht er normal? Doppelbilder?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Nee, sieht normal. Nur das Auge brennt, weil es trocken wird."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Wie alt ist er?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Fünfundvierzig."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Nimmt er Blutverdünner?"
+      },
+      {
+        "speaker": "caller",
+        "text": "Nee, gar keine Medikamente."
+      },
+      {
+        "speaker": "dispatcher",
+        "text": "Okay. Wir schicken einen Rettungswagen zur Abklärung, ein Schlaganfall muss ausgeschlossen werden. Er soll nichts essen oder trinken, bis er untersucht ist. Machen Sie bitte das Licht vorm Haus an."
+      },
+      {
+        "speaker": "caller",
+        "text": "Okay, cool, danke. Ich mach die Außenbeleuchtung an."
+      }
+    ],
+    "expected": {
+      "stroke_signs": {
+        "face": true,
+        "arm": false,
+        "leg": null,
+        "speech": false,
+        "gaze": null,
+        "vision": false,
+        "neglect": null
+      },
+      "last_known_well_minutes_ago": null,
+      "wake_up_stroke": true,
+      "onset_witnessed": false,
+      "age": 45,
+      "anticoagulants": false,
+      "stroke_mimic_hints": [
+        "bells_palsy"
+      ],
+      "race_estimate": 1,
+      "lvo_suspected": false
+    }
+  }
+]
