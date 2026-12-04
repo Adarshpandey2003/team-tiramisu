@@ -1,329 +1,186 @@
 import { Button } from '@astryxdesign/core/Button'
+import { Icon } from '@astryxdesign/core/Icon'
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
 import { Spinner } from '@astryxdesign/core/Spinner'
 import { StatusDot } from '@astryxdesign/core/StatusDot'
 import { Text } from '@astryxdesign/core/Text'
-import { useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { submitRace } from '../../api/client'
-import type { Case, RaceItems } from '../../api/types'
-import { raceTotal } from '../../api/types'
-import { RaceGauge } from '../RaceGauge'
-import { Group } from '../ui/Pane'
+import { Check } from 'lucide-react'
+import { useId, type ReactNode } from 'react'
 import { cx, fmtClock } from '../../lib/format'
-import { upsertCase } from './caseCache'
-import { errorText, InlineError } from './InlineError'
-import { LkwOverride } from './LkwOverride'
-
-export const LVO_THRESHOLD = 5
-const DEBOUNCE_MS = 400
-
-type ScoredKey = Exclude<keyof RaceItems, 'hemiparesis_side'>
-type Side = RaceItems['hemiparesis_side']
-type Anticoag = 'yes' | 'no' | 'unknown'
+import { RaceGauge } from '../RaceGauge'
+import { InlineError } from './InlineError'
+import { LVO_THRESHOLD, type Race, type SaveState, type ScoredKey, type Side } from './useRace'
 
 interface ItemSpec {
   key: ScoredKey
   title: string
-  max: 1 | 2
+  /** How to test it, with the RACE grades in plain words. */
+  hint: string
+  /** One answer per score, from 0 up. */
   legend: string[]
 }
 
 const FIXED_ITEMS: ItemSpec[] = [
-  { key: 'facial_palsy', title: 'Facial palsy', max: 2, legend: ['none', 'mild', 'moderate or severe'] },
-  { key: 'arm_motor', title: 'Arm weakness', max: 2, legend: ['normal or mild', 'moderate', 'severe'] },
-  { key: 'leg_motor', title: 'Leg weakness', max: 2, legend: ['normal or mild', 'moderate', 'severe'] },
-  { key: 'head_gaze_deviation', title: 'Head and eyes turned to one side', max: 1, legend: ['no', 'yes'] },
+  {
+    key: 'facial_palsy',
+    title: 'Facial palsy',
+    hint: 'Ask them to show their teeth. Mild: slightly uneven. Moderate or severe: clearly uneven.',
+    legend: ['None', 'Mild', 'Moderate or severe'],
+  },
+  {
+    key: 'arm_motor',
+    title: 'Arm weakness',
+    hint: 'Hold the arm out, 90° sitting or 45° lying. Moderate: falls before 10 s. Severe: cannot lift it.',
+    legend: ['Normal or mild', 'Moderate', 'Severe'],
+  },
+  {
+    key: 'leg_motor',
+    title: 'Leg weakness',
+    hint: 'Lying down, raise the leg to 30°. Moderate: falls before 5 s. Severe: cannot lift it.',
+    legend: ['Normal or mild', 'Moderate', 'Severe'],
+  },
+  {
+    key: 'head_gaze_deviation',
+    title: 'Head and eyes turned to one side',
+    hint: 'Yes if the head and eyes stay turned and cannot follow to both sides.',
+    legend: ['No', 'Yes'],
+  },
 ]
 
-/** Item 5 depends on the hemiparesis side: right-sided weakness -> aphasia, left-sided -> agnosia. */
-function corticalItem(side: Side): ItemSpec & { hint: string } {
+/** Item 5 depends on the weak side: right-sided weakness -> aphasia, left-sided -> agnosia. */
+function corticalItem(side: Side): ItemSpec {
   if (side === 'right')
-    return {
-      key: 'aphasia_or_agnosia',
-      title: 'Aphasia',
-      max: 2,
-      legend: ['does both tasks', 'does one', 'does neither'],
-      hint: 'Weakness on the right: ask “Close your eyes” and “Make a fist”.',
-    }
+    return { key: 'aphasia_or_agnosia', title: 'Aphasia', hint: 'Ask “Close your eyes” and “Make a fist”.', legend: ['Does both tasks', 'Does one', 'Does neither'] }
   if (side === 'left')
     return {
       key: 'aphasia_or_agnosia',
       title: 'Agnosia',
-      max: 2,
-      legend: ['recognises arm and weakness', 'misses one', 'recognises neither'],
-      hint: 'Weakness on the left: ask “Whose arm is this?” and “Can you move this arm?”.',
+      hint: 'Show them the weak arm. Ask “Whose arm is this?” and “Can you move it?”.',
+      legend: ['Recognises arm and weakness', 'Misses one', 'Recognises neither'],
     }
   return {
     key: 'aphasia_or_agnosia',
     title: 'Aphasia or agnosia',
-    max: 2,
-    legend: ['normal', 'partial', 'severe'],
     hint: 'Choose the weak side first: right tests language (aphasia), left tests awareness (agnosia).',
+    legend: ['Normal', 'Partial', 'Severe'],
   }
 }
 
-const ZERO: RaceItems = {
-  facial_palsy: 0,
-  arm_motor: 0,
-  leg_motor: 0,
-  head_gaze_deviation: 0,
-  aphasia_or_agnosia: 0,
-  hemiparesis_side: null,
-}
-const ALL_KEYS: ScoredKey[] = ['facial_palsy', 'arm_motor', 'leg_motor', 'head_gaze_deviation', 'aphasia_or_agnosia']
-
-const toAnticoag = (v: boolean | null): Anticoag => (v === true ? 'yes' : v === false ? 'no' : 'unknown')
-const fromAnticoag = (v: Anticoag): boolean | null => (v === 'yes' ? true : v === 'no' ? false : null)
-
-interface Draft {
-  items: RaceItems
-  touched: ScoredKey[]
-  anticoag: Anticoag
-  lkw: string | null
-}
-
-type SaveState =
-  | { kind: 'idle' }
-  | { kind: 'waiting-race' } // only anticoagulants/LKW changed: the endpoint needs RACE items
-  | { kind: 'dirty' }
-  | { kind: 'saving' }
-  | { kind: 'saved'; at: number }
-  | { kind: 'error'; message: string }
-
-export interface RaceFormProps {
-  c: Case
-  /** Local LKW correction (lifted so the case header clock can show it at once). */
-  lkwOverride: string | null
-  onLkwOverride: (iso: string | null) => void
-}
+const points = (v: number) => (v === 1 ? '1 point' : `${v} points`)
 
 /**
- * RACE entry (5 items, 0–9), anticoagulants and LKW correction. Every change is POSTed (debounced, one request in
- * flight at a time) to /api/cases/{id}/race, which re-runs the deterministic routing decision with phase="scene".
- * Mount with `key={case.id}` so the draft resets per case.
+ * One RACE item: the question and how to test it, beside equal answer buttons (stacked when the column is narrow).
+ * Native radios, so arrow keys and screen readers work; the chosen answer is filled and ticked.
  */
-export function RaceForm({ c, lkwOverride, onLkwOverride }: RaceFormProps) {
-  const qc = useQueryClient()
-  const [draft, setDraft] = useState<Draft>(() => ({
-    items: c.race_items ?? ZERO,
-    touched: c.race_items ? ALL_KEYS : [],
-    anticoag: toAnticoag(c.anticoagulants),
-    lkw: lkwOverride,
-  }))
-  const [save, setSave] = useState<SaveState>({ kind: 'idle' })
+function Item({ n, spec, name, value, onChange, children }: { n: number; spec: ItemSpec; name: string; value: number | null; onChange: (v: number) => void; children?: ReactNode }) {
+  const id = useId()
+  // A yes/no item says only No and Yes.
+  const yesNo = spec.legend.length === 2
+  return (
+    <li className="flex flex-col gap-3 border-b border-border py-5 last:border-b-0 @2xl:flex-row @2xl:items-center @2xl:gap-6">
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <Text id={id} type="large" weight="semibold">
+          {n}. {spec.title}
+        </Text>
+        <Text id={`${id}-hint`} color="secondary">
+          {spec.hint}
+        </Text>
+        {children}
+      </span>
+      <div role="radiogroup" aria-labelledby={id} aria-describedby={`${id}-hint`} className="grid w-full shrink-0 grid-cols-3 gap-2 @2xl:w-3/5">
+        {spec.legend.map((label, v) => {
+          const on = value === v
+          return (
+            <label
+              key={v}
+              className={cx(
+                'flex min-h-16 cursor-pointer flex-col items-center justify-center rounded-lg border px-3 py-2 text-center transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent',
+                on ? 'border-accent-bg bg-accent-bg text-on-accent' : 'border-border-strong bg-surface text-primary hover:bg-muted',
+              )}
+            >
+              <input type="radio" name={name} value={v} checked={on} onChange={() => onChange(v)} className="sr-only" />
+              <span className="flex items-center justify-center gap-1.5">
+                {on && <Icon icon={Check} size="sm" color="inherit" />}
+                <Text weight="semibold" color="inherit">
+                  {label}
+                </Text>
+              </span>
+              {!yesNo && (
+                <Text type="supporting" color="inherit" hasTabularNumbers className="opacity-75">
+                  {points(v)}
+                </Text>
+              )}
+            </label>
+          )
+        })}
+      </div>
+    </li>
+  )
+}
 
-  // single-flight submit with a trailing re-send for changes made while a request is running
-  const latest = useRef(draft)
-  const timer = useRef<number | null>(null)
-  const inFlight = useRef(false)
-  const again = useRef(false)
-  const mounted = useRef(true)
-  const caseId = c.id
-
-  const flush = useCallback(async () => {
-    const run = async (): Promise<void> => {
-      timer.current = null
-      if (inFlight.current) {
-        again.current = true
-        return
-      }
-      const d = latest.current
-      if (d.touched.length === 0) return
-      inFlight.current = true
-      if (mounted.current) setSave({ kind: 'saving' })
-      try {
-        const updated = await submitRace(caseId, {
-          items: d.items,
-          lkw_iso: d.lkw,
-          anticoagulants: fromAnticoag(d.anticoag),
-        })
-        upsertCase(qc, updated)
-        if (mounted.current && !again.current) setSave({ kind: 'saved', at: Date.now() })
-      } catch (err) {
-        if (mounted.current) setSave({ kind: 'error', message: errorText(err) })
-      } finally {
-        inFlight.current = false
-        if (again.current) {
-          again.current = false
-          void run()
-        }
-      }
-    }
-    await run()
-  }, [caseId, qc])
-
-  // flush a pending change when the form unmounts (case switch / navigation) so no RACE entry is lost
-  useEffect(() => {
-    mounted.current = true
-    return () => {
-      mounted.current = false
-      if (timer.current !== null) {
-        window.clearTimeout(timer.current)
-        void flush()
-      }
-    }
-  }, [flush])
-
-  const update = (next: Draft) => {
-    setDraft(next)
-    latest.current = next
-    if (timer.current !== null) window.clearTimeout(timer.current)
-    if (next.touched.length === 0) {
-      timer.current = null
-      setSave({ kind: 'waiting-race' })
-      return
-    }
-    setSave({ kind: 'dirty' })
-    timer.current = window.setTimeout(() => void flush(), DEBOUNCE_MS)
-  }
-
-  const setItem = (key: ScoredKey, value: number) =>
-    update({
-      ...draft,
-      items: { ...draft.items, [key]: value } as RaceItems,
-      touched: draft.touched.includes(key) ? draft.touched : [...draft.touched, key],
-    })
-
-  const setSide = (side: Side) => update({ ...draft, items: { ...draft.items, hemiparesis_side: side } })
-
-  const setLkw = (iso: string | null) => {
-    onLkwOverride(iso)
-    update({ ...draft, lkw: iso })
-  }
-
-  const scored = draft.touched.length
-  const score = scored > 0 ? raceTotal(draft.items) : null
-  const lvo = score !== null && score >= LVO_THRESHOLD
+/** The RACE meter, then the five items. The answers go to the backend as they are tapped (see useRace). */
+export function RaceForm({ race, caseId }: { race: Race; caseId: string }) {
+  const { draft, save, score, scored, lvo } = race
   const cortical = corticalItem(draft.items.hemiparesis_side)
-  const items: (ItemSpec & { hint?: string })[] = [...FIXED_ITEMS, cortical]
-  const anticoagNotResettable = draft.anticoag === 'unknown' && c.anticoagulants !== null
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <Text as="p" color="secondary">
-          Rapid Arterial oCclusion Evaluation, 0 to 9. A score of {LVO_THRESHOLD} or more suggests a large-vessel occlusion. The
-          route updates as you tap.
-        </Text>
-        <SaveIndicator state={save} />
+    <div className="flex flex-col">
+      <div className="z-10 -mx-5 bg-surface px-5 pb-2 lg:sticky lg:top-0">
+        {/* Neutral; the gauge and the title turn red only for a suspected occlusion. */}
+        <div className="flex items-center gap-4 rounded-lg bg-muted p-4" aria-live="polite">
+          <RaceGauge score={score} size={96} threshold={LVO_THRESHOLD} showLabel={false} />
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <Text type="large" weight="semibold" color="inherit" className={lvo ? 'text-error' : 'text-primary'}>
+              {lvo ? 'Suspected large-vessel occlusion' : score !== null ? 'No large-vessel signs so far' : 'RACE not scored yet'}
+            </Text>
+            <Text color="secondary">
+              {lvo
+                ? `RACE ${score} is ${LVO_THRESHOLD} or more: a thrombectomy centre is preferred if it is not too far.`
+                : score !== null
+                  ? 'The nearest stroke unit is usually fastest for thrombolysis.'
+                  : `Tap an answer for each item. ${LVO_THRESHOLD} or more suggests a large-vessel occlusion.`}
+            </Text>
+            <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <Text type="supporting" color="secondary">
+                {scored} of 5 items scored
+              </Text>
+              <SaveIndicator state={save} />
+            </span>
+          </div>
+        </div>
       </div>
 
       {save.kind === 'error' && (
         <InlineError
           error={`RACE not saved: ${save.message} Your entries stay on this tablet.`}
-          action={<Button size="sm" label="Try again" onClick={() => void flush()} />}
+          action={<Button size="sm" label="Try again" onClick={() => void race.flush()} />}
         />
       )}
 
-      <ol className="flex flex-col">
-        {items.map((spec, i) => {
-          const touched = draft.touched.includes(spec.key)
-          return (
-            <li key={spec.key} className="flex flex-col gap-3 border-b border-border py-4 first:pt-0">
-              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-                <div className="flex min-w-0 flex-col gap-0.5">
-                  <Text weight="semibold">
-                    {i + 1}. {spec.title}
-                  </Text>
-                  <Text type="supporting" color="secondary">
-                    {spec.legend.map((l, v) => `${v} ${l}`).join(', ')}
-                  </Text>
-                </div>
-                <div className={cx(spec.max === 2 ? 'w-60' : 'w-40', 'max-w-full shrink-0')}>
-                  <SegmentedControl
-                    label={spec.title}
-                    size="lg"
-                    layout="fill"
-                    value={touched ? String(draft.items[spec.key]) : ''}
-                    onChange={(v) => setItem(spec.key, Number(v))}
-                  >
-                    {Array.from({ length: spec.max + 1 }, (_, v) => (
-                      <SegmentedControlItem key={v} value={String(v)} label={String(v)} />
-                    ))}
+      <ol className="@container flex flex-col">
+        {[...FIXED_ITEMS, cortical].map((spec, i) => (
+          <Item
+            key={spec.key}
+            n={i + 1}
+            spec={spec}
+            name={`${caseId}-${spec.key}`}
+            value={draft.touched.includes(spec.key) ? draft.items[spec.key] : null}
+            onChange={(v) => race.setItem(spec.key, v)}
+          >
+            {spec.key === 'aphasia_or_agnosia' && (
+              <span className="mt-2 flex flex-wrap items-center gap-3">
+                <Text weight="medium">Weak side</Text>
+                <span className="w-48 max-w-full">
+                  <SegmentedControl label="Weak side" size="lg" layout="fill" value={draft.items.hemiparesis_side ?? ''} onChange={(v) => race.setSide(v as 'left' | 'right')}>
+                    <SegmentedControlItem value="left" label="Left" />
+                    <SegmentedControlItem value="right" label="Right" />
                   </SegmentedControl>
-                </div>
-              </div>
-              {spec.key === 'aphasia_or_agnosia' && (
-                <div className="flex flex-col gap-2 rounded-md bg-muted p-3">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <Text>Which side is weak?</Text>
-                    <div className="w-60 max-w-full">
-                      <SegmentedControl
-                        label="Weak side"
-                        size="lg"
-                        layout="fill"
-                        value={draft.items.hemiparesis_side ?? ''}
-                        onChange={(v) => setSide(v as 'left' | 'right')}
-                      >
-                        <SegmentedControlItem value="left" label="Left" />
-                        <SegmentedControlItem value="right" label="Right" />
-                      </SegmentedControl>
-                    </div>
-                  </div>
-                  <Text type="supporting" color="secondary">
-                    {spec.hint}
-                  </Text>
-                </div>
-              )}
-            </li>
-          )
-        })}
+                </span>
+              </span>
+            )}
+          </Item>
+        ))}
       </ol>
-
-      <div className={cx('flex flex-wrap items-center gap-5 rounded-lg p-4', lvo ? 'bg-error-muted' : 'bg-muted')} aria-live="polite">
-        <RaceGauge score={score} size={112} threshold={LVO_THRESHOLD} showLabel={false} />
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          {lvo ? (
-            <>
-              <Text type="large" weight="semibold" color="inherit" className="text-on-error-muted">
-                Suspected large-vessel occlusion
-              </Text>
-              <Text color="inherit" className="text-on-error-muted">
-                RACE {score} is {LVO_THRESHOLD} or more. A thrombectomy centre is preferred if it is not too far.
-              </Text>
-            </>
-          ) : score !== null ? (
-            <>
-              <Text type="large" weight="semibold">
-                No large-vessel signs so far
-              </Text>
-              <Text color="secondary">The nearest stroke unit is usually fastest for thrombolysis.</Text>
-            </>
-          ) : (
-            <>
-              <Text type="large" weight="semibold">
-                Not scored yet
-              </Text>
-              <Text color="secondary">Tap a score for each item.</Text>
-            </>
-          )}
-          <Text type="supporting" color={lvo ? 'inherit' : 'secondary'} className={lvo ? 'text-on-error-muted' : undefined}>
-            {scored} of 5 items scored
-          </Text>
-        </div>
-      </div>
-
-      <Group label="Blood thinners">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Text color="secondary">DOAC, warfarin or heparin usually rule out thrombolysis.</Text>
-          <div className="w-72 max-w-full">
-            <SegmentedControl label="Blood thinners" size="lg" layout="fill" value={draft.anticoag} onChange={(v) => update({ ...draft, anticoag: v as Anticoag })}>
-              <SegmentedControlItem value="yes" label="Yes" />
-              <SegmentedControlItem value="no" label="No" />
-              <SegmentedControlItem value="unknown" label="Unknown" />
-            </SegmentedControl>
-          </div>
-        </div>
-        {anticoagNotResettable && (
-          <Text type="supporting" color="inherit" className="text-on-warning-muted">
-            The case keeps the last answer ({c.anticoagulants ? 'Yes' : 'No'}). It can be corrected to Yes or No, but not back to
-            Unknown.
-          </Text>
-        )}
-      </Group>
-
-      <LkwOverride serverLkw={c.lkw_iso} override={draft.lkw} pending={scored === 0} onChange={setLkw} />
     </div>
   )
 }

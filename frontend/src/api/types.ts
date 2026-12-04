@@ -220,3 +220,28 @@ export interface LlmHealth {
   latency_ms: number | null
   error?: string | null
 }
+
+/** Vitals typed on the crew's tablet: blood sugar (mg/dL), SpO₂ (%), systolic and diastolic pressure (mmHg). A missing field was not taken. */
+export type VitalSigns = Partial<Record<'sugar' | 'spo2' | 'sys' | 'dia', number>>
+
+export interface AssistantTurn {
+  role: 'user' | 'assistant'
+  content: string
+}
+
+export interface AssistantRequest {
+  /** The conversation so far, oldest first; the last turn is the crew's question. */
+  messages: AssistantTurn[]
+  /** Used for this answer only: the case does not store vitals. */
+  vitals?: VitalSigns
+}
+
+export interface AssistantReply {
+  /** Markdown. */
+  reply: string
+  /** Follow-up questions the crew can tap. */
+  suggestions: string[]
+  provider: string
+  model: string
+  is_local: boolean
+}

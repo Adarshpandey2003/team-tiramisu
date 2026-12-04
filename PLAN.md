@@ -76,6 +76,7 @@ LLM_TIMEOUT_S=20
 - `mock.py`: `MockProvider` returns fixtures from `tests/fixtures/` (offline frontend dev, unit tests, demo safety net).
 - `factory.py`: `get_provider()` reads settings and returns a provider. A FastAPI dependency injects it, so nothing else imports a concrete provider.
 - `prompts/extract_v1.md`: versioned prompt file. Never hard-code prompts in Python.
+- `prompts/assistant_v1.md` *(to do)*: the crew's case assistant (`POST /api/cases/{id}/assistant`). Same provider; context = the case, its decision and the vitals sent with the question. It explains and never decides, and the routing stays with the deterministic engine. Answers are Markdown with up to 2 follow-up questions; the dev mock (`frontend/mock/assistant.ts`) shows the expected answers.
 
 **Extras that make swapping visible and safe:**
 - `GET /api/llm/health` → `{provider, model, is_local, latency_ms}`. The UI shows a badge: 🟢 "gemma3n:e4b · local" or 🟠 "deepseek-chat · cloud · dev only".
@@ -175,6 +176,7 @@ class TriageExtraction(BaseModel):
 | POST | `/api/cases/{id}/race` | paramedic RACE items → score → re-decide |
 | POST | `/api/cases/{id}/prealert` | encrypt for target hospital → relay → broadcast |
 | POST | `/api/cases/{id}/status` | arrived / needle / groin timestamps |
+| POST | `/api/cases/{id}/assistant` | crew's case assistant: conversation + tablet vitals → Markdown answer + follow-ups (LLM; explains, never re-decides; nothing stored). Frontend and dev mock done, backend to do |
 | DELETE | `/api/cases/{id}` | erasure |
 | WS | `/ws/{role}/{id}` | events: `case.created`, `case.dispatched`, `case.updated`, `prealert.new` (ciphertext), `status.changed`, `case.deleted` |
 
@@ -191,7 +193,7 @@ Shared: `api/client.ts` (typed fetch), `hooks/useSocket.ts`, `components/MapView
 |---|---|---|
 | `/` | RolePicker | choose a role / hospital |
 | `/dispatch` | CallInput (🎤 browser speech · ▶ scripted replay · text box), SttBadge, TranscriptView (final + grey interim text), ExtractionCard, AskNextList, MapView (incident pin + hospitals), StrategyCompare (preliminary), DispatchButton | live transcript → extraction updates every few seconds → ask-next list → create case + dispatch |
-| `/ambulance/:unitId` | CaseHeader + LkwClock, **RaceForm** (5 items → 0–9, LVO flag at ≥5), RouteMap, StrategyCompare, MeasuresChecklist (static protocol), SendPreAlertButton | receives case via WS → RACE entry → live re-decision → send pre-alert |
+| `/ambulance/:unitId` | Driving: DriveView (map with road route and live GPS, ETA card), Update vitals dialog once the patient is aboard. On scene: PatientDetails (LkwClock panel, age, blood thinners, caller-reported signs), **RaceForm** (5 items → 0–9, LVO flag at ≥5), Vitals (tablet only), SendPreAlert. Over both: the case assistant (round button at the right end of the action bar → side panel; spoken or typed questions about the case and the protocol) | receives case via WS → drive → RACE entry → live re-decision → send pre-alert → transport |
 | `/hospital/:hospitalId` | KeyLoader, AlertList (other hospitals' alerts shown as 🔒 ciphertext), AlertDetail (decrypted in browser), EtaCountdown, StatusButtons | only the target hospital can open the alert; status updates go back |
 | `/region` | Heatmap (grid coloured by best strategy / minutes saved), RACE + LKW controls, click a point → StrategyCompare | the "any location" proof for the judges |
 

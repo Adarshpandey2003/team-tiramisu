@@ -4,30 +4,10 @@ import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList'
 import { Spinner } from '@astryxdesign/core/Spinner'
 import { Text } from '@astryxdesign/core/Text'
 import type { ReactNode } from 'react'
-import type { ExtractResponse, StrokeSigns } from '../../api/types'
-import { cx, fmtRelative, fmtTime } from '../../lib/format'
+import type { ExtractResponse } from '../../api/types'
+import { cx, fmtRelative, fmtTime, mimicLabel, STROKE_SIGNS as SIGNS } from '../../lib/format'
 import { ModelBadge } from '../ModelBadge'
 import { Group } from '../ui/Pane'
-
-const SIGNS: { key: keyof StrokeSigns; label: string }[] = [
-  { key: 'face', label: 'Face drooping' },
-  { key: 'arm', label: 'Arm weakness' },
-  { key: 'speech', label: 'Speech problems' },
-  { key: 'leg', label: 'Leg weakness' },
-  { key: 'gaze', label: 'Eyes turned to one side' },
-  { key: 'vision', label: 'Vision loss' },
-  { key: 'neglect', label: 'Ignores one side' },
-]
-
-const MIMIC_LABEL: Record<string, string> = {
-  hypoglycaemia: 'Low blood sugar: check glucose',
-  seizure: 'Seizure',
-  migraine: 'Migraine',
-  intoxication: 'Intoxication',
-  head_trauma: 'Head injury',
-  syncope: 'Fainting',
-}
-const mimicLabel = (tag: string) => MIMIC_LABEL[tag] ?? tag.replace(/_/g, ' ')
 
 function SignTile({ label, value }: { label: string; value: boolean | null }) {
   return (

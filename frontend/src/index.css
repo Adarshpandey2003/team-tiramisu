@@ -183,4 +183,151 @@
   .tib-figure-surface {
     --hairline-plate: var(--color-background-surface);
   }
+
+  /* The case assistant (Assistant.tsx): the panel unfolds from its round button in the action bar and folds back into
+     it. The circle's centre is the button's, just below the panel: right 1rem + 1.75rem, down 0.75rem + 1.75rem. */
+  .tib-assistant {
+    clip-path: circle(160% at calc(100% - 2.75rem) calc(100% + 2.5rem));
+    transition:
+      clip-path 420ms cubic-bezier(0.16, 1, 0.3, 1),
+      visibility 0s;
+  }
+
+  .tib-assistant[data-open='false'] {
+    clip-path: circle(0 at calc(100% - 2.75rem) calc(100% + 2.5rem));
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      clip-path 220ms cubic-bezier(0.4, 0, 1, 1),
+      visibility 0s 220ms;
+  }
+
+  @keyframes tib-pop-in {
+    from {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+  }
+
+  /* The button pops in with the page; its robot turns into a cross while the panel is open. */
+  .tib-assistant-launcher {
+    animation: tib-pop-in 320ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    transition:
+      transform 150ms ease-out,
+      background-color 150ms ease-out;
+  }
+
+  .tib-assistant-launcher:active {
+    transform: scale(0.94);
+  }
+
+  .tib-launcher-icon {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    transition:
+      opacity 180ms ease-out,
+      transform 300ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .tib-assistant-launcher[data-open='true'] [data-icon='open'],
+  .tib-assistant-launcher[data-open='false'] [data-icon='close'] {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.6);
+  }
+
+  /* The chat's bottom dock (the kit's last child) is see-through by default: in the panel it is solid, so answers
+     scrolled under the text box never show through it. */
+  .tib-assistant .astryx-chat-layout > :last-child {
+    background-color: var(--color-background-surface);
+  }
+
+  @keyframes tib-rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(0.375rem);
+    }
+  }
+
+  .tib-assistant .astryx-chat-message {
+    animation: tib-rise-in 240ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  /* The suggested questions follow the panel in, one after another, each time it opens. */
+  .tib-assistant[data-open='true'] .tib-starters > li {
+    animation: tib-rise-in 280ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .tib-starters > li:nth-child(1) {
+    animation-delay: 140ms;
+  }
+
+  .tib-starters > li:nth-child(2) {
+    animation-delay: 180ms;
+  }
+
+  .tib-starters > li:nth-child(3) {
+    animation-delay: 220ms;
+  }
+
+  .tib-starters > li:nth-child(4) {
+    animation-delay: 260ms;
+  }
+
+  /* While an answer is on its way: three dots brighten in turn. */
+  @keyframes tib-dot {
+    0%,
+    80%,
+    100% {
+      opacity: 0.25;
+    }
+
+    40% {
+      opacity: 1;
+    }
+  }
+
+  .tib-thinking > span {
+    animation: tib-dot 1.2s ease-in-out infinite;
+  }
+
+  .tib-thinking > span:nth-child(2) {
+    animation-delay: 160ms;
+  }
+
+  .tib-thinking > span:nth-child(3) {
+    animation-delay: 320ms;
+  }
+
+  /* Reduced motion: the panel and its button cross-fade; nothing moves or scales. */
+  @media (prefers-reduced-motion: reduce) {
+    .tib-assistant {
+      clip-path: none;
+      transition:
+        opacity 150ms ease-out,
+        visibility 0s;
+    }
+
+    .tib-assistant[data-open='false'] {
+      clip-path: none;
+      opacity: 0;
+      transition:
+        opacity 150ms ease-out,
+        visibility 0s 150ms;
+    }
+
+    .tib-assistant-launcher,
+    .tib-assistant-launcher:active,
+    .tib-assistant-launcher[data-open='true'] [data-icon='open'],
+    .tib-assistant-launcher[data-open='false'] [data-icon='close'] {
+      transform: none;
+      animation: none;
+    }
+
+    .tib-assistant .astryx-chat-message,
+    .tib-assistant[data-open='true'] .tib-starters > li {
+      animation: none;
+    }
+  }
 }

@@ -21,6 +21,7 @@ import {
   type StatusEvent,
   type WsEventType,
 } from '../src/api/types.ts'
+import { assistantReply } from './assistant.ts'
 import { HOSPITALS, SCENARIOS, UNITS } from './data.ts'
 import { C, decide, driveMin, haversineKm, regionGrid } from './engine.ts'
 import { extractTriage } from './triage.ts'
@@ -386,7 +387,7 @@ function createBackend() {
       return [200, [...cases.values()].sort((a, b) => b.timestamps.call.localeCompare(a.timestamps.call))]
     if (method === 'POST' && p === '/api/cases') return [200, createCase((await readJson(req)) as unknown as CreateCaseRequest)]
 
-    const m = p.match(/^\/api\/cases\/([^/]+)(?:\/(dispatch|race|prealert|status))?$/)
+    const m = p.match(/^\/api\/cases\/([^/]+)(?:\/(dispatch|race|prealert|status|assistant))?$/)
     if (m) {
       const c = getCase(decodeURIComponent(m[1]))
       if (!m[2] && method === 'GET') return [200, c]
@@ -397,6 +398,23 @@ function createBackend() {
         if (m[2] === 'race') return [200, scoreRace(c, body as never)]
         if (m[2] === 'prealert') return [200, sendPrealert(c, body.hospital_id)]
         if (m[2] === 'status') return [200, setStatus(c, body.event, typeof body.at === 'string' ? body.at : iso())]
+        if (m[2] === 'assistant') {
+          const msgs = body.messages
+          const ok =
+            Array.isArray(msgs) &&
+            msgs.length > 0 &&
+            msgs.every((t) => (t?.role === 'user' || t?.role === 'assistant') && typeof t.content === 'string' && t.content.length <= 2000) &&
+            msgs.at(-1).role === 'user'
+          if (!ok) throw new HttpError(422, 'messages must be {role, content} turns ending with the crew’s question')
+          // Only numbers: the vitals are used for this answer and kept nowhere.
+          const raw = (body.vitals ?? {}) as Record<string, unknown>
+          const vitals = Object.fromEntries(
+            (['sugar', 'spo2', 'sys', 'dia'] as const).filter((k) => typeof raw[k] === 'number' && Number.isFinite(raw[k])).map((k) => [k, raw[k] as number]),
+          )
+          await sleep(500 + Math.random() * 700)
+          const { provider, model, is_local } = llmHealth()
+          return [200, { ...assistantReply(c, msgs, vitals), provider, model, is_local }]
+        }
       }
     }
     if (method === 'GET' && p === '/api/prealerts') return [200, [...relay.values()]]

@@ -3,6 +3,8 @@
 // Never log request bodies here: transcripts and case data must not end up in the console.
 
 import type {
+  AssistantReply,
+  AssistantRequest,
   Case,
   CreateCaseRequest,
   DecideRequest,
@@ -219,6 +221,10 @@ export const sendPrealert = (caseId: string, hospitalId?: string | null) =>
 
 export const postStatus = (caseId: string, event: StatusEvent, at?: string | null) =>
   request<Case>('POST', `/api/cases/${enc(caseId)}/status`, { body: at ? { event, at } : { event } })
+
+/** The crew's question about this case, with the conversation so far. Explains the routing; never changes it. */
+export const askAssistant = (caseId: string, req: AssistantRequest, signal?: AbortSignal) =>
+  request<AssistantReply>('POST', `/api/cases/${enc(caseId)}/assistant`, { body: req, signal })
 
 /** GDPR erasure: removes the case, its relay ciphertexts and digest salts. */
 export const deleteCase = (caseId: string) => request<DeleteResult>('DELETE', `/api/cases/${enc(caseId)}`)

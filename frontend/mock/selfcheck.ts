@@ -1,6 +1,8 @@
 // Self-check for the mock rules: `node mock/selfcheck.ts` (Node 22.18+ strips the types).
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import type { Case } from '../src/api/types.ts'
+import { assistantReply, intentOf } from './assistant.ts'
 import { decide, regionGrid } from './engine.ts'
 import { extractTriage } from './triage.ts'
 
@@ -58,4 +60,26 @@ assert.equal(decide({ lat: 52.0189, lng: 11.7372, race: 6 }).recommended_hospita
 const grid = regionGrid(7, 60, false)
 assert.ok(grid.features.length > 300, `grid has ${grid.features.length} cells`)
 
-console.log(`mock selfcheck ok: 4 scripts, routing rules, ${grid.features.length} grid cells`)
+// The case assistant: intents, the clock, the thresholds and the handover, from one synthetic case.
+assert.equal(intentOf('Which blood pressure is too high for lysis?'), 'pressure')
+assert.equal(intentOf('What should I tell the hospital?'), 'handover')
+assert.equal(intentOf('Why this hospital?'), 'hospital')
+assert.equal(intentOf('Is thrombolysis still possible?'), 'lysis')
+const lkw = new Date(Date.parse(NOW) - 50 * 60_000).toISOString()
+const decision = decide({ lat: 52.85, lng: 11.15, race: 6, lkw_minutes_ago: 50, anticoagulants: false, phase: 'scene' })
+const kase = {
+  id: 'TIB-TEST01', status: 'on_scene', location: { lat: 52.85, lng: 11.15 }, address_text: null, callback_number: null,
+  extraction: saw.extraction, lkw_iso: lkw, anticoagulants: false, age: 78, race_items: null, race_score: 6, unit_id: 'RTW-SAW-1',
+  decision, target_hospital_id: null,
+  timestamps: { call: NOW, dispatched: NOW, on_scene: NOW, prealert: null, arrived: null, needle: null, groin: null },
+} satisfies Case
+const ask = (q: string, vitals = {}) => assistantReply(kase, [{ role: 'user', content: q }], vitals, Date.parse(NOW))
+assert.match(ask('Is thrombolysis still possible?').reply, /3:40 h left/)
+assert.match(ask('Is the blood pressure ok?', { sys: 190, dia: 100 }).reply, /above 185\/110/)
+const handover = ask('What should I tell the hospital?', { sugar: 112 })
+assert.match(handover.reply, /RACE 6, occlusion suspected/)
+assert.match(handover.reply, /sugar 112 mg\/dL/)
+assert.ok(!handover.suggestions.includes('What should I tell the hospital?'), 'no follow-up repeats the question')
+assert.match(ask('hello').reply, /explain/)
+
+console.log(`mock selfcheck ok: 4 scripts, routing rules, ${grid.features.length} grid cells, assistant answers`)

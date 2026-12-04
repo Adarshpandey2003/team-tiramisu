@@ -23,6 +23,7 @@ Backend on `:8000`, Vite on `:5173` proxies `/api` and `/ws`.
 | POST | `/api/cases/{id}/race` | `RaceRequest` | `Case` (re-decides with `phase="scene"`) |
 | POST | `/api/cases/{id}/prealert` | `{hospital_id?}` | `RelayRecord` (sealed for the hospital; old relay rows for this case are deleted = reroute) |
 | POST | `/api/cases/{id}/status` | `{event, at?}` | `Case` |
+| POST | `/api/cases/{id}/assistant` | `AssistantRequest` `{messages: {role: "user"\|"assistant", content}[], vitals?: {sugar?, spo2?, sys?, dia?}}`; the last turn is the crew's question | `AssistantReply` `{reply, suggestions, provider, model, is_local}`: `reply` is Markdown, `suggestions` are follow-up questions. The crew's case assistant, on the configured LLM: it explains this case, its routing and the stroke protocol, and never changes the decision. Messages and vitals are used for this answer only: never stored, never logged. 422 unless `messages` ends with a `user` turn |
 | DELETE | `/api/cases/{id}` | – | `{deleted: true, case_id, erased: {case: bool, relay_rows: int, salts: int}}` |
 | GET | `/api/prealerts` | `?hospital_id=` optional | `RelayRecord[]` — ciphertext only; every hospital sees all rows but can open only its own |
 | GET | `/api/prealerts/pubkeys` | – | `{hospital_id: public_key_b64}` |

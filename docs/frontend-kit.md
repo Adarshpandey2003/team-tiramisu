@@ -194,8 +194,8 @@ their `now` prop.
 | `fmtStrategy(key)` | `"Drip-and-ship"` / `"Mothership"` |
 | `fmtStatus(status)` | `"on_scene"` → `"On scene"` |
 | `toMs(t)` | Date / epoch / ISO → epoch ms |
-| `caseTimelineStep(case)` | `TimelineStepKey` for `<Timeline active>` |
-| `TIMELINE_STEPS`, `type TimelineStepKey` | `'onset' \| 'call' \| 'on_scene' \| 'routing' \| 'door' \| 'treatment'` |
+| `STROKE_SIGNS` | the seven caller-reported signs, `{key, label}` in display order |
+| `mimicLabel(tag)` | `"hypoglycaemia"` → `"Low blood sugar: check glucose"` |
 | `cx(...classes)` | joins truthy class names |
 
 `t` accepts `Date | number | string(ISO)`.
@@ -292,15 +292,6 @@ is a radio group (RACE items 0/1/2, yes/no/unknown).
 
 ### `EmptyState`
 `{ icon?; title; hint?; action?; className? }` is a dashed centered placeholder.
-
-### `Timeline`
-`{ active: TimelineStepKey; times?: Partial<Record<TimelineStepKey, string|null>>; labels?: Partial<Record<…, string>>; compact?; className? }`
-renders Onset → Call → On scene → Routing → Door → Treatment. Steps before `active` show as done (ink), the
-active step is blue, and later steps are grey.
-```tsx
-<Timeline active={caseTimelineStep(c)} times={{ onset: c.lkw_iso, call: c.timestamps.call, on_scene: c.timestamps.on_scene,
-  routing: c.timestamps.prealert, door: c.timestamps.arrived, treatment: c.timestamps.needle ?? c.timestamps.groin }} />
-```
 
 ### `ModelBadge`
 `{ health?: {model, is_local, ok?, latency_ms?, provider?}; showLatency?; className? }`. It is green

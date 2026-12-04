@@ -1,6 +1,6 @@
 // Display formatting. UI labels are English; clocks use 24 h German convention.
 
-import type { Case } from '../api/types'
+import type { StrokeSigns } from '../api/types'
 
 type TimeInput = Date | number | string
 
@@ -127,28 +127,28 @@ export function fmtStatus(status: string): string {
   return status.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())
 }
 
-// ---------- timeline helper ----------
+// ---------- what the caller reported ----------
 
-export type TimelineStepKey = 'onset' | 'call' | 'on_scene' | 'routing' | 'door' | 'treatment'
-
-export const TIMELINE_STEPS: { key: TimelineStepKey; label: string }[] = [
-  { key: 'onset', label: 'Onset' },
-  { key: 'call', label: 'Call' },
-  { key: 'on_scene', label: 'On scene' },
-  { key: 'routing', label: 'Routing' },
-  { key: 'door', label: 'Door' },
-  { key: 'treatment', label: 'Treatment' },
+export const STROKE_SIGNS: { key: keyof StrokeSigns; label: string }[] = [
+  { key: 'face', label: 'Face drooping' },
+  { key: 'arm', label: 'Arm weakness' },
+  { key: 'speech', label: 'Speech problems' },
+  { key: 'leg', label: 'Leg weakness' },
+  { key: 'gaze', label: 'Eyes turned to one side' },
+  { key: 'vision', label: 'Vision loss' },
+  { key: 'neglect', label: 'Ignores one side' },
 ]
 
-/** Which Timeline step a case is currently in (for `<Timeline active={caseTimelineStep(c)} />`). */
-export function caseTimelineStep(c: Pick<Case, 'timestamps' | 'race_score'>): TimelineStepKey {
-  const t = c.timestamps
-  if (t.needle || t.groin) return 'treatment'
-  if (t.arrived) return 'door'
-  if (t.prealert || c.race_score !== null) return 'routing'
-  if (t.on_scene) return 'on_scene'
-  return 'call'
+const MIMIC_LABEL: Record<string, string> = {
+  hypoglycaemia: 'Low blood sugar: check glucose',
+  seizure: 'Seizure',
+  migraine: 'Migraine',
+  intoxication: 'Intoxication',
+  head_trauma: 'Head injury',
+  syncope: 'Fainting',
 }
+/** A stroke mimic hint from the triage extraction, in words. */
+export const mimicLabel = (tag: string) => MIMIC_LABEL[tag] ?? tag.replace(/_/g, ' ')
 
 // ---------- class names ----------
 
