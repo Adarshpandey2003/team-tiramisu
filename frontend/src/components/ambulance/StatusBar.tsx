@@ -2,38 +2,39 @@ import { Button } from '@astryxdesign/core/Button'
 import { Icon } from '@astryxdesign/core/Icon'
 import { Text } from '@astryxdesign/core/Text'
 import { useQueryClient } from '@tanstack/react-query'
-import { Ambulance, Check, Hospital, MapPin } from 'lucide-react'
+import { Ambulance, Check, Hospital, MapPin, Phone } from 'lucide-react'
 import { useState } from 'react'
 import { postStatus } from '../../api/client'
 import type { Case, CaseStatus, StatusEvent } from '../../api/types'
 import { fmtTime } from '../../lib/format'
-import { statusRank, upsertCase } from './caseCache'
+import { upsertCase } from './caseCache'
 import { errorText } from './InlineError'
 
-const STEPS: { event: StatusEvent; status: CaseStatus; label: string; icon: typeof MapPin; time: (c: Case) => string | null }[] = [
-  { event: 'on_scene', status: 'on_scene', label: 'On scene', icon: MapPin, time: (c) => c.timestamps.on_scene },
-  { event: 'transporting', status: 'transporting', label: 'Transporting', icon: Ambulance, time: () => null },
-  { event: 'arrived', status: 'arrived', label: 'Arrived', icon: Hospital, time: (c) => c.timestamps.arrived },
-]
+/** The one status step that comes next, by where the case stands; nothing once the patient is handed over. */
+const NEXT: Partial<Record<CaseStatus, { event: StatusEvent; label: string; icon: typeof MapPin }>> = {
+  new: { event: 'on_scene', label: 'Arrived on scene', icon: MapPin },
+  dispatched: { event: 'on_scene', label: 'Arrived on scene', icon: MapPin },
+  on_scene: { event: 'transporting', label: 'Start transport', icon: Ambulance },
+  transporting: { event: 'arrived', label: 'Arrived at hospital', icon: Hospital },
+}
 
-/** Bottom bar with the crew's three status buttons (POST /api/cases/{id}/status); the next step is the dark one. */
+/** The crew's two big buttons (POST /api/cases/{id}/status): the next step on the left, calling back on the right. */
 export function StatusBar({ c }: { c: Case }) {
   const qc = useQueryClient()
-  const [busy, setBusy] = useState<StatusEvent | null>(null)
+  const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const rank = statusRank(c.status)
-  const closed = c.status === 'closed' || c.status === 'treated'
-  const nextIdx = STEPS.findIndex((s) => statusRank(s.status) > rank)
+  const next = NEXT[c.status]
+  const phone = c.callback_number?.replace(/[^\d+]/g, '')
 
   const send = async (event: StatusEvent) => {
-    setBusy(event)
+    setBusy(true)
     setError(null)
     try {
       upsertCase(qc, await postStatus(c.id, event))
     } catch (err) {
       setError(errorText(err))
     } finally {
-      setBusy(null)
+      setBusy(false)
     }
   }
 
@@ -46,26 +47,21 @@ export function StatusBar({ c }: { c: Case }) {
           </Text>
         </div>
       )}
-      {/* Equal widths where the labels fit; on a phone a button wraps to the next line instead of cutting its label. */}
-      <div className="mx-auto flex max-w-4xl flex-wrap gap-3" role="group" aria-label="Case status">
-        {STEPS.map((s, i) => {
-          const done = statusRank(s.status) <= rank
-          const t = s.time(c)
-          return (
-            <div key={s.event} className="min-w-fit flex-1">
-              <Button
-                size="lg"
-                width="100%"
-                variant={done ? 'ghost' : i === nextIdx ? 'primary' : 'secondary'}
-                icon={<Icon icon={done ? Check : s.icon} size="sm" />}
-                label={done && t ? `${s.label} ${fmtTime(t)}` : s.label}
-                isLoading={busy === s.event}
-                isDisabled={done || closed || (busy !== null && busy !== s.event)}
-                onClick={() => void send(s.event)}
-              />
-            </div>
-          )
-        })}
+      <div className="tib-crew-actions mx-auto grid max-w-5xl grid-cols-2 gap-3" role="group" aria-label="Case actions">
+        {next ? (
+          <Button size="lg" width="100%" variant="primary" icon={<Icon icon={next.icon} />} label={next.label} isLoading={busy} onClick={() => void send(next.event)} />
+        ) : (
+          <Button size="lg" width="100%" variant="ghost" icon={<Icon icon={Check} />} label={`Handed over ${fmtTime(c.timestamps.arrived)}`} isDisabled />
+        )}
+        <Button
+          size="lg"
+          width="100%"
+          variant="secondary"
+          icon={<Icon icon={Phone} />}
+          label={phone ? 'Call patient' : 'No phone number'}
+          href={phone ? `tel:${phone}` : undefined}
+          isDisabled={!phone}
+        />
       </div>
     </div>
   )

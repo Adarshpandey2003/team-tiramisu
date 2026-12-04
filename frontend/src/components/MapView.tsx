@@ -1,7 +1,7 @@
 import { Text } from '@astryxdesign/core/Text'
 import L from 'leaflet'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet'
+import { MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap, useMapEvents, ZoomControl } from 'react-leaflet'
 import type { Hospital } from '../api/types'
 import { useColorMode } from '../hooks/useColorMode'
 import { useHospitals } from '../hooks/useHospitals'
@@ -94,12 +94,30 @@ function ClickHandler({ onClick }: { onClick: (lat: number, lng: number) => void
   return null
 }
 
-function FitBounds({ bounds, insetRight = 0 }: { bounds: LatLngBoundsTuple; insetRight?: number }) {
+function FitBounds({ bounds, panel, insetRight = 0, maxZoom = 11 }: { bounds: LatLngBoundsTuple; panel?: [number, number]; insetRight?: number; maxZoom?: number }) {
   const map = useMap()
   const key = JSON.stringify(bounds)
+  const [panelW, panelH] = panel ?? [0, 0]
   useEffect(() => {
-    map.fitBounds(JSON.parse(key) as LatLngBoundsTuple, { paddingTopLeft: [32, 32], paddingBottomRight: [32 + insetRight, 32], maxZoom: 11 })
-  }, [map, key, insetRight])
+    const fit = () => {
+      // Beside the corner panel when that leaves most of the map, else below it (a phone).
+      const beside = map.getSize().x - panelW > map.getSize().x * 0.45
+      map.fitBounds(JSON.parse(key) as LatLngBoundsTuple, {
+        paddingTopLeft: [32 + (beside ? panelW : 0), 32 + (beside ? 0 : panelH)],
+        paddingBottomRight: [32 + insetRight, 32],
+        maxZoom,
+      })
+    }
+    if (map.getSize().x > 0) return void fit()
+    // Mounted hidden (no size yet): fit once it is shown, so it does not keep a view fitted to nothing.
+    const shown = () => {
+      if (map.getSize().x === 0) return
+      map.off('resize', shown)
+      fit()
+    }
+    map.on('resize', shown)
+    return () => void map.off('resize', shown)
+  }, [map, key, panelW, panelH, insetRight, maxZoom])
   return null
 }
 
@@ -172,8 +190,14 @@ export interface MapViewProps {
   initialBounds?: LatLngBoundsTuple
   /** Re-fit whenever this value changes (deep compare). */
   fitBounds?: LatLngBoundsTuple | null
+  /** Width and height of a panel floating over the top left corner: fitted bounds stay clear of it. */
+  fitPanel?: [number, number]
   /** Pixels on the right covered by a floating panel: fitted bounds stay clear of them. */
   fitInsetRight?: number
+  /** Closest zoom a fit may go to (default 11, a district). */
+  fitMaxZoom?: number
+  /** Corner for the zoom buttons (default top left). */
+  zoomPosition?: L.ControlPosition
   scrollWheelZoom?: boolean
   /** Accessible description of what the map shows. */
   label?: string
@@ -193,7 +217,10 @@ export function MapView({
   onClick,
   initialBounds = SAXONY_ANHALT_BOUNDS,
   fitBounds,
+  fitPanel,
   fitInsetRight,
+  fitMaxZoom,
+  zoomPosition = 'topleft',
   scrollWheelZoom = true,
   label = 'Map of Saxony-Anhalt',
   className,
@@ -214,11 +241,13 @@ export function MapView({
         scrollWheelZoom={scrollWheelZoom}
         className={cx('h-full w-full', onClick && 'cursor-crosshair')}
         attributionControl
+        zoomControl={false}
       >
+        <ZoomControl position={zoomPosition} />
         <BaseTiles />
         <AutoResize />
         {onClick && <ClickHandler onClick={onClick} />}
-        {fitBounds && <FitBounds bounds={fitBounds} insetRight={fitInsetRight} />}
+        {fitBounds && <FitBounds bounds={fitBounds} panel={fitPanel} insetRight={fitInsetRight} maxZoom={fitMaxZoom} />}
         {routes && routes.length > 0 && <RouteLayer routes={routes} />}
         <HospitalLayer hospitals={list} highlightIds={highlightHospitalIds} onHospitalClick={onHospitalClick} />
         {incidentPos && (

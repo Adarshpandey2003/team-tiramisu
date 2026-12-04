@@ -1,20 +1,23 @@
 // Ambulance crew (tablet, landscape): receive the case over the WebSocket, score RACE, see the live
 // deterministic routing decision with its "why", tick off the protocol and send the sealed pre-alert.
+// While the crew drives (to the patient, then to the hospital) the map takes the screen; on scene, the case does.
 import { Badge } from '@astryxdesign/core/Badge'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { Icon } from '@astryxdesign/core/Icon'
+import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
 import { Spinner } from '@astryxdesign/core/Spinner'
 import { Tab, TabList } from '@astryxdesign/core/TabList'
 import { Text } from '@astryxdesign/core/Text'
 import { Dish } from '@lucasmarkes/hairline/react'
-import { ExternalLink } from 'lucide-react'
+import { ClipboardList, ExternalLink, Map as MapIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
-import type { Case, Hospital } from '../api/types'
+import type { Case, CaseStatus, Hospital } from '../api/types'
 import { LkwClock } from '../components/LkwClock'
 import { StrategyCompare } from '../components/StrategyCompare'
 import { CaseHeader } from '../components/ambulance/CaseHeader'
+import { DriveView } from '../components/ambulance/DriveView'
 import { InlineError } from '../components/ambulance/InlineError'
 import { MeasuresChecklist } from '../components/ambulance/MeasuresChecklist'
 import { RaceForm } from '../components/ambulance/RaceForm'
@@ -25,9 +28,13 @@ import { useUnitCases } from '../components/ambulance/useUnitCases'
 import { LiveState } from '../components/dispatch/ActiveCases'
 import { FigureState, Pane, PaneSection } from '../components/ui/Pane'
 import { useHospitalMap, useHospitals, useUnits } from '../hooks/useHospitals'
-import { fmtStatus, fmtTime } from '../lib/format'
+import { cx, fmtStatus, fmtTime } from '../lib/format'
 
 const shortUnitName = (name: string) => name.split(' (')[0]
+
+type View = 'map' | 'case'
+/** Driving shows the map, standing still shows the case. */
+const defaultView = (s: CaseStatus): View => (s === 'new' || s === 'dispatched' || s === 'transporting' ? 'map' : 'case')
 
 export default function AmbulancePage() {
   const { unitId = '' } = useParams()
@@ -39,6 +46,10 @@ export default function AmbulancePage() {
   const { cases, isPending, error, refetch, socket, gone, dismissGone } = useUnitCases(unitId)
   const [pickedId, setPickedId] = useState<string | null>(null)
   const selected = cases.find((c) => c.id === pickedId) ?? cases[0] ?? null
+  // A view the crew picks holds until the case moves on; then the view for the new step takes over.
+  const step = selected ? `${selected.id}:${selected.status}` : ''
+  const [picked, setPicked] = useState<{ step: string; view: View } | null>(null)
+  const view = picked?.step === step ? picked.view : defaultView(selected?.status ?? 'dispatched')
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -76,6 +87,12 @@ export default function AmbulancePage() {
             </span>
           )}
           <LiveState live={socket.state === 'open'} state={socket.state} />
+          {selected && (
+            <SegmentedControl label="Show" size="sm" value={view} onChange={(v) => setPicked({ step, view: v as View })}>
+              <SegmentedControlItem value="map" label="Map" icon={<Icon icon={MapIcon} size="sm" />} />
+              <SegmentedControlItem value="case" label="Case" icon={<Icon icon={ClipboardList} size="sm" />} />
+            </SegmentedControl>
+          )}
         </div>
       </div>
 
@@ -95,7 +112,11 @@ export default function AmbulancePage() {
       )}
 
       {selected ? (
-        <CaseWorkspace key={selected.id} c={selected} />
+        <>
+          {/* Both stay mounted, so a ticked checklist or a half-scored RACE survives a look at the map. */}
+          <DriveView key={`map:${selected.id}`} c={selected} unit={unit} isHidden={view !== 'map'} />
+          <CaseWorkspace key={`case:${selected.id}`} c={selected} isHidden={view !== 'case'} />
+        </>
       ) : (
         <div className="flex min-h-0 flex-1 items-center justify-center bg-surface p-6">
           {isPending ? (
@@ -121,7 +142,7 @@ export default function AmbulancePage() {
 }
 
 /** Everything for one case. Keyed by case id so the RACE draft, checklist and pre-alert state reset per case. */
-function CaseWorkspace({ c }: { c: Case }) {
+function CaseWorkspace({ c, isHidden }: { c: Case; isHidden: boolean }) {
   const hospitalsQuery = useHospitals()
   const hospitals: Hospital[] = hospitalsQuery.data ?? []
   const hmap = useHospitalMap()
@@ -130,7 +151,10 @@ function CaseWorkspace({ c }: { c: Case }) {
   const preliminary = c.race_score === null
 
   return (
-    <div id="tib-amb-case" className="grid min-h-0 flex-1 auto-rows-max grid-cols-1 overflow-y-auto lg:auto-rows-auto lg:grid-cols-2 lg:overflow-hidden">
+    <div
+      id="tib-amb-case"
+      className={cx(isHidden ? 'hidden' : 'grid', 'min-h-0 flex-1 auto-rows-max grid-cols-1 overflow-y-auto lg:auto-rows-auto lg:grid-cols-2 lg:overflow-hidden')}
+    >
       <Pane title="Patient" className="border-b border-border lg:border-r lg:border-b-0">
         <div className="flex flex-col gap-6">
           <CaseHeader c={c} lkwIso={lkwShown} />

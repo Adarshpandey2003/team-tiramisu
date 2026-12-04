@@ -366,6 +366,9 @@ MapViewProps {
   default is therefore **Stadia "Alidade Smooth"**, which looks the same as Positron and works keyless on
   localhost. Override it with `VITE_MAP_TILE_URL` / `VITE_MAP_TILE_ATTRIBUTION`. After 4 tile errors the map
   switches to greyscale OSM tiles.
+- The crew's drive map (`ambulance/DriveView`) asks OSRM for road routes from the browser (`lib/route.ts`). It uses
+  the public demo server unless `VITE_ROUTING_URL` names your own. The server receives each leg's start and end and,
+  with Live GPS on, the device's position, so self-host it in production. If it fails, the map shows a straight line.
 ```tsx
 const hmap = useHospitalMap()
 const incident: LatLng = [c.location.lat, c.location.lng]
