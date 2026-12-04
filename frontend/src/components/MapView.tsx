@@ -125,14 +125,18 @@ function ClickHandler({ onClick }: { onClick: (lat: number, lng: number) => void
   return null
 }
 
-function FitBounds({ bounds }: { bounds: LatLngBoundsTuple }) {
+function FitBounds({ bounds, padding }: { bounds: LatLngBoundsTuple; padding: L.PointTuple }) {
   const map = useMap()
   const key = JSON.stringify(bounds)
+  const [px, py] = padding
   useEffect(() => {
-    map.fitBounds(JSON.parse(key) as LatLngBoundsTuple, { padding: [32, 32], maxZoom: 11 })
-  }, [map, key])
+    map.fitBounds(JSON.parse(key) as LatLngBoundsTuple, { padding: [px, py], maxZoom: 11 })
+  }, [map, key, px, py])
   return null
 }
+
+const toPadding = (p: number | L.PointTuple | undefined, fallback: L.PointTuple): L.PointTuple =>
+  p === undefined ? fallback : typeof p === 'number' ? [p, p] : p
 
 /** Keeps tiles correct when the container is resized by flex/grid layouts. */
 function AutoResize() {
@@ -165,6 +169,11 @@ export interface MapViewProps {
   initialBounds?: LatLngBoundsTuple
   /** Re-fit whenever this value changes (deep compare). */
   fitBounds?: LatLngBoundsTuple | null
+  /**
+   * Pixel padding `[x, y]` (or one number for both) used when fitting `initialBounds` and `fitBounds`.
+   * Defaults: 8 px for the initial view, 32 px for `fitBounds`. Use `0`–`4` for small map cards.
+   */
+  fitPadding?: number | [number, number]
   scrollWheelZoom?: boolean
   className?: string
   /** Extra react-leaflet layers (GeoJSON heatmap, Circles, ...). */
@@ -211,6 +220,7 @@ export function MapView({
   onClick,
   initialBounds = SAXONY_ANHALT_BOUNDS,
   fitBounds,
+  fitPadding,
   scrollWheelZoom = true,
   className,
   children,
@@ -226,7 +236,11 @@ export function MapView({
     <div className={cx('relative isolate h-full min-h-60 w-full overflow-hidden rounded-card border border-line', className)}>
       <MapContainer
         bounds={initialBounds}
-        boundsOptions={{ padding: [8, 8] }}
+        boundsOptions={{ padding: toPadding(fitPadding, [8, 8]) }}
+        // fractional zoom so the whole state fits tightly in small cards (tiles are scaled in between)
+        zoomSnap={0.25}
+        zoomDelta={0.5}
+        wheelPxPerZoomLevel={120}
         scrollWheelZoom={scrollWheelZoom}
         className={cx('h-full w-full', onClick && 'cursor-crosshair')}
         attributionControl
@@ -234,7 +248,7 @@ export function MapView({
         <BaseTiles />
         <AutoResize />
         {onClick && <ClickHandler onClick={onClick} />}
-        {fitBounds && <FitBounds bounds={fitBounds} />}
+        {fitBounds && <FitBounds bounds={fitBounds} padding={toPadding(fitPadding, [32, 32])} />}
         {routes && routes.length > 0 && <RouteLayer routes={routes} />}
         <HospitalLayer hospitals={list} highlightIds={highlightHospitalIds} onHospitalClick={onHospitalClick} />
         {incidentPos && <IncidentMarker position={incidentPos} label={incidentLabel} />}

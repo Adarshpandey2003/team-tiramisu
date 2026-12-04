@@ -1,0 +1,19 @@
+{
+  "id": "t03_wakeup_wernigerode",
+  "description": "Wake-up stroke with known bedtime, Harz",
+  "now_iso": "2026-12-03T06:40:00Z",
+  "transcript": "Dispatcher: Emergency 112, where is the emergency?\nCaller: Breite Strasse 40 in Wernigerode.\nDispatcher: What happened?\nCaller: When my father woke up this morning he couldn't get up. His whole right side is limp, arm and leg, and he can't get a word out.\nDispatcher: When did you last see him well?\nCaller: Last night at 10 he went to bed completely normal.",
+  "expected": {
+    "location_text": "Breite Strasse 40 Wernigerode",
+    "stroke_signs": {
+      "arm": true,
+      "leg": true,
+      "speech": true
+    },
+    "wake_up_stroke": true,
+    "onset_witnessed": false,
+    "last_known_well": "2026-12-02T21:00:00Z",
+    "age": null,
+    "anticoagulants": null
+  }
+}

@@ -1,20 +1,20 @@
 {
   "id": "halle-wake-up",
-  "title": "Halle · Mann, 83 · Wake-up-Stroke, Hemiparese links, Neglect, Marcumar",
+  "title": "Halle · Man, 83 · wake-up stroke, left-sided weakness, neglect, on warfarin",
   "location": { "lat": 51.4962, "lng": 11.9618, "text": "Reilstraße 5, Halle (Saale)" },
   "segments": [
-    { "speaker": "dispatcher", "text": "Notruf 112, wo ist der Notfallort?" },
-    { "speaker": "caller", "text": "Halle, Reilstraße 5, dritter Stock. Mein Mann kann die linke Seite nicht bewegen. Der linke Arm und das linke Bein sind ganz schlaff." },
-    { "speaker": "dispatcher", "text": "Seit wann ist das so?" },
-    { "speaker": "caller", "text": "Er ist heute Morgen beim Aufwachen so gewesen. Gestern Abend um 22 Uhr ins Bett gegangen, da war noch alles in Ordnung." },
-    { "speaker": "dispatcher", "text": "Wie alt ist Ihr Mann?" },
-    { "speaker": "caller", "text": "Er ist 83 Jahre alt." },
-    { "speaker": "dispatcher", "text": "Was fällt Ihnen noch auf?" },
-    { "speaker": "caller", "text": "Er bemerkt seinen linken Arm gar nicht, als wäre der nicht da. Er schaut nur nach rechts." },
-    { "speaker": "dispatcher", "text": "Hängt ein Mundwinkel herunter?" },
-    { "speaker": "caller", "text": "Ja, links." },
-    { "speaker": "dispatcher", "text": "Nimmt Ihr Mann Blutverdünner?" },
-    { "speaker": "caller", "text": "Ja, er nimmt Marcumar." },
-    { "speaker": "dispatcher", "text": "Der Rettungswagen kommt. Bitte nichts zu essen oder zu trinken geben." }
+    { "speaker": "dispatcher", "text": "Emergency 112, where is the emergency?" },
+    { "speaker": "caller", "text": "Halle, Reilstraße 5, third floor. My husband can't move his left side. His left arm and left leg are completely limp." },
+    { "speaker": "dispatcher", "text": "How long has he been like this?" },
+    { "speaker": "caller", "text": "He was like this when he woke up this morning. He went to bed at 10 last night and everything was still fine then." },
+    { "speaker": "dispatcher", "text": "How old is your husband?" },
+    { "speaker": "caller", "text": "He is 83 years old." },
+    { "speaker": "dispatcher", "text": "Is there anything else you notice?" },
+    { "speaker": "caller", "text": "He doesn't notice his left arm at all, as if it weren't there. He only looks to the right." },
+    { "speaker": "dispatcher", "text": "Is one corner of his mouth drooping?" },
+    { "speaker": "caller", "text": "Yes, on the left." },
+    { "speaker": "dispatcher", "text": "Does your husband take blood thinners?" },
+    { "speaker": "caller", "text": "Yes, he takes warfarin." },
+    { "speaker": "dispatcher", "text": "The ambulance is coming. Please don't give him anything to eat or drink." }
   ]
 }

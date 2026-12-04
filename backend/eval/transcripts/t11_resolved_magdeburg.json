@@ -1,0 +1,16 @@
+{
+  "id": "t11_resolved_magdeburg",
+  "description": "Symptoms resolving, unremarkable FAST check",
+  "now_iso": "2026-12-03T16:00:00Z",
+  "transcript": "Dispatcher: Emergency, where exactly is the emergency?\nCaller: Olvenstedter Strasse 10 in Magdeburg.\nDispatcher: What happened?\nCaller: My husband, 59 years old, had this tingling in his hand an hour ago. Now it's actually fine again.\nDispatcher: Please ask him to smile, to raise both arms and to say a sentence.\nCaller: His face is normal, he can hold both arms up and he's speaking completely normally.\nDispatcher: Does he take any medication?\nCaller: No, he doesn't take any medication.",
+  "expected": {
+    "location_text": "Olvenstedter Strasse 10 Magdeburg",
+    "stroke_signs": {
+      "face": false,
+      "speech": false
+    },
+    "age": 59,
+    "anticoagulants": false,
+    "last_known_well": "2026-12-03T15:00:00Z"
+  }
+}

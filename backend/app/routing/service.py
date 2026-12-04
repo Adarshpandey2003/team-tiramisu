@@ -1,0 +1,74 @@
+"""CONTRACT — the ONLY routing entrypoints other packages may import.
+Owned/implemented by the routing slice. Signatures are fixed; bodies are filled in by that slice.
+"""
+from app.routing import engine
+from app.routing.config import load_time_constants
+from app.routing.models import Decision, DecideRequest, Hospital, StrategyResult
+from app.routing.osrm_public import leg_feature
+from app.routing.provider import cached_hospitals, effective_provider_name, get_provider
+from app.settings import settings
+
+
+def list_hospitals() -> list[Hospital]:
+    """All hospitals from data/hospitals.json (no keys)."""
+    return list(cached_hospitals())
+
+
+def get_hospital(hospital_id: str) -> Hospital | None:
+    return next((h for h in cached_hospitals() if h.id == hospital_id), None)
+
+
+def _strategy_geometry(s: StrategyResult, origin: tuple[float, float]) -> dict:
+    """FeatureCollection of the legs of one strategy (OSRM polylines, straight-line fallback)."""
+    first = get_hospital(s.first_hospital_id)
+    feats = []
+    if first is not None:
+        f = leg_feature(origin, (first.lat, first.lng), s.drive_to_first_min * 60)
+        f["properties"]["leg"] = "to_first"
+        f["properties"]["to"] = first.id
+        feats.append(f)
+        tc = get_hospital(s.thrombectomy_hospital_id)
+        if tc is not None and tc.id != first.id and s.transfer_drive_min is not None:
+            t = leg_feature((first.lat, first.lng), (tc.lat, tc.lng), s.transfer_drive_min * 60)
+            t["properties"]["leg"] = "transfer"
+            t["properties"]["to"] = tc.id
+            feats.append(t)
+    return {"type": "FeatureCollection", "features": feats}
+
+
+def decide(req: DecideRequest) -> Decision:
+    """Deterministic routing decision (no network unless include_geometry=True)."""
+    provider = get_provider(settings.routing_provider)
+    constants, version = load_time_constants()
+    durations = provider.durations_to_hospitals(req.lat, req.lng)
+    decision = engine.decide(
+        durations,
+        provider.transfer,
+        cached_hospitals(),
+        constants,
+        race=req.race,
+        lkw_minutes_ago=req.lkw_minutes_ago,
+        anticoagulants=req.anticoagulants,
+        phase=req.phase,
+        constants_version=version,
+        routing_provider=effective_provider_name(provider),
+    )
+    if req.include_geometry:
+        origin = (req.lat, req.lng)
+        for s in decision.strategies:
+            s.geometry = _strategy_geometry(s, origin)
+    return decision
+
+
+def drive_minutes(lat: float, lng: float, hospital_id: str) -> float | None:
+    """Ambulance drive time (minutes, speed factor applied) from a point to one hospital with the active
+    provider; None if the hospital is unknown or unreachable. Used for pre-alert ETAs to hospitals that are
+    not one of the decision's strategies (manual reroute)."""
+    if get_hospital(hospital_id) is None:
+        return None
+    provider = get_provider(settings.routing_provider)
+    seconds = provider.durations_to_hospitals(lat, lng).get(hospital_id)
+    if seconds is None:
+        return None
+    constants, _ = load_time_constants()
+    return round(seconds / 60.0 * constants.ambulance_speed_factor, 1)

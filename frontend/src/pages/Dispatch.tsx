@@ -5,7 +5,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useCallback, useMemo, useState } from 'react'
 import { decide } from '../api/client'
-import type { Case, DecideRequest, Location } from '../api/types'
+import type { Case, DecideRequest } from '../api/types'
 import { TopBarSlot } from '../components/AppShell'
 import { Button } from '../components/Button'
 import { Card } from '../components/Card'
@@ -18,16 +18,16 @@ import { CallInput } from '../components/dispatch/CallInput'
 import { DispatchPanel } from '../components/dispatch/DispatchPanel'
 import { ExtractionCard } from '../components/dispatch/ExtractionCard'
 import { IncidentMap } from '../components/dispatch/IncidentMap'
+import { LocationPanel } from '../components/dispatch/LocationPanel'
 import { PanelHeader } from '../components/dispatch/PanelHeader'
 import { SttBadge } from '../components/dispatch/SttBadge'
 import type { Highlight } from '../components/dispatch/TranscriptView'
 import { useExtraction } from '../components/dispatch/useExtraction'
+import { useIncidentLocation } from '../components/dispatch/useIncidentLocation'
 import { useNow } from '../hooks/useNow'
 import { useSpeech } from '../hooks/useSpeech'
 import { minutesSince } from '../lib/format'
 import { CALL_SCRIPTS, defaultCallInputMode, getScript, type CallInputMode } from '../stt'
-
-type Incident = Location & { source: 'script' | 'map' }
 
 /** Round LKW age to 5 min so the preliminary decision is not re-requested every tick. */
 const lkwBucket = (lkwIso: string | null | undefined, now: number): number | null => {
@@ -41,7 +41,6 @@ export default function DispatchPage() {
   const [scriptId, setScriptId] = useState(CALL_SCRIPTS[0]?.id ?? '')
   const [speed, setSpeed] = useState(1)
   const [typed, setTyped] = useState('')
-  const [incident, setIncident] = useState<Incident | null>(null)
   const [created, setCreated] = useState<Case | null>(null)
   const [callNo, setCallNo] = useState(1)
 
@@ -50,6 +49,11 @@ export default function DispatchPage() {
   const extraction = useExtraction(transcript, finalCount)
   const res = extraction.data
   const now = useNow(30_000)
+
+  // ---- incident location: geocoded from the call (auto) unless the call taker set it (manual) ----
+  // A geocoded pin is a normal incident pin: it feeds the preliminary routing and the created case exactly like a click.
+  const loc = useIncidentLocation(res?.extraction, !!created)
+  const { incident } = loc
 
   // ---- preliminary routing (phase=dispatch, RACE unknown) ----
   const extractedLkw = res?.lkw_iso ?? null
@@ -81,20 +85,22 @@ export default function DispatchPage() {
   // ---- call lifecycle ----
   const { reset: resetSpeech } = speech
   const { reset: resetExtraction } = extraction
+  const { reset: resetLocation, setScript: setScriptLocation } = loc
   const newCall = useCallback(() => {
     resetSpeech()
     resetExtraction()
     setTyped('')
-    setIncident(null)
+    resetLocation()
     setCreated(null)
     setCallNo((n) => n + 1)
-  }, [resetSpeech, resetExtraction])
+  }, [resetSpeech, resetExtraction, resetLocation])
 
   const startReplay = () => {
     const script = getScript(scriptId)
     if (!script) return
     newCall()
-    setIncident({ ...script.location, source: 'script' })
+    // Script coordinates are a provisional auto pin; a street/house-level geocode of the transcript replaces them.
+    setScriptLocation(script.location)
     void speech.start('replay', { script, replay: { speed } })
   }
 
@@ -152,7 +158,7 @@ export default function DispatchPage() {
           eyebrow="Call"
           actions={
             <>
-              <span className="hidden font-mono text-[11px] text-ink-soft sm:inline">112 · Leitstelle (synthetic)</span>
+              <span className="hidden font-mono text-[11px] text-ink-soft sm:inline">112 · Dispatch (synthetic)</span>
               <Button size="sm" variant="ghost" onClick={newCall} title="Clear transcript, fields and location">
                 New call
               </Button>
@@ -201,7 +207,9 @@ export default function DispatchPage() {
         <IncidentMap
           incident={incident}
           decision={shownDecision}
-          onPick={created ? undefined : (lat, lng) => setIncident((prev) => ({ lat, lng, text: prev?.text ?? null, source: 'map' }))}
+          onPick={created ? undefined : loc.pickOnMap}
+          emptyLabel={loc.geo.loading ? 'Locating…' : undefined}
+          footer={<LocationPanel key={callNo} loc={loc} fixed={!!created} />}
         />
         <Card
           index={5}

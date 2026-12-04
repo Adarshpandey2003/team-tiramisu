@@ -3,8 +3,8 @@ import { useState } from 'react'
 import { postStatus } from '../../api/client'
 import type { Case, CaseStatus, StatusEvent } from '../../api/types'
 import { cx, fmtTime } from '../../lib/format'
+import { errorText } from '../errorText'
 import { statusRank, upsertCase } from './caseCache'
-import { errorText } from './InlineError'
 
 const STEPS: { event: StatusEvent; status: CaseStatus; label: string; icon: string; time: (c: Case) => string | null }[] = [
   { event: 'on_scene', status: 'on_scene', label: 'On scene', icon: '⛑', time: (c) => c.timestamps.on_scene },

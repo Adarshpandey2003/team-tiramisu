@@ -1,0 +1,16 @@
+{
+  "id": "t07_unclear_location",
+  "description": "Caller does not know the address",
+  "now_iso": "2026-12-03T15:00:00Z",
+  "transcript": "Dispatcher: Emergency 112, where exactly is the emergency?\nCaller: I don't know the address, I'm just visiting my grandpa and I'm not from around here!\nDispatcher: What happened?\nCaller: Suddenly he can't speak properly anymore, only gibberish comes out. That happened five minutes ago, I saw it.",
+  "expected": {
+    "location_text": null,
+    "stroke_signs": {
+      "speech": true
+    },
+    "last_known_well": "2026-12-03T14:55:00Z",
+    "onset_witnessed": true,
+    "age": null,
+    "anticoagulants": null
+  }
+}

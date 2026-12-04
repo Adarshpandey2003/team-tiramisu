@@ -1,0 +1,17 @@
+{
+  "id": "t02_minor_gardelegen",
+  "description": "Minor stroke, word-finding difficulty only",
+  "now_iso": "2026-12-03T09:15:00Z",
+  "transcript": "Dispatcher: Ambulance dispatch, where is the emergency?\nCaller: Am Markt 3 in Gardelegen, at my mother's, Mrs Mueller.\nDispatcher: What's wrong?\nCaller: For about 20 minutes she can't find the right words, she keeps searching for words.\nDispatcher: Is one side of her mouth drooping? Can she lift both arms?\nCaller: Her face looks normal, and she can lift both arms just fine.\nDispatcher: How old is your mother?\nCaller: 81.",
+  "expected": {
+    "location_text": "Am Markt 3 Gardelegen",
+    "stroke_signs": {
+      "face": false,
+      "arm": false,
+      "speech": true
+    },
+    "age": 81,
+    "last_known_well": "2026-12-03T08:55:00Z",
+    "stroke_mimic_hints": []
+  }
+}

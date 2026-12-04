@@ -10,9 +10,17 @@ export { BrowserSpeechProvider, installOnDevice, isBrowserSpeechSupported, probe
 export type { OnDeviceStatus } from './browserSpeech'
 export { ScriptedReplayProvider, scriptDurationMs, wordDelayMs } from './scriptedReplay'
 export type { ReplayOptions } from './scriptedReplay'
-export { WhisperUploadProvider } from './whisperUpload'
+export {
+  INTERIM_LISTENING,
+  INTERIM_TRANSCRIBING,
+  WHISPER_PROVIDER_NAME,
+  WhisperUploadProvider,
+  whisperStats,
+} from './whisperUpload'
+export type { WhisperStats, WhisperUploadOptions } from './whisperUpload'
+export { isMicCaptureSupported } from './micCapture'
 
-/** Input modes in the Dispatch UI: the three STT providers plus a plain text box. */
+/** Input modes in the Dispatch UI: browser speech, local Whisper, scripted replay, plus a plain text box. */
 export type CallInputMode = SttProviderId | 'text'
 
 export function isCallScript(x: unknown): x is CallScript {
@@ -61,7 +69,7 @@ export function createSttProvider(id: SttProviderId, opts: CreateSttOptions = {}
   }
 }
 
-const MODES: CallInputMode[] = ['browser', 'replay', 'text', 'whisper']
+const MODES: CallInputMode[] = ['browser', 'whisper', 'replay', 'text']
 
 /** Initial Dispatch input mode: `VITE_STT_PROVIDER`, else browser speech when supported, else scripted replay. */
 export function defaultCallInputMode(): CallInputMode {
@@ -70,4 +78,4 @@ export function defaultCallInputMode(): CallInputMode {
   return isBrowserSpeechSupported() ? 'browser' : 'replay'
 }
 
-export const SPEAKER_LABEL_DE: Record<Speaker, string> = { dispatcher: 'Leitstelle', caller: 'Anrufer' }
+export const SPEAKER_LABEL: Record<Speaker, string> = { dispatcher: 'Dispatcher', caller: 'Caller' }

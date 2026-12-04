@@ -1,0 +1,17 @@
+{
+  "id": "t19_witnessed_wittenberg",
+  "description": "Onset witnessed just now",
+  "now_iso": "2026-12-03T19:05:00Z",
+  "transcript": "Dispatcher: Emergency, where exactly is the emergency?\nCaller: Collegienstrasse 50 in Lutherstadt Wittenberg.\nDispatcher: What happened?\nCaller: Just now while we were watching TV the remote fell out of my husband's right hand and now the corner of his mouth is drooping. He's 77.",
+  "expected": {
+    "location_text": "Collegienstrasse 50 Wittenberg",
+    "stroke_signs": {
+      "arm": true,
+      "face": true
+    },
+    "age": 77,
+    "onset_witnessed": true,
+    "wake_up_stroke": false,
+    "last_known_well": "2026-12-03T19:05:00Z"
+  }
+}

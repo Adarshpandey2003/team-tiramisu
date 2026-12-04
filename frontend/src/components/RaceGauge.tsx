@@ -8,7 +8,7 @@ export interface RaceGaugeProps {
   size?: number
   /** LVO threshold (default 5). */
   threshold?: number
-  /** Show the "LVO-Verdacht" / "No LVO signs" chip below. Default true. */
+  /** Show the "Suspected LVO" / "No LVO signs" chip below. Default true. */
   showLabel?: boolean
   className?: string
 }
@@ -72,7 +72,7 @@ export function RaceGauge({ score, size = 140, threshold = 5, showLabel = true, 
       {showLabel &&
         (lvo ? (
           <Chip tone="critical" variant="solid" dot>
-            LVO-Verdacht · RACE ≥ {threshold}
+            Suspected LVO · RACE ≥ {threshold}
           </Chip>
         ) : known ? (
           <Chip tone="neutral">No LVO signs · RACE &lt; {threshold}</Chip>

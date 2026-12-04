@@ -1,0 +1,6 @@
+[
+  {"id": "RTW-MD-1", "name": "RTW Magdeburg 1 (Rettungswache Magdeburg-Mitte, synthetic)", "base_lat": 52.1270, "base_lng": 11.6290},
+  {"id": "RTW-SAW-1", "name": "RTW Salzwedel 1 (Rettungswache Salzwedel, synthetic)", "base_lat": 52.8530, "base_lng": 11.1540},
+  {"id": "RTW-HAL-1", "name": "RTW Halle 1 (Rettungswache Halle-Mitte, synthetic)", "base_lat": 51.4830, "base_lng": 11.9700},
+  {"id": "RTW-WR-1", "name": "RTW Wernigerode 1 (Rettungswache Wernigerode, synthetic)", "base_lat": 51.8350, "base_lng": 10.7850}
+]

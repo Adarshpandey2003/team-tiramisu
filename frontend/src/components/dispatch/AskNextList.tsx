@@ -32,7 +32,7 @@ const FIELD_LABEL: Record<string, string> = {
 }
 const fieldLabel = (f: string) => FIELD_LABEL[f] ?? FIELD_LABEL[f.split('.').pop() ?? ''] ?? f.replace(/_/g, ' ')
 
-/** Deterministic checklist of what to ask next (German questions); the top item is highlighted. */
+/** Deterministic checklist of what to ask next (English questions); the top item is highlighted. */
 export function AskNextList({ items, suggestion, hasResult, index = 3, className }: AskNextListProps) {
   const sorted = [...(items ?? [])].sort((a, b) => a.priority - b.priority)
   return (
@@ -70,7 +70,7 @@ export function AskNextList({ items, suggestion, hasResult, index = 3, className
                 {i + 1}
               </span>
               <span lang="de" className={cx('min-w-0 flex-1', i === 0 ? 'text-[15px] font-medium' : 'text-sm')}>
-                {q.question_de}
+                {q.question}
               </span>
               <Chip tone="neutral" className={cx('shrink-0', i === 0 && 'border-white/30 bg-white/15 text-white')}>
                 {fieldLabel(q.field)}

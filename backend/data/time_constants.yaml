@@ -1,0 +1,15 @@
+# All clinical/logistic time constants (minutes). Editable without code changes.
+# Defaults from PLAN.md §6 — replace with the organisers' primer values when available.
+response_to_scene_min: 12        # alarm -> ambulance at patient
+on_scene_min: 20                 # time on scene before departure
+door_to_needle_min: 30           # DTN at any stroke unit
+door_to_groin_direct_min: 60     # DTG at thrombectomy center, patient arrives directly
+door_to_groin_transfer_min: 45   # DTG at thrombectomy center for an already-imaged transfer patient
+door_in_door_out_min: 90         # DIDO at the primary stroke unit before transfer
+transfer_overhead_min: 15        # ordering + loading the secondary transport
+ambulance_speed_factor: 1.0      # multiply drive times (e.g. 0.85 with blue lights)
+max_needle_delay_min: 30         # max extra thrombolysis delay accepted to go direct
+lysis_window_min: 270            # 4.5 h from last-known-well
+thrombectomy_window_min: 1440    # 24 h (beyond 360 min needs advanced imaging)
+thrombectomy_simple_window_min: 360
+race_lvo_threshold: 5

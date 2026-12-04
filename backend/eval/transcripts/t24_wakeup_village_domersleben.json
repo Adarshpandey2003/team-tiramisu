@@ -1,0 +1,15 @@
+{
+  "id": "t24_wakeup_village_domersleben",
+  "description": "Wake-up in a village (district of Wanzleben), bedtime yesterday 11 pm",
+  "now_iso": "2026-12-03T06:20:00Z",
+  "transcript": "Dispatcher: Ambulance dispatch, where is the emergency?\nCaller: Hauptstrasse 5 in Domersleben, that's part of Wanzleben.\nDispatcher: What happened?\nCaller: My wife woke up at 6 and couldn't speak anymore, and her face is crooked.\nDispatcher: When was she last normal?\nCaller: She went to bed yesterday at 11 pm, everything was fine then.",
+  "expected": {
+    "location_text": "Hauptstrasse 5 Domersleben",
+    "stroke_signs": {
+      "speech": true,
+      "face": true
+    },
+    "wake_up_stroke": true,
+    "last_known_well": "2026-12-02T22:00:00Z"
+  }
+}

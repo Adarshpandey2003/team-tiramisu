@@ -1,0 +1,17 @@
+{
+  "id": "t23_partial_early_call",
+  "description": "Very early partial transcript, almost everything unknown",
+  "now_iso": "2026-12-03T12:10:00Z",
+  "transcript": "Dispatcher: Emergency, fire and ambulance.\nCaller: Help, my mother suddenly can't talk anymore!",
+  "expected": {
+    "location_text": null,
+    "stroke_signs": {
+      "speech": true,
+      "face": null,
+      "arm": null
+    },
+    "age": null,
+    "anticoagulants": null,
+    "last_known_well": null
+  }
+}

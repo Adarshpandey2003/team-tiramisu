@@ -1,4 +1,5 @@
-import type { Decision, Hospital, StrategyResult } from '../api/types'
+import { useCallback, useState } from 'react'
+import type { Decision, Hospital, StrategyKey, StrategyResult } from '../api/types'
 import { useHospitalMap } from '../hooks/useHospitals'
 import { cx, fmtMinNumber, fmtMinutes, fmtStrategy } from '../lib/format'
 import { Chip } from './Chip'
@@ -11,6 +12,12 @@ export interface StrategyCompareProps {
   hospitals?: Record<string, Hospital>
   /** Compact = only drive/needle/groin rows, no onset rows, no "Why" list (Dispatch preliminary view). */
   compact?: boolean
+  /**
+   * `columns` = side-by-side table; `stacked` = one block per strategy with the full hospital route, then a
+   * compact value table (340–400 px sidebars). `auto` (default) picks `stacked` when the component is
+   * narrower than 520 px, `columns` otherwise.
+   */
+  layout?: 'auto' | 'columns' | 'stacked'
   /** Hide the big "minutes saved" headline. */
   hideSaved?: boolean
   /** Show a loading shimmer over stale data. */
@@ -37,13 +44,58 @@ const ROWS: Row[] = [
 
 const hospitalShort = (h: Hospital | undefined, id: string) => (h ? h.name : id)
 
+/** Container width below which `layout="auto"` switches to the stacked variant. */
+const STACK_BELOW_PX = 520
+
+/** Route swatch + strategy name; the name never wraps ("DRIP-AND-" / "SHIP"). */
+function StrategyName({ strategy, recommended, small }: { strategy: StrategyKey; recommended: boolean; small?: boolean }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+      <span
+        aria-hidden
+        className={cx(
+          'inline-block shrink-0 border-t-2',
+          small ? 'w-3' : 'w-5',
+          strategy === 'mothership' ? 'border-mother' : 'border-dashed border-drip',
+        )}
+      />
+      <span
+        className={cx(
+          'font-mono font-bold uppercase',
+          small ? 'text-[10px]' : 'text-xs',
+          recommended ? 'text-primary' : 'text-ink',
+        )}
+      >
+        {fmtStrategy(strategy)}
+      </span>
+    </span>
+  )
+}
+
 /**
- * Side-by-side Drip-and-ship vs Mothership for a `Decision`, recommended column highlighted blue,
+ * Drip-and-ship vs Mothership for a `Decision`, recommended strategy highlighted blue,
  * big "minutes saved vs nearest-hospital rule" number and the deterministic "Why" explanation list.
  */
-export function StrategyCompare({ decision, hospitals, compact, hideSaved, loading, className }: StrategyCompareProps) {
+export function StrategyCompare({
+  decision,
+  hospitals,
+  compact,
+  layout = 'auto',
+  hideSaved,
+  loading,
+  className,
+}: StrategyCompareProps) {
   const fallbackMap = useHospitalMap()
   const hmap = hospitals ?? fallbackMap
+  const [narrow, setNarrow] = useState(false)
+  // Callback ref: measures synchronously on mount (no columns -> stacked flash), then follows resizes.
+  const measureRef = useCallback((el: HTMLDivElement | null) => {
+    if (!el) return
+    setNarrow(el.clientWidth < STACK_BELOW_PX)
+    const ro = new ResizeObserver(([entry]) => setNarrow(entry.contentRect.width < STACK_BELOW_PX))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
 
   if (!decision) {
     return (
@@ -65,14 +117,61 @@ export function StrategyCompare({ decision, hospitals, compact, hideSaved, loadi
   const baseline = hmap[decision.baseline_hospital_id]
   const savedGroin = Math.round(decision.minutes_saved_groin)
   const savedNeedle = Math.round(decision.minutes_saved_needle)
+  const stacked = layout === 'stacked' || (layout === 'auto' && narrow)
+
+  const routeText = (s: StrategyResult) => (
+    <>
+      {hospitalShort(hmap[s.first_hospital_id], s.first_hospital_id)}
+      {s.thrombectomy_hospital_id !== s.first_hospital_id && (
+        <> → {hospitalShort(hmap[s.thrombectomy_hospital_id], s.thrombectomy_hospital_id)}</>
+      )}
+    </>
+  )
+
+  const valueRows = rows.map((row, ri) => {
+    const edge = ri < rows.length - 1 ? 'border-b' : ''
+    const vals = strategies.map((s) => row.get(s))
+    const nums = vals.filter((v): v is number => v !== null && v !== undefined)
+    const best = row.compare && nums.length > 1 ? Math.min(...nums) : null
+    return (
+      <div key={row.label} className="contents">
+        <div className={cx(edge, 'border-line py-2 pl-3 text-xs text-ink-soft', stacked ? 'pr-2' : 'pr-3')}>
+          {row.label}
+        </div>
+        {strategies.map((s, i) => {
+          const v = vals[i]
+          const isBest = best !== null && v !== null && Math.round(v) === Math.round(best)
+          return (
+            <div
+              key={s.key}
+              className={cx(
+                edge,
+                'border-l border-line py-2 text-right whitespace-nowrap',
+                stacked ? 'px-2' : 'px-3',
+                s.key === decision.recommended && 'bg-primary-tint/50',
+              )}
+            >
+              <span className={cx('num', isBest ? 'font-bold text-ink' : 'text-ink-soft')}>
+                {v === null || v === undefined ? '–' : fmtMinutes(v)}
+              </span>
+            </div>
+          )
+        })}
+      </div>
+    )
+  })
 
   return (
-    <div className={cx('relative', loading && 'opacity-60 transition-opacity', className)} aria-busy={loading}>
+    <div
+      ref={measureRef}
+      className={cx('relative', loading && 'opacity-60 transition-opacity', className)}
+      aria-busy={loading}
+    >
       {/* headline */}
       <div className="flex flex-wrap items-center gap-2">
         {decision.lvo_suspected ? (
           <Chip tone="critical" variant="solid" dot>
-            LVO-Verdacht
+            Suspected LVO
           </Chip>
         ) : (
           <Chip tone="neutral">No LVO suspected</Chip>
@@ -108,74 +207,82 @@ export function StrategyCompare({ decision, hospitals, compact, hideSaved, loadi
         </div>
       )}
 
-      {/* columns */}
-      <div className="mt-4 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] overflow-hidden rounded-card border border-line text-sm">
-        <div className="border-b border-line bg-surface p-3" />
-        {strategies.map((s) => {
-          const rec = s.key === decision.recommended
-          return (
-            <div
-              key={s.key}
-              className={cx('border-b border-l border-line p-3', rec ? 'bg-primary-tint' : 'bg-surface')}
-            >
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span
-                  aria-hidden
+      {stacked ? (
+        <>
+          {/* stacked (narrow containers): one block per strategy with the full route, then a compact table */}
+          <div className="mt-4 space-y-2">
+            {strategies.map((s) => {
+              const rec = s.key === decision.recommended
+              return (
+                <div
+                  key={s.key}
                   className={cx(
-                    'inline-block w-5 border-t-2',
-                    s.key === 'mothership' ? 'border-mother' : 'border-dashed border-drip',
+                    'rounded-card border px-3 py-2.5',
+                    rec ? 'border-primary/40 bg-primary-tint' : 'border-line bg-surface',
                   )}
-                />
-                <span className={cx('font-mono text-xs font-bold uppercase', rec ? 'text-primary' : 'text-ink')}>
-                  {fmtStrategy(s.key)}
-                </span>
-                {rec && (
-                  <Chip tone="primary" variant="solid">
-                    Recommended
-                  </Chip>
-                )}
-              </div>
-              <div className="mt-1 line-clamp-2 text-xs text-ink-soft" title={s.label}>
-                {hospitalShort(hmap[s.first_hospital_id], s.first_hospital_id)}
-                {s.thrombectomy_hospital_id !== s.first_hospital_id && (
-                  <> → {hospitalShort(hmap[s.thrombectomy_hospital_id], s.thrombectomy_hospital_id)}</>
-                )}
-              </div>
-            </div>
-          )
-        })}
-        {rows.map((row, ri) => {
-          const edge = ri < rows.length - 1 ? 'border-b' : ''
-          const vals = strategies.map((s) => row.get(s))
-          const nums = vals.filter((v): v is number => v !== null && v !== undefined)
-          const best = row.compare && nums.length > 1 ? Math.min(...nums) : null
-          return (
-            <div key={row.label} className="contents">
-              <div className={cx(edge, 'border-line px-3 py-2 text-xs text-ink-soft')}>
-                {row.label}
-              </div>
-              {strategies.map((s, i) => {
-                const v = vals[i]
-                const isBest = best !== null && v !== null && Math.round(v) === Math.round(best)
-                return (
-                  <div
-                    key={s.key}
-                    className={cx(
-                      edge,
-                      'border-l border-line px-3 py-2 text-right',
-                      s.key === decision.recommended && 'bg-primary-tint/50',
+                >
+                  <div className="flex items-center gap-2">
+                    <StrategyName strategy={s.key} recommended={rec} />
+                    {rec && (
+                      <Chip tone="primary" variant="solid" className="ml-auto">
+                        Recommended
+                      </Chip>
                     )}
-                  >
-                    <span className={cx('num', isBest ? 'font-bold text-ink' : 'text-ink-soft')}>
-                      {v === null || v === undefined ? '–' : fmtMinutes(v)}
-                    </span>
                   </div>
-                )
-              })}
-            </div>
-          )
-        })}
-      </div>
+                  <div className="mt-1 text-xs wrap-break-word text-ink-soft" title={s.label}>
+                    {routeText(s)}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+          <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto_auto] overflow-hidden rounded-card border border-line text-sm">
+            <div className="border-b border-line bg-surface" />
+            {strategies.map((s) => {
+              const rec = s.key === decision.recommended
+              return (
+                <div
+                  key={s.key}
+                  className={cx(
+                    'flex items-center justify-end border-b border-l border-line px-2 py-1.5',
+                    rec ? 'bg-primary-tint' : 'bg-surface',
+                  )}
+                >
+                  <StrategyName strategy={s.key} recommended={rec} small />
+                </div>
+              )
+            })}
+            {valueRows}
+          </div>
+        </>
+      ) : (
+        /* columns: label | drip-and-ship | mothership */
+        <div className="mt-4 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] overflow-hidden rounded-card border border-line text-sm">
+          <div className="border-b border-line bg-surface p-3" />
+          {strategies.map((s) => {
+            const rec = s.key === decision.recommended
+            return (
+              <div
+                key={s.key}
+                className={cx('border-b border-l border-line p-3', rec ? 'bg-primary-tint' : 'bg-surface')}
+              >
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <StrategyName strategy={s.key} recommended={rec} />
+                  {rec && (
+                    <Chip tone="primary" variant="solid">
+                      Recommended
+                    </Chip>
+                  )}
+                </div>
+                <div className="mt-1 line-clamp-2 text-xs text-ink-soft" title={s.label}>
+                  {routeText(s)}
+                </div>
+              </div>
+            )
+          })}
+          {valueRows}
+        </div>
+      )}
 
       {recommendedHospital && (
         <div className="mt-2 text-xs text-ink-soft">

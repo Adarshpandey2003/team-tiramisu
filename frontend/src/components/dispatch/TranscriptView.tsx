@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import type { TranscriptSegment } from '../../hooks/useSpeech'
 import { cx } from '../../lib/format'
-import { SPEAKER_LABEL_DE, type Speaker } from '../../stt'
+import { SPEAKER_LABEL, type Speaker } from '../../stt'
 import { EmptyState } from '../EmptyState'
 
 export interface Highlight {
@@ -60,7 +60,7 @@ function SpeakerLabel({ speaker }: { speaker?: Speaker }) {
   if (!speaker) return null
   return (
     <span className={cx('font-semibold', speaker === 'caller' ? 'text-primary' : 'text-ink')}>
-      {SPEAKER_LABEL_DE[speaker]}:{' '}
+      {SPEAKER_LABEL[speaker]}:{' '}
     </span>
   )
 }

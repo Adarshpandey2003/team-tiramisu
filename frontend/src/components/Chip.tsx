@@ -25,7 +25,7 @@ const toneClass: Record<ChipTone, { soft: string; solid: string; dot: string }> 
 
 export interface ChipProps {
   tone?: ChipTone
-  /** `solid` = filled colour (e.g. "KRITISCH"), default `soft` = tinted. */
+  /** `solid` = filled colour (e.g. "CRITICAL"), default `soft` = tinted. */
   variant?: 'soft' | 'solid'
   size?: 'sm' | 'md'
   /** Leading coloured dot. */

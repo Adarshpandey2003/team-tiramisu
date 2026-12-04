@@ -1,0 +1,16 @@
+{
+  "id": "t10_vague_time_quedlinburg",
+  "description": "Vague time, Xarelto, only birth year",
+  "now_iso": "2026-12-03T14:00:00Z",
+  "transcript": "Dispatcher: Ambulance dispatch, where is the emergency?\nCaller: Steinweg 22 in Quedlinburg.\nDispatcher: What happened?\nCaller: My wife's face is drooping on one side. It must have started sometime around lunchtime today, I wasn't home. When I came back I found her like this.\nDispatcher: Does she take blood thinners?\nCaller: Yes, Xarelto. She was born in 1950.",
+  "expected": {
+    "location_text": "Steinweg 22 Quedlinburg",
+    "stroke_signs": {
+      "face": true
+    },
+    "anticoagulants": true,
+    "age": null,
+    "last_known_well": null,
+    "onset_witnessed": false
+  }
+}

@@ -104,7 +104,7 @@ export default function RegionPage() {
     setFocusRoutes(false)
   }
 
-  const gridProvider = (grid.data as { routing_provider?: string } | undefined)?.routing_provider
+  const gridProvider = grid.data?.routing_provider
 
   return (
     <div className="grid h-full grid-cols-1 lg:grid-cols-[minmax(340px,400px)_minmax(0,1fr)]">
@@ -167,6 +167,7 @@ export default function RegionPage() {
             <StrategyCompare
               decision={shownDecision}
               hospitals={hmap}
+              layout="stacked"
               hideSaved
               loading={decision.isFetching}
             />

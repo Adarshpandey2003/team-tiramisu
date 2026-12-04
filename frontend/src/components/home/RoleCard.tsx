@@ -6,7 +6,7 @@ import { ArrowRight } from './icons'
 export interface RoleCardProps {
   index: number
   title: string
-  /** German role name shown in brackets, e.g. "Leitstelle". */
+  /** Short role description shown in brackets, e.g. "control room". */
   subtitle: string
   description: string
   icon: ReactNode

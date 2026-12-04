@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Unit } from '../../api/client'
-import type { Hospital, PrealertPayload, RelayRecord } from '../../api/types'
+import type { Hospital, HospitalStatusEvent, PrealertPayload, RelayRecord } from '../../api/types'
 import { Card } from '../Card'
 import { Chip } from '../Chip'
 import { Eyebrow } from '../Eyebrow'
@@ -10,7 +10,7 @@ import { cx, fmtRelative, fmtStrategy, fmtTime, truncateMiddle } from '../../lib
 import { headline, prepChecklist } from './checklist'
 import { EtaCountdown } from './EtaCountdown'
 import { PrepChecklist } from './PrepChecklist'
-import { StatusButtons, type HospitalStatusEvent } from './StatusButtons'
+import { StatusButtons } from './StatusButtons'
 import type { CaseLocalState, ChecklistKey } from './useCaseLocalState'
 
 export interface AlertDetailProps {
@@ -84,7 +84,7 @@ export function AlertDetail({
           <div className="mt-3 flex flex-wrap gap-2">
             {p.lvo_suspected ? (
               <Chip tone="critical" variant="solid" dot>
-                LVO-Verdacht
+                Suspected LVO
               </Chip>
             ) : (
               <Chip tone="neutral">No LVO signs</Chip>

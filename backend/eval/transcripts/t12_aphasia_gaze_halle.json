@@ -1,0 +1,16 @@
+{
+  "id": "t12_aphasia_gaze_halle",
+  "description": "Aphasia + gaze deviation, Halle",
+  "now_iso": "2026-12-03T10:20:00Z",
+  "transcript": "Dispatcher: Dispatch, where is the emergency?\nCaller: Ludwig-Wucherer-Strasse 30 in Halle, third floor.\nDispatcher: What happened?\nCaller: My mother doesn't understand anything anymore and can't speak, her eyes only look to the left and her right arm is limp.\nDispatcher: When was she last normal?\nCaller: At 10:45 we were still on the phone, everything was fine then. She's 66.",
+  "expected": {
+    "location_text": "Ludwig-Wucherer-Strasse 30 Halle",
+    "stroke_signs": {
+      "speech": true,
+      "gaze": true,
+      "arm": true
+    },
+    "age": 66,
+    "last_known_well": "2026-12-03T09:45:00Z"
+  }
+}

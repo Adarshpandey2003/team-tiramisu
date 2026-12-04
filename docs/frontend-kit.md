@@ -24,6 +24,10 @@ Pages must `export default` their component (App.tsx lazy-loads them). The conte
 
 Type-check: `cd frontend && npx tsc -p tsconfig.app.json --noEmit`. Dev server: `npx vite` (port 5173, proxies `/api` + `/ws` to `:8000`).
 
+> A second Vite on a spare port shares `frontend/node_modules/.vite` (dep cache + lock) with the main dev server.
+> Do not use `--bypass-lock` with a different config: the second server re-optimizes and replaces the main server's
+> `deps/`, so the main tab breaks until that server is restarted. Give QA harnesses their own `cacheDir`.
+
 ---
 
 ## Design tokens (`src/index.css`)
@@ -279,12 +283,41 @@ spinner and disables the button.
 ```
 
 ### `Segmented<T>`
-`{ options: {value: T; label: string; tone?}[]; value: T | undefined; onChange(v: T); size?: 'sm'|'md'|'lg'; label?; disabled?; block?; className? }`
+`{ options: {value: T; label: string; tone?; title?}[]; value: T | undefined; onChange(v: T); size?: 'sm'|'md'|'lg'; label?; disabled?; block?; className? }`
 is a radio group (RACE items 0/1/2, yes/no/unknown).
+- `size`: `sm` 32 px, `md` 40 px (default), `lg` 56 px touch targets.
+- `value={undefined}` shows every segment in the neutral unselected look (nothing pre-chosen).
+- Option `tone` sets the selected look: `primary` (default), `critical`, `secure`, `warn`, `neutral` (solid ink), or
+  `muted` (quiet grey fill, darker border). Use `muted` for answers that should not draw the eye, such as "Unknown".
+- `block` = full width with equal-width segments and tight padding, so RACE 0–9 fits a 340 px sidebar at any size.
 ```tsx
 <Segmented label="Arm motor" size="lg" value={items.arm_motor}
   options={[{value: 0, label: '0'}, {value: 1, label: '1'}, {value: 2, label: '2', tone: 'critical'}]}
   onChange={(v) => setItems({ ...items, arm_motor: v })} />
+<Segmented label="Anticoagulants" value={ac} onChange={setAc}
+  options={[{value: 'yes', label: 'Yes', tone: 'warn'}, {value: 'no', label: 'No'}, {value: 'unknown', label: 'Unknown', tone: 'muted'}]} />
+<Segmented label="RACE score" block size="sm" value={race} onChange={setRace}
+  options={Array.from({ length: 10 }, (_, i) => ({ value: i, label: String(i), tone: i >= 5 ? 'critical' : undefined }))} />
+```
+
+### `Toggle` (`Toggle.tsx`)
+`{ checked: boolean; onChange(checked: boolean); label: string; hint?; tone?: 'warn'|'primary'|'secure'|'critical'; disabled?; className? }`
+is a full-width card row with label, optional hint and an on/off switch on the right (`role="switch"`). When on, the
+row is tinted in `tone` (default `warn`, for what-if overrides).
+```tsx
+<Toggle checked={closed} onChange={setClosed} label="Close the A14" hint="What-if: road closure near Magdeburg" />
+```
+
+### `InlineError` (`InlineError.tsx`) + `errorText` (`errorText.ts`)
+`InlineError { error: unknown; action?: ReactNode; tone?: 'critical'|'warn'; className? }` is a small inline
+`role="alert"` row (never a crash, never a modal). A string `error` is shown as-is; anything else goes through
+`errorText(err)`, which turns network failures and proxy 502/503/504 into "Backend not reachable. Check the
+connection and try again." and otherwise keeps the `ApiError` / `Error` message.
+```tsx
+import { InlineError } from '../components/InlineError'
+import { errorText } from '../components/errorText'
+{q.isError && <InlineError error={q.error} action={<Button size="sm" variant="secondary" onClick={() => q.refetch()}>Retry</Button>} />}
+<InlineError tone="warn" error="Hospital list unavailable: names show as ids." />
 ```
 
 ### `StatusDot`
@@ -326,7 +359,7 @@ blue below the threshold, red at ≥ 5 with a "LVO-Verdacht" chip, grey "not ass
 ```
 
 ### `StrategyCompare`
-`{ decision: Decision|null|undefined; hospitals?: Record<string, Hospital>; compact?; hideSaved?; loading?; className? }`
+`{ decision: Decision|null|undefined; hospitals?: Record<string, Hospital>; compact?; layout?: 'auto'|'columns'|'stacked'; hideSaved?; loading?; className? }`
 - Chips for LVO suspected / lysis possible.
 - A big "−N min to thrombectomy vs. nearest-hospital rule (baseline)" figure from `minutes_saved_groin`, plus a
   thrombolysis earlier/later note from `minutes_saved_needle`.
@@ -335,8 +368,13 @@ blue below the threshold, red at ≥ 5 with a "LVO-Verdacht" chip, grey "not ass
   value in each comparable row is bold, and rows that are null for both strategies are hidden.
 - The deterministic "Why" list (`decision.explanation`) plus the constants version and routing provider.
 - `compact` drops the onset rows and the Why list (preliminary dispatch view). `decision == null` renders an `EmptyState`.
+- `layout` (default `auto`): `columns` is the side-by-side table above. `stacked` is for 340–400 px sidebars: one
+  block per strategy (route swatch, name, "Recommended" chip, **full** hospital route, never truncated), then a
+  compact table with the rows and two narrow value columns. `auto` measures its own width and stacks below
+  520 px. `compact` and `layout` are independent. Strategy names never wrap mid-word in either layout.
 ```tsx
 <StrategyCompare decision={c.decision} loading={decideQuery.isFetching} />
+<StrategyCompare decision={d} hideSaved layout="stacked" />   {/* force the sidebar look */}
 ```
 
 ### `MapView` (+ `HospitalLayer`, `IncidentMarker`, `RouteLayer`, `MapLegend`, `hospitalIcon`)
@@ -351,6 +389,7 @@ MapViewProps {
   onClick?: (lat, lng) => void      // crosshair cursor
   initialBounds?: LatLngBoundsTuple // default SAXONY_ANHALT_BOUNDS
   fitBounds?: LatLngBoundsTuple | null // re-fits whenever the value changes (deep compare)
+  fitPadding?: number | [x, y]      // px padding for initialBounds (default 8) and fitBounds (default 32); 0–4 for small cards
   scrollWheelZoom?: boolean = true
   className?: string
   children?: ReactNode              // any react-leaflet layer (GeoJSON heatmap, Circle, Rectangle, …)
@@ -360,6 +399,9 @@ MapViewProps {
   grey dot. Hovering shows the name as a tooltip.
 - All markers use `divIcon`, so the bundler never breaks the default PNG icons. A plain `<Marker>` without an
   `icon` gets a small ink dot.
+- Fractional zoom: `zoomSnap 0.25`, `zoomDelta 0.5` (+/- buttons), gentler wheel steps. Fits therefore land on
+  quarter levels, so Saxony-Anhalt fills small map cards tightly (combine with `fitPadding={4}`). `fitBounds` is
+  still capped at zoom 11.
 - The wrapper is `relative isolate h-full min-h-60 rounded-card border`. Give the parent a height. To overlay a
   legend, put `<MapLegend />` (absolutely positioned bottom-left) in the same `relative` parent.
 - Tiles: CARTO Positron now returns an "API KEY REQUIRED" watermark for keyless requests (verified Dec 2026). The

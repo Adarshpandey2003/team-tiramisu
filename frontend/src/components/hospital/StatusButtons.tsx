@@ -1,8 +1,6 @@
-import type { StatusEvent } from '../../api/types'
+import type { HospitalStatusEvent, StatusEvent } from '../../api/types'
 import { Button } from '../Button'
 import { fmtTime } from '../../lib/format'
-
-export type HospitalStatusEvent = Extract<StatusEvent, 'arrived' | 'needle' | 'groin'>
 
 const HOSPITAL_EVENTS: { event: HospitalStatusEvent; label: string; done: string }[] = [
   { event: 'arrived', label: 'Patient arrived', done: 'Arrived' },
@@ -19,7 +17,7 @@ export interface StatusButtonsProps {
   canGroin: boolean
 }
 
-/** Door / needle / groin milestones, posted to POST /api/cases/{id}/status and hashed onto the ledger. */
+/** Door / needle / groin milestones, posted to POST /api/prealerts/{case_id}/status and hashed onto the ledger. */
 export function StatusButtons({ status, pendingEvent, error, onEvent, canGroin }: StatusButtonsProps) {
   const arrived = Boolean(status.arrived)
   return (

@@ -1,0 +1,17 @@
+{
+  "id": "t18_mimic_alcohol_zeitz",
+  "description": "Mimic: intoxication",
+  "now_iso": "2026-12-03T22:30:00Z",
+  "transcript": "Dispatcher: Ambulance dispatch, where is the emergency?\nCaller: Altmarkt 1 in Zeitz, outside the pub.\nDispatcher: What's wrong?\nCaller: A friend of mine, 52, has had quite a lot of alcohol, he's slurring and can't walk properly anymore. 30 minutes ago he was still fine.",
+  "expected": {
+    "location_text": "Altmarkt 1 Zeitz",
+    "stroke_signs": {
+      "speech": true
+    },
+    "age": 52,
+    "stroke_mimic_hints": [
+      "intoxication"
+    ],
+    "last_known_well": "2026-12-03T22:00:00Z"
+  }
+}

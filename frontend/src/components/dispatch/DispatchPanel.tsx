@@ -47,7 +47,7 @@ export function DispatchPanel({ incident, extraction, created, onDispatched, onN
 
   const mutation = useMutation({
     mutationFn: async () => {
-      if (!incident) throw new Error('Set the incident location first (replay script or click on the map).')
+      if (!incident) throw new Error('Set the incident location first (address from the call, search or click on the map).')
       if (!unitId) throw new Error('No rescue unit available.')
       let c = pendingCase
       if (!c) {
@@ -180,10 +180,10 @@ export function DispatchPanel({ incident, extraction, created, onDispatched, onN
           onClick={() => mutation.mutate()}
           className={cx(!ready && 'opacity-60')}
         >
-          {pendingCase ? `Retry dispatch of ${pendingCase.id}` : 'Create case & dispatch RTW'}
+          {pendingCase ? `Retry dispatch of ${pendingCase.id}` : 'Create case & dispatch ambulance'}
         </Button>
         {!incident && (
-          <p className="text-xs text-ink-muted">Set the incident location first: play a scripted call or click on the map.</p>
+          <p className="text-xs text-ink-muted">Set the incident location first: it is geocoded from the call, or search an address / click on the map.</p>
         )}
         <p className="text-[11px] leading-snug text-ink-muted">
           The crew receives address and callback number. Hospitals only ever get the minimised, encrypted pre-alert.

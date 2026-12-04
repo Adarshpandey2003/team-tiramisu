@@ -1,0 +1,18 @@
+{
+  "id": "t21_mimic_trauma_sangerhausen",
+  "description": "Fall with head impact, anticoagulated",
+  "now_iso": "2026-12-03T09:30:00Z",
+  "transcript": "Dispatcher: Emergency 112, where exactly?\nCaller: Göpenstrasse 4 in Sangerhausen.\nDispatcher: What happened?\nCaller: My father, 90, fell at 9 o'clock and hit his head on the tiles. Now he's confused and his right arm is weak.\nDispatcher: Does he take blood thinners?\nCaller: Yes, Xarelto.",
+  "expected": {
+    "location_text": "Göpenstrasse 4 Sangerhausen",
+    "stroke_signs": {
+      "arm": true
+    },
+    "age": 90,
+    "anticoagulants": true,
+    "stroke_mimic_hints": [
+      "head_trauma"
+    ],
+    "last_known_well": "2026-12-03T08:00:00Z"
+  }
+}

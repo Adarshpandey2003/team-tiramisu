@@ -1,8 +1,7 @@
 import L from 'leaflet'
 import { useEffect, useRef } from 'react'
 import { useMap } from 'react-leaflet'
-import type { RegionGrid } from '../../api/client'
-import type { Hospital } from '../../api/types'
+import type { Hospital, RegionGrid } from '../../api/types'
 import { buildCellIndex, CELL_COLORS, cellKind, cellOpacity, gridScale, gridSteps } from './gridStyle'
 
 const PANE = 'tib-grid'

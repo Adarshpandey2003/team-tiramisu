@@ -9,13 +9,13 @@ import {
   deleteCase,
   getLedger,
   getPubkeys,
+  hospitalStatus,
   listPrealerts,
-  postStatus,
   queryKeys,
   type DeleteResult,
   type LedgerEvent,
 } from '../api/client'
-import type { PrealertPayload, RelayRecord, StatusEvent, WsEvent } from '../api/types'
+import type { HospitalStatusEvent, PrealertPayload, RelayRecord, StatusEvent, WsEvent } from '../api/types'
 import { TopBarSlot } from '../components/AppShell'
 import { Button } from '../components/Button'
 import { Chip } from '../components/Chip'
@@ -28,7 +28,6 @@ import { recordKey } from '../components/hospital/records'
 import { DigestChain } from '../components/hospital/DigestChain'
 import { HospitalHeader } from '../components/hospital/HospitalHeader'
 import { KeyLoader } from '../components/hospital/KeyLoader'
-import type { HospitalStatusEvent } from '../components/hospital/StatusButtons'
 import { useCaseLocalState } from '../components/hospital/useCaseLocalState'
 import { useDecryptedAlerts } from '../components/hospital/useDecryptedAlerts'
 import { useHospitalKey } from '../components/hospital/useHospitalKey'
@@ -204,25 +203,15 @@ function HospitalPage({ hospitalId }: { hospitalId: string }) {
   const selectedLocal = selectedId ? local.get(selectedId) : null
 
   // ---------- mutations ----------
+  // POST /api/prealerts/{case_id}/status answers with {case_id, event, at, digest} only: the hospital never
+  // receives the Case (address, callback number). 403 unless this hospital holds the case's pre-alert.
   const statusM = useMutation({
-    mutationFn: async ({ caseId, event }: { caseId: string; event: HospitalStatusEvent }) => {
-      const before = await getLedger().then((l) => l.length).catch(() => null)
-      const c = await postStatus(caseId, event)
-      // Keep only the timestamp; the rest of the response is discarded (the hospital only needs its own milestone).
-      const at = c.timestamps[event] ?? new Date().toISOString()
-      let digest: string | null = null
-      if (before !== null) {
-        const after = await getLedger().catch(() => null)
-        if (after) {
-          qc.setQueryData(queryKeys.ledger, after)
-          digest = after.slice(before).find((x) => x.event === LEDGER_EVENT[event])?.digest ?? null
-        }
-      }
-      return { caseId, event, at, digest }
-    },
-    onSuccess: ({ caseId, event, at, digest }) => {
-      local.setStatus(caseId, event, at)
-      if (digest) local.addDigest(caseId, { event: LEDGER_EVENT[event], digest })
+    mutationFn: ({ caseId, event }: { caseId: string; event: HospitalStatusEvent }) =>
+      hospitalStatus(caseId, hospitalId, event),
+    onSuccess: ({ case_id, event, at, digest }) => {
+      local.setStatus(case_id, event, at)
+      local.addDigest(case_id, { event: LEDGER_EVENT[event], digest })
+      void qc.invalidateQueries({ queryKey: queryKeys.ledger })
     },
   })
 

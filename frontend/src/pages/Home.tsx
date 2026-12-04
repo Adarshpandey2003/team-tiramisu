@@ -7,7 +7,7 @@ import { Timeline } from '../components/Timeline'
 import { AmbulanceIcon, HeadsetIcon, HospitalIcon, MapIcon } from '../components/home/icons'
 import { Picker, RoleCard } from '../components/home/RoleCard'
 import { StatusFooter } from '../components/home/StatusFooter'
-import { errorText } from '../components/region/errorText'
+import { errorText } from '../components/errorText'
 import { useHospitals, useUnits } from '../hooks/useHospitals'
 
 // Same keys the AppShell nav uses to remember the last unit / hospital (ids only).
@@ -62,7 +62,7 @@ export default function HomePage() {
     <div className="flex min-h-full flex-col">
       <div className="mx-auto w-full max-w-7xl flex-1 px-6 py-10 lg:px-10">
         <header>
-          <Eyebrow>Universitätsmedizin Magdeburg · MedTech &amp; More Hackathon</Eyebrow>
+          <Eyebrow>University Medicine Magdeburg · MedTech &amp; More Hackathon</Eyebrow>
           <h1 className="mt-3 text-5xl font-bold tracking-tight text-ink md:text-6xl">Time Is Brain</h1>
           <p className="mt-3 max-w-2xl text-lg text-ink-soft">
             Which routing gets the patient to the right treatment fastest?
@@ -79,7 +79,7 @@ export default function HomePage() {
           <RoleCard
             index={1}
             title="Dispatch"
-            subtitle="Leitstelle"
+            subtitle="control room"
             icon={<HeadsetIcon />}
             description="Live call transcript, AI field extraction, preliminary routing and unit dispatch."
             to="/dispatch"
@@ -87,7 +87,7 @@ export default function HomePage() {
           <RoleCard
             index={2}
             title="Ambulance"
-            subtitle="RTW"
+            subtitle="paramedics"
             icon={<AmbulanceIcon />}
             description="RACE score, live routing recommendation and the encrypted pre-alert."
             to={unitId ? `/ambulance/${encodeURIComponent(unitId)}` : null}
@@ -105,7 +105,7 @@ export default function HomePage() {
           <RoleCard
             index={3}
             title="Hospital"
-            subtitle="Klinik"
+            subtitle="stroke unit"
             icon={<HospitalIcon />}
             description="Incoming pre-alerts. Only this hospital's key can decrypt alerts addressed to it."
             to={hospitalId ? `/hospital/${encodeURIComponent(hospitalId)}` : null}

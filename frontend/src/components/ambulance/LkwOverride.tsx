@@ -21,15 +21,12 @@ export function timeInputToIso(hhmm: string, now: number = Date.now()): string |
 export function LkwOverride({
   serverLkw,
   override,
-  pending,
   onChange,
 }: {
   /** LKW currently stored on the case (from dispatch or an earlier correction). */
   serverLkw: string | null
-  /** Local correction (null = none). */
+  /** Correction made on this tablet (null = none); saved to the case right away via PATCH. */
   override: string | null
-  /** True while the correction can only be sent together with the first RACE item. */
-  pending: boolean
   onChange: (iso: string | null) => void
 }) {
   const [text, setText] = useState('')
@@ -51,8 +48,7 @@ export function LkwOverride({
             {effective ? (
               <>
                 <span className="num font-semibold text-ink">{fmtTime(effective)}</span>
-                {override ? ' · corrected on scene' : ' · from dispatch'}
-                {override && pending && ' · sent with the first RACE item'}
+                {override ? ' · corrected on scene' : ' · as recorded on the case'}
               </>
             ) : (
               'Unknown: ask the patient and bystanders when they were last seen well'

@@ -189,8 +189,17 @@ export function ExtractionCard({ result, loading, pending, error, updatedAt, now
               </Field>
             </div>
 
-            <Field label="Location (from call)" accent={ex.location_text ? 'primary' : 'warn'}>
-              {ex.location_text ? (
+            <Field label="Location (from call)" accent={ex.location_text || ex.location_query ? 'primary' : 'warn'}>
+              {ex.location_query?.trim() && ex.location_query.trim() !== ex.location_text?.trim() ? (
+                <>
+                  <span className="text-[15px] text-ink">{ex.location_query}</span>
+                  {ex.location_text && (
+                    <div className="truncate text-xs text-ink-muted" title={ex.location_text}>
+                      heard: „{ex.location_text}“
+                    </div>
+                  )}
+                </>
+              ) : ex.location_text ? (
                 <span className="text-[15px] text-ink">{ex.location_text}</span>
               ) : (
                 <span className="font-mono text-sm font-semibold text-warn-strong">not mentioned yet</span>

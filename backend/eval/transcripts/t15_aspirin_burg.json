@@ -1,0 +1,17 @@
+{
+  "id": "t15_aspirin_burg",
+  "description": "Aspirin only, not anticoagulated",
+  "now_iso": "2026-12-03T18:00:00Z",
+  "transcript": "Dispatcher: Emergency, where is the emergency?\nCaller: Schartauer Strasse 2 in Burg.\nDispatcher: What happened?\nCaller: My wife, she's 72, the corner of her mouth is drooping and her speech is really slurred. It started at 6 pm, I was right there with her.\nDispatcher: Does she take blood thinners?\nCaller: Only aspirin 100, nothing else.",
+  "expected": {
+    "location_text": "Schartauer Strasse 2 Burg",
+    "stroke_signs": {
+      "face": true,
+      "speech": true
+    },
+    "age": 72,
+    "anticoagulants": false,
+    "onset_witnessed": true,
+    "last_known_well": "2026-12-03T17:00:00Z"
+  }
+}

@@ -8,12 +8,12 @@ import { Button } from '../components/Button'
 import { Card } from '../components/Card'
 import { Chip } from '../components/Chip'
 import { EmptyState } from '../components/EmptyState'
+import { InlineError } from '../components/InlineError'
 import { LkwClock } from '../components/LkwClock'
 import { StatusDot } from '../components/StatusDot'
 import { StrategyCompare } from '../components/StrategyCompare'
 import { CaseHeader } from '../components/ambulance/CaseHeader'
 import { CasePicker } from '../components/ambulance/CasePicker'
-import { InlineError } from '../components/ambulance/InlineError'
 import { MeasuresChecklist } from '../components/ambulance/MeasuresChecklist'
 import { RaceForm } from '../components/ambulance/RaceForm'
 import { RecommendationCard } from '../components/ambulance/RecommendationCard'
@@ -188,7 +188,19 @@ function CaseWorkspace({ c }: { c: Case }) {
           )}
         </Card>
 
-        <Card index={4} eyebrow="Pre-alert" title="Encrypted hospital pre-alert" padding="lg">
+        <Card
+          index={4}
+          eyebrow="Pre-alert"
+          title="Encrypted hospital pre-alert"
+          actions={
+            c.prealert_hospital_id && (
+              <Chip tone="secure" icon="🔒" title="Hospital the current pre-alert is sealed for">
+                Sealed for {hmap[c.prealert_hospital_id]?.name ?? c.prealert_hospital_id}
+              </Chip>
+            )
+          }
+          padding="lg"
+        >
           <SendPreAlert c={c} hospitals={hospitals} hmap={hmap} />
         </Card>
 

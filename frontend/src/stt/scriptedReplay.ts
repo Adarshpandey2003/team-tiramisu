@@ -1,10 +1,10 @@
-// Scripted replay (P0 demo fallback): streams a synthetic German call word by word at speaking pace.
+// Scripted replay (P0 demo fallback): streams a synthetic English call word by word at speaking pace.
 // Deterministic, offline, no microphone. Each word is an interim hypothesis; the end of a segment is final.
 
 import type { CallScript, SttHandlers, SttProvider, SttText } from './types'
 
 export interface ReplayOptions {
-  /** Speaking pace in words per minute (default 160 ≈ calm German speech). */
+  /** Speaking pace in words per minute (default 160 ≈ calm English speech). */
   wpm?: number
   /** Playback multiplier for rehearsals (1 = real time). */
   speed?: number

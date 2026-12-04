@@ -1,16 +1,17 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { submitRace } from '../../api/client'
-import type { Case, RaceItems } from '../../api/types'
+import { patchCase, submitRace } from '../../api/client'
+import type { Case, RaceItems, UpdateCaseRequest } from '../../api/types'
 import { raceTotal } from '../../api/types'
 import { Button } from '../Button'
 import { Card } from '../Card'
 import { Chip } from '../Chip'
+import { InlineError } from '../InlineError'
 import { RaceGauge } from '../RaceGauge'
 import { Segmented } from '../Segmented'
+import { errorText } from '../errorText'
 import { cx, fmtClock } from '../../lib/format'
 import { upsertCase } from './caseCache'
-import { errorText, InlineError } from './InlineError'
 import { LkwOverride } from './LkwOverride'
 
 export const LVO_THRESHOLD = 5
@@ -81,9 +82,16 @@ interface Draft {
   lkw: string | null
 }
 
+/** What still has to reach the server: RACE items (POST /race) and/or fact corrections (PATCH). */
+interface Pending {
+  race: boolean
+  patch: UpdateCaseRequest
+}
+const NOTHING: Pending = { race: false, patch: {} }
+const hasWork = (p: Pending) => p.race || Object.keys(p.patch).length > 0
+
 type SaveState =
   | { kind: 'idle' }
-  | { kind: 'waiting-race' } // only anticoagulants/LKW changed: the endpoint needs RACE items
   | { kind: 'dirty' }
   | { kind: 'saving' }
   | { kind: 'saved'; at: number }
@@ -97,9 +105,10 @@ export interface RaceFormProps {
 }
 
 /**
- * RACE entry (5 items, 0–9), anticoagulants and LKW correction. Every change is POSTed (debounced, one request in
- * flight at a time) to /api/cases/{id}/race, which re-runs the deterministic routing decision with phase="scene".
- * Mount with `key={case.id}` so the draft resets per case.
+ * RACE entry (5 items, 0–9), anticoagulants and LKW correction. Changes are sent debounced, one request in flight
+ * at a time: RACE items to POST /api/cases/{id}/race, anticoagulants (incl. reset to unknown) and LKW to
+ * PATCH /api/cases/{id}. Both re-run the deterministic routing decision. Mount with `key={case.id}` so the draft
+ * resets per case.
  */
 export function RaceForm({ c, lkwOverride, onLkwOverride }: RaceFormProps) {
   const qc = useQueryClient()
@@ -110,9 +119,12 @@ export function RaceForm({ c, lkwOverride, onLkwOverride }: RaceFormProps) {
     lkw: lkwOverride,
   }))
   const [save, setSave] = useState<SaveState>({ kind: 'idle' })
+  // LKW before any correction on this tablet: "Undo correction" restores it on the server
+  const [originalLkw] = useState(c.lkw_iso)
 
   // single-flight submit with a trailing re-send for changes made while a request is running
   const latest = useRef(draft)
+  const pending = useRef<Pending>(NOTHING)
   const timer = useRef<number | null>(null)
   const inFlight = useRef(false)
   const again = useRef(false)
@@ -126,19 +138,19 @@ export function RaceForm({ c, lkwOverride, onLkwOverride }: RaceFormProps) {
         again.current = true
         return
       }
-      const d = latest.current
-      if (d.touched.length === 0) return
+      const job = pending.current
+      if (!hasWork(job)) return
+      pending.current = NOTHING
       inFlight.current = true
       if (mounted.current) setSave({ kind: 'saving' })
       try {
-        const updated = await submitRace(caseId, {
-          items: d.items,
-          lkw_iso: d.lkw,
-          anticoagulants: fromAnticoag(d.anticoag),
-        })
-        upsertCase(qc, updated)
+        if (Object.keys(job.patch).length > 0) upsertCase(qc, await patchCase(caseId, job.patch))
+        if (job.race) upsertCase(qc, await submitRace(caseId, { items: latest.current.items }))
         if (mounted.current && !again.current) setSave({ kind: 'saved', at: Date.now() })
       } catch (err) {
+        // keep the unsent part (newer edits win) so Retry or the next change sends it again
+        const newer = pending.current
+        pending.current = { race: job.race || newer.race, patch: { ...job.patch, ...newer.patch } }
         if (mounted.current) setSave({ kind: 'error', message: errorText(err) })
       } finally {
         inFlight.current = false
@@ -163,31 +175,36 @@ export function RaceForm({ c, lkwOverride, onLkwOverride }: RaceFormProps) {
     }
   }, [flush])
 
-  const update = (next: Draft) => {
+  const update = (next: Draft, change: Partial<Pending>) => {
     setDraft(next)
     latest.current = next
+    const p = pending.current
+    pending.current = { race: p.race || !!change.race, patch: { ...p.patch, ...change.patch } }
+    if (!hasWork(pending.current)) return
     if (timer.current !== null) window.clearTimeout(timer.current)
-    if (next.touched.length === 0) {
-      timer.current = null
-      setSave({ kind: 'waiting-race' })
-      return
-    }
     setSave({ kind: 'dirty' })
     timer.current = window.setTimeout(() => void flush(), DEBOUNCE_MS)
   }
 
   const setItem = (key: ScoredKey, value: number) =>
-    update({
-      ...draft,
-      items: { ...draft.items, [key]: value } as RaceItems,
-      touched: draft.touched.includes(key) ? draft.touched : [...draft.touched, key],
-    })
+    update(
+      {
+        ...draft,
+        items: { ...draft.items, [key]: value } as RaceItems,
+        touched: draft.touched.includes(key) ? draft.touched : [...draft.touched, key],
+      },
+      { race: true },
+    )
 
-  const setSide = (side: Side) => update({ ...draft, items: { ...draft.items, hemiparesis_side: side } })
+  // the side only changes the item-5 wording: it rides along once at least one item is scored
+  const setSide = (side: Side) =>
+    update({ ...draft, items: { ...draft.items, hemiparesis_side: side } }, { race: draft.touched.length > 0 })
+
+  const setAnticoag = (v: Anticoag) => update({ ...draft, anticoag: v }, { patch: { anticoagulants: fromAnticoag(v) } })
 
   const setLkw = (iso: string | null) => {
     onLkwOverride(iso)
-    update({ ...draft, lkw: iso })
+    update({ ...draft, lkw: iso }, { patch: { lkw_iso: iso ?? originalLkw } })
   }
 
   const scored = draft.touched.length
@@ -195,7 +212,6 @@ export function RaceForm({ c, lkwOverride, onLkwOverride }: RaceFormProps) {
   const lvo = score !== null && score >= LVO_THRESHOLD
   const cortical = corticalItem(draft.items.hemiparesis_side)
   const items: (ItemSpec & { hint?: string })[] = [...FIXED_ITEMS, cortical]
-  const anticoagNotResettable = draft.anticoag === 'unknown' && c.anticoagulants !== null
 
   return (
     <Card
@@ -210,7 +226,7 @@ export function RaceForm({ c, lkwOverride, onLkwOverride }: RaceFormProps) {
       {save.kind === 'error' && (
         <InlineError
           className="mb-4"
-          error={`RACE not saved: ${save.message} Your entries are kept on this tablet.`}
+          error={`Not saved: ${save.message} Your entries are kept on this tablet.`}
           action={
             <Button size="sm" variant="danger-outline" onClick={() => void flush()}>
               Retry
@@ -284,9 +300,9 @@ export function RaceForm({ c, lkwOverride, onLkwOverride }: RaceFormProps) {
           {lvo ? (
             <>
               <Chip tone="critical" variant="solid" size="md">
-                KRITISCH
+                CRITICAL
               </Chip>
-              <div className="mt-2 font-mono text-lg font-bold text-ink">LVO-Verdacht · RACE ≥ {LVO_THRESHOLD}</div>
+              <div className="mt-2 font-mono text-lg font-bold text-ink">Suspected LVO · RACE ≥ {LVO_THRESHOLD}</div>
               <div className="text-sm text-ink-soft">High probability of a large-vessel occlusion</div>
             </>
           ) : score !== null ? (
@@ -323,21 +339,15 @@ export function RaceForm({ c, lkwOverride, onLkwOverride }: RaceFormProps) {
             options={[
               { value: 'yes', label: 'Yes', tone: 'warn' },
               { value: 'no', label: 'No' },
-              { value: 'unknown', label: 'Unknown', tone: 'neutral' },
+              { value: 'unknown', label: 'Unknown', tone: 'muted', title: 'Not known yet: lysis is not ruled out' },
             ]}
-            onChange={(v) => update({ ...draft, anticoag: v })}
+            onChange={setAnticoag}
           />
         </div>
-        {anticoagNotResettable && (
-          <p className="mt-2 text-xs text-warn-strong">
-            The case keeps the last known answer ({c.anticoagulants ? 'Yes' : 'No'}). It can be corrected to Yes or No,
-            but not reset to unknown.
-          </p>
-        )}
       </div>
 
       <div className="mt-4">
-        <LkwOverride serverLkw={c.lkw_iso} override={draft.lkw} pending={scored === 0} onChange={setLkw} />
+        <LkwOverride serverLkw={c.lkw_iso} override={draft.lkw} onChange={setLkw} />
       </div>
     </Card>
   )
@@ -347,8 +357,6 @@ function SaveIndicator({ state }: { state: SaveState }) {
   switch (state.kind) {
     case 'idle':
       return null
-    case 'waiting-race':
-      return <Chip tone="neutral">Score one RACE item to send</Chip>
     case 'dirty':
     case 'saving':
       return (

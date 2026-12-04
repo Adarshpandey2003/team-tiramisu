@@ -21,12 +21,13 @@ export interface TriageExtraction {
   anticoagulants: boolean | null
   stroke_mimic_hints: string[]
   location_text: string | null
+  location_query?: string | null
   suggested_next_question: string | null
 }
 
 export interface AskNextItem {
   field: string
-  question_de: string
+  question: string
   priority: number
 }
 
@@ -122,7 +123,15 @@ export interface RegionCellProps {
   nearest_su_id: string
   nearest_tc_id: string
 }
-// GET /api/region/grid -> GeoJSON.FeatureCollection<GeoJSON.Point, RegionCellProps>
+
+/** GET /api/region/grid — GeoJSON grid plus top-level metadata. */
+export type RegionGrid = GeoJSON.FeatureCollection<GeoJSON.Point, RegionCellProps> & {
+  cell_size_deg: number // latitude step of one cell
+  cell_size_lng_deg?: number // longitude step (cells are ~square in km, so wider in degrees)
+  routing_provider?: string // 'matrix' | 'haversine'
+  constants_version?: string
+  params?: { race: number | null; lkw_minutes_ago: number | null; anticoagulants: boolean | null }
+}
 
 // ---------- cases ----------
 export type CaseStatus = 'new' | 'dispatched' | 'on_scene' | 'transporting' | 'arrived' | 'treated' | 'closed'
@@ -158,8 +167,25 @@ export interface Case {
   race_score: number | null
   unit_id: string | null
   decision: Decision | null
-  target_hospital_id: string | null
+  target_hospital_id: string | null // current recommendation; follows every re-decide
+  prealert_hospital_id: string | null // hospital the pre-alert was sealed for; only (re)pre-alert changes it
   timestamps: CaseTimestamps
+}
+
+/** GET /api/cases?unit_id= — ambulance pages pass their unit so other crews' cases never reach them. */
+export interface ListCasesQuery {
+  unit_id?: string | null
+}
+
+/**
+ * PATCH /api/cases/{id}. Omitted key = unchanged, explicit `null` = reset to unknown
+ * (`location` cannot be null). The server re-decides and emits `case.updated`.
+ */
+export interface UpdateCaseRequest {
+  lkw_iso?: string | null
+  anticoagulants?: boolean | null
+  age?: number | null
+  location?: Location
 }
 
 export interface CreateCaseRequest {
@@ -179,6 +205,23 @@ export interface RaceRequest {
 }
 
 export type StatusEvent = 'on_scene' | 'transporting' | 'arrived' | 'needle' | 'groin' | 'closed'
+
+/** Events the receiving hospital may report via POST /api/prealerts/{case_id}/status. */
+export type HospitalStatusEvent = 'arrived' | 'needle' | 'groin'
+
+export interface HospitalStatusRequest {
+  hospital_id: string
+  event: HospitalStatusEvent
+  at?: string | null
+}
+
+/** Minimal acknowledgement: the hospital browser never receives the Case (no address/callback). */
+export interface HospitalStatusResponse {
+  case_id: string
+  event: HospitalStatusEvent
+  at: string
+  digest: string // ledger digest of this milestone
+}
 
 export interface PrealertPayload {
   case_id: string
@@ -219,4 +262,21 @@ export interface LlmHealth {
   ok: boolean
   latency_ms: number | null
   error?: string | null
+}
+
+// ---------- geocoding ----------
+export type GeoPrecision = 'exact' | 'street' | 'town'
+
+export interface GeoCandidate {
+  label: string
+  lat: number
+  lng: number
+  precision: GeoPrecision
+  source: 'photon' | 'nominatim' | 'gazetteer'
+  score: number
+}
+
+export interface GeoSearchResponse {
+  query: string
+  candidates: GeoCandidate[]
 }

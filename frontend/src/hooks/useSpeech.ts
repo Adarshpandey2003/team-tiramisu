@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  SPEAKER_LABEL_DE,
+  SPEAKER_LABEL,
   SttError,
   createSttProvider,
   type CreateSttOptions,
@@ -34,7 +34,7 @@ export interface UseSpeech {
   error: string | null
   /** Epoch ms of the call start (first start after reset), null before. */
   startedAt: number | null
-  /** Final segments joined as `Leitstelle: …` / `Anrufer: …` lines (what the backend gets). */
+  /** Final segments joined as `Dispatcher: …` / `Caller: …` lines (what the backend gets). */
   transcript: string
   start: (id: SttProviderId, opts?: CreateSttOptions) => Promise<void>
   stop: () => void
@@ -43,7 +43,14 @@ export interface UseSpeech {
 }
 
 export function segmentsToTranscript(segments: Pick<TranscriptSegment, 'text' | 'speaker'>[]): string {
-  return segments.map((s) => (s.speaker ? `${SPEAKER_LABEL_DE[s.speaker]}: ${s.text}` : s.text)).join('\n')
+  return segments.map((s) => (s.speaker ? `${SPEAKER_LABEL[s.speaker]}: ${s.text}` : s.text)).join('\n')
+}
+
+/** Hard stop for a provider we no longer listen to (new call, switch, unmount): drop its pending work. */
+function hardStop(p: SttProvider | null) {
+  if (!p) return
+  if (p.abort) p.abort()
+  else p.stop()
 }
 
 export function useSpeech(): UseSpeech {
@@ -67,7 +74,7 @@ export function useSpeech(): UseSpeech {
   const reset = useCallback(() => {
     const p = providerRef.current
     providerRef.current = null // ignore any late callbacks from the old provider
-    p?.stop()
+    hardStop(p)
     startedAtRef.current = null
     setStartedAt(null)
     setSegments([])
@@ -79,7 +86,7 @@ export function useSpeech(): UseSpeech {
   const start = useCallback(async (id: SttProviderId, opts?: CreateSttOptions) => {
     const old = providerRef.current
     providerRef.current = null
-    old?.stop()
+    hardStop(old)
 
     let provider: SttProvider
     try {
@@ -143,7 +150,7 @@ export function useSpeech(): UseSpeech {
     () => () => {
       const p = providerRef.current
       providerRef.current = null
-      p?.stop()
+      hardStop(p)
     },
     [],
   )

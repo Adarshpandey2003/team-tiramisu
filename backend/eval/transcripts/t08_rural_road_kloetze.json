@@ -1,0 +1,15 @@
+{
+  "id": "t08_rural_road_kloetze",
+  "description": "Country road near Klötze, location given via federal road",
+  "now_iso": "2026-12-03T10:00:00Z",
+  "transcript": "Dispatcher: Dispatch, where are you?\nCaller: On the B71 just past Klötze towards Salzwedel, at a bus stop.\nDispatcher: What's wrong?\nCaller: My colleague is sitting in the car, his face is all crooked and his right hand keeps dropping. He's about sixty.\nDispatcher: When was he last normal?\nCaller: A quarter of an hour ago he was still talking to me completely normally.",
+  "expected": {
+    "location_text": "Klötze",
+    "stroke_signs": {
+      "face": true,
+      "arm": true
+    },
+    "age": null,
+    "last_known_well": "2026-12-03T09:45:00Z"
+  }
+}

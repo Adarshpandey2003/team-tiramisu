@@ -1,7 +1,7 @@
 import { Chip } from '../Chip'
 import { Segmented } from '../Segmented'
+import { Toggle } from '../Toggle'
 import { cx, fmtMinutes } from '../../lib/format'
-import { Toggle } from './Toggle'
 
 /** RACE at or above this suggests a large-vessel occlusion (same threshold as the engine and RaceGauge). */
 export const LVO_THRESHOLD = 5

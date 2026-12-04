@@ -9,13 +9,21 @@ import type {
   Decision,
   ExtractRequest,
   ExtractResponse,
+  GeoSearchResponse,
   Hospital,
+  HospitalStatusEvent,
+  HospitalStatusResponse,
+  ListCasesQuery,
   LlmHealth,
   RaceRequest,
-  RegionCellProps,
+  RegionGrid,
   RelayRecord,
   StatusEvent,
+  UpdateCaseRequest,
 } from './types'
+
+// RegionGrid moved to the contract file; re-exported so `import type { RegionGrid } from './client'` keeps working.
+export type { RegionGrid } from './types'
 
 // ---------- local types (not in the contract file types.ts) ----------
 
@@ -72,10 +80,6 @@ export type GeometryQuery =
   | { from_lat: number; from_lng: number; to: string }
   | { from_hospital: string; to: string }
 
-export type RegionGrid = GeoJSON.FeatureCollection<GeoJSON.Point, RegionCellProps> & {
-  cell_size_deg: number
-}
-
 export interface RegionGridQuery {
   race?: number
   lkw_minutes_ago?: number | null
@@ -84,6 +88,37 @@ export interface RegionGridQuery {
 
 /** `{hospital_id: public_key_b64}` */
 export type PubkeyMap = Record<string, string>
+
+/** GET /api/stt/health — local faster-whisper status (never triggers a model load). */
+export interface SttHealth {
+  available: boolean
+  loaded: boolean
+  model: string
+  device: 'cuda' | 'cpu' | null
+  compute_type: string | null
+  language: string
+  error: string | null
+}
+
+export interface SttTranscribeOptions {
+  /** 'en' | 'de' | 'auto'; omitted = server default. */
+  language?: string
+  /** Tail (≤ 200 chars) of the transcript so far: context for Whisper. */
+  prompt?: string
+  /** Comma-separated extra hotwords (place names …). */
+  hotwords?: string
+}
+
+export interface SttTranscribeResponse {
+  text: string
+  segments: { start: number; end: number; text: string }[]
+  language: string
+  duration_s: number
+  latency_ms: number
+  model: string
+  device: string
+  is_local: boolean
+}
 
 // ---------- fetch wrapper ----------
 
@@ -138,9 +173,13 @@ export async function request<T>(method: string, path: string, opts: RequestOpti
     init.headers = { ...init.headers, 'Content-Type': 'application/json' }
     init.body = JSON.stringify(opts.body)
   }
+  return send<T>(buildUrl(path, opts.query), init)
+}
+
+async function send<T>(url: string, init: RequestInit): Promise<T> {
   let res: Response
   try {
-    res = await fetch(buildUrl(path, opts.query), init)
+    res = await fetch(url, init)
   } catch (err) {
     if ((err as Error)?.name === 'AbortError') throw err
     throw new ApiError(0, 'Backend not reachable', null)
@@ -170,6 +209,33 @@ export const getLlmHealth = (probe = false, signal?: AbortSignal) =>
 export const setLlmProvider = (provider: LlmProviderName) =>
   request<LlmHealth>('POST', '/api/llm/provider', { body: { provider } })
 
+// ---------- speech-to-text (local Whisper) ----------
+
+export const sttHealth = (signal?: AbortSignal) => request<SttHealth>('GET', '/api/stt/health', { signal })
+
+/**
+ * Transcribe one audio chunk (16 kHz mono PCM16 WAV) on the local Whisper server. Multipart, so it bypasses the
+ * JSON `request()` but throws the same `ApiError` (status 0 = backend not reachable, 503 = model unavailable).
+ * Audio and transcript are never logged.
+ */
+export async function sttTranscribe(
+  audio: Blob,
+  opts: SttTranscribeOptions = {},
+  signal?: AbortSignal,
+): Promise<SttTranscribeResponse> {
+  const form = new FormData()
+  form.append('file', audio, 'chunk.wav')
+  if (opts.language) form.append('language', opts.language)
+  if (opts.prompt) form.append('prompt', opts.prompt)
+  if (opts.hotwords) form.append('hotwords', opts.hotwords)
+  return send<SttTranscribeResponse>('/api/stt/transcribe', {
+    method: 'POST',
+    body: form,
+    signal,
+    headers: { Accept: 'application/json' },
+  })
+}
+
 // ---------- hospitals / units ----------
 
 export const getHospitals = (signal?: AbortSignal) => request<Hospital[]>('GET', '/api/hospitals', { signal })
@@ -194,14 +260,38 @@ export const getScenarios = (signal?: AbortSignal) => request<Scenario[]>('GET',
 export const extract = (req: ExtractRequest, signal?: AbortSignal) =>
   request<ExtractResponse>('POST', '/api/triage/extract', { body: req, signal })
 
+// ---------- geocoding ----------
+
+/**
+ * Address search (Saxony-Anhalt). Candidates come back best first; `precision` says whether the pin is the exact
+ * house, only the street or only the town. The query text is a call address, so it is never logged here either.
+ */
+export const geoSearch = (q: string, limit = 5, signal?: AbortSignal) =>
+  request<GeoSearchResponse>('GET', '/api/geo/search', { query: { q, limit }, signal })
+
 // ---------- cases ----------
 
-export const listCases = (signal?: AbortSignal) => request<Case[]>('GET', '/api/cases', { signal })
+/**
+ * Dispatch: `listCases(signal)` -> every case. Ambulance: `listCases({ unit_id }, signal)` -> only that
+ * unit's cases (server-side filter, so other crews' addresses/callback numbers never reach the page).
+ */
+export function listCases(signal?: AbortSignal): Promise<Case[]>
+export function listCases(params?: ListCasesQuery, signal?: AbortSignal): Promise<Case[]>
+export function listCases(a?: ListCasesQuery | AbortSignal, b?: AbortSignal): Promise<Case[]> {
+  const isSignal = typeof AbortSignal !== 'undefined' && a instanceof AbortSignal
+  const params = isSignal ? undefined : (a as ListCasesQuery | undefined)
+  const signal = isSignal ? (a as AbortSignal) : b
+  return request<Case[]>('GET', '/api/cases', { query: { unit_id: params?.unit_id ?? undefined }, signal })
+}
 
 export const getCase = (caseId: string, signal?: AbortSignal) =>
   request<Case>('GET', `/api/cases/${enc(caseId)}`, { signal })
 
 export const createCase = (req: CreateCaseRequest) => request<Case>('POST', '/api/cases', { body: req })
+
+/** Correct LKW / anticoagulants / age / location. `null` resets a fact to unknown; omitted keys stay. */
+export const patchCase = (caseId: string, body: UpdateCaseRequest) =>
+  request<Case>('PATCH', `/api/cases/${enc(caseId)}`, { body })
 
 export const dispatchCase = (caseId: string, unitId: string) =>
   request<Case>('POST', `/api/cases/${enc(caseId)}/dispatch`, { body: { unit_id: unitId } })
@@ -215,6 +305,7 @@ export const sendPrealert = (caseId: string, hospitalId?: string | null) =>
     body: hospitalId ? { hospital_id: hospitalId } : {},
   })
 
+/** Crew / dispatch status event. Returns the full Case — do NOT use from the hospital page (see hospitalStatus). */
 export const postStatus = (caseId: string, event: StatusEvent, at?: string | null) =>
   request<Case>('POST', `/api/cases/${enc(caseId)}/status`, { body: at ? { event, at } : { event } })
 
@@ -230,18 +321,30 @@ export const getPubkeys = (signal?: AbortSignal) => request<PubkeyMap>('GET', '/
 
 export const getLedger = (signal?: AbortSignal) => request<LedgerEntry[]>('GET', '/api/prealerts/ledger', { signal })
 
+/**
+ * Hospital milestone (arrived / needle / groin). 403 unless `hospitalId` is the pre-alerted hospital.
+ * Returns only `{case_id, event, at, digest}` — the hospital browser never receives the Case.
+ */
+export const hospitalStatus = (caseId: string, hospitalId: string, event: HospitalStatusEvent, at?: string | null) =>
+  request<HospitalStatusResponse>('POST', `/api/prealerts/${enc(caseId)}/status`, {
+    body: at ? { hospital_id: hospitalId, event, at } : { hospital_id: hospitalId, event },
+  })
+
 // ---------- react-query keys (shared so invalidation works across pages) ----------
 
 export const queryKeys = {
   health: ['health'] as const,
   llmHealth: ['llm-health'] as const,
+  sttHealth: ['stt-health'] as const,
   hospitals: ['hospitals'] as const,
   units: ['units'] as const,
   scenarios: ['scenarios'] as const,
   cases: ['cases'] as const,
   case: (id: string) => ['cases', id] as const,
+  unitCases: (unitId: string) => ['cases', 'unit', unitId] as const,
   prealerts: (hospitalId?: string | null) => ['prealerts', hospitalId ?? 'all'] as const,
   pubkeys: ['pubkeys'] as const,
   ledger: ['ledger'] as const,
   regionGrid: (q: RegionGridQuery) => ['region-grid', q] as const,
+  geoSearch: (q: string, limit = 5) => ['geo-search', q, limit] as const,
 }

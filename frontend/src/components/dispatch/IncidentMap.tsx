@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import type { Decision, Location } from '../../api/types'
 import { useHospitalMap } from '../../hooks/useHospitals'
 import { cx } from '../../lib/format'
@@ -6,19 +6,32 @@ import { SAXONY_ANHALT_BOUNDS, boundsOf, fmtLatLng, routesFromDecision, type Lat
 import { Card } from '../Card'
 import { Chip } from '../Chip'
 import { MapLegend, MapView } from '../MapView'
+import type { IncidentSource } from './incidentLocation'
 import { PanelHeader } from './PanelHeader'
 
+const SOURCE_LABEL: Record<IncidentSource, string> = {
+  script: 'From call script',
+  geocode: 'Geocoded from call',
+  pick: 'Match picked',
+  search: 'Address searched',
+  map: 'Pin set on map',
+}
+
 export interface IncidentMapProps {
-  incident: (Location & { source?: 'script' | 'map' }) | null
+  incident: (Location & { source?: IncidentSource }) | null
   decision: Decision | null | undefined
   /** Map click sets / moves the incident pin (disabled once the case exists). */
   onPick?: (lat: number, lng: number) => void
+  /** Replaces the default one-line hint under the map (Dispatch: address search / candidates). */
+  footer?: ReactNode
+  /** Header chip while there is no pin (e.g. "Locating…"). */
+  emptyLabel?: string
   index?: number
   className?: string
 }
 
-/** Saxony-Anhalt map: incident pin (from the replay script or a click), hospitals, preliminary routes. */
-export function IncidentMap({ incident, decision, onPick, index = 4, className }: IncidentMapProps) {
+/** Saxony-Anhalt map: incident pin (geocoded from the call, replay script or a click), hospitals, preliminary routes. */
+export function IncidentMap({ incident, decision, onPick, footer, emptyLabel, index = 4, className }: IncidentMapProps) {
   const hmap = useHospitalMap()
   const pos = useMemo<LatLng | null>(() => (incident ? [incident.lat, incident.lng] : null), [incident])
   const routes = useMemo(() => routesFromDecision(decision, hmap, pos), [decision, hmap, pos])
@@ -47,10 +60,10 @@ export function IncidentMap({ incident, decision, onPick, index = 4, className }
         actions={
           incident ? (
             <Chip tone="critical" dot title={fmtLatLng(incident)}>
-              {incident.source === 'map' ? 'Pin set on map' : 'From call script'}
+              {SOURCE_LABEL[incident.source ?? 'map']}
             </Chip>
           ) : (
-            <Chip tone="warn">No location</Chip>
+            <Chip tone="warn">{emptyLabel ?? 'No location'}</Chip>
           )
         }
       />
@@ -66,20 +79,22 @@ export function IncidentMap({ incident, decision, onPick, index = 4, className }
         />
         <MapLegend />
       </div>
-      <p className="border-t border-line px-4 py-2 text-xs text-ink-soft">
-        {onPick ? (
-          incident ? (
-            <>
-              <span className="font-medium text-ink">{incident.text ?? 'Pinned location'}</span>
-              <span className="num text-ink-muted"> · {fmtLatLng(incident)}</span> · click to move the pin
-            </>
+      {footer ?? (
+        <p className="border-t border-line px-4 py-2 text-xs text-ink-soft">
+          {onPick ? (
+            incident ? (
+              <>
+                <span className="font-medium text-ink">{incident.text ?? 'Pinned location'}</span>
+                <span className="num text-ink-muted"> · {fmtLatLng(incident)}</span> · click to move the pin
+              </>
+            ) : (
+              'Click the map to set the incident location.'
+            )
           ) : (
-            'Click the map to set the incident location (address geocoding is out of scope).'
-          )
-        ) : (
-          'Location is fixed for the created case.'
-        )}
-      </p>
+            'Location is fixed for the created case.'
+          )}
+        </p>
+      )}
     </Card>
   )
 }

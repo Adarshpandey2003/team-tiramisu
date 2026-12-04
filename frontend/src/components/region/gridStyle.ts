@@ -1,8 +1,7 @@
 // Pure helpers for the Region heatmap: cell classification, colours, lattice lookup and summary stats.
 // No React / Leaflet imports so they stay trivially testable.
 
-import type { RegionGrid } from '../../api/client'
-import type { RegionCellProps } from '../../api/types'
+import type { RegionCellProps, RegionGrid } from '../../api/types'
 
 /** How a grid cell is drawn. */
 export type CellKind = 'mothership' | 'drip_and_ship' | 'same'
@@ -58,11 +57,11 @@ export function gridScale(grid: RegionGrid | undefined): GridScale {
   return { saved, needle }
 }
 
-/** Lattice steps in degrees. The backend sends `cell_size_lng_deg` as an extra key; fall back to a 52°N estimate. */
+/** Lattice steps in degrees. Uses the grid's `cell_size_lng_deg` when present, else a 52°N estimate. */
 export function gridSteps(grid: RegionGrid): { dlat: number; dlng: number } {
   const dlat = grid.cell_size_deg
-  const extra = (grid as RegionGrid & { cell_size_lng_deg?: number }).cell_size_lng_deg
-  const dlng = typeof extra === 'number' && extra > 0 ? extra : dlat / Math.cos((52 * Math.PI) / 180)
+  const lng = grid.cell_size_lng_deg
+  const dlng = typeof lng === 'number' && lng > 0 ? lng : dlat / Math.cos((52 * Math.PI) / 180)
   return { dlat, dlng }
 }
 

@@ -3,12 +3,15 @@ import { useMemo, useState } from 'react'
 import { getCase, sendPrealert } from '../../api/client'
 import type { Case, Hospital, RelayRecord } from '../../api/types'
 import { Button } from '../Button'
+import { InlineError } from '../InlineError'
 import { cx, fmtTime, truncateMiddle } from '../../lib/format'
 import { upsertCase } from './caseCache'
-import { InlineError } from './InlineError'
 
 const hospitalName = (hmap: Record<string, Hospital>, id: string | null | undefined) =>
   id ? (hmap[id]?.name ?? id) : '–'
+
+/** The facts the sealed payload is built from; a later RACE/PATCH does not update an alert already sent. */
+const factsKey = (c: Case) => JSON.stringify([c.race_score, c.lkw_iso, c.anticoagulants, c.age])
 
 /**
  * "🔒 Send encrypted pre-alert to <hospital>". The backend seals the minimised payload with the target hospital's
@@ -29,14 +32,17 @@ export function SendPreAlert({
   const [record, setRecord] = useState<RelayRecord | null>(null)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<unknown>(null)
+  const [sentFacts, setSentFacts] = useState<string | null>(null) // facts at the last send from this tablet
 
   const recommendedId = c.decision?.recommended_hospital_id ?? c.target_hospital_id
   const targetId = override || recommendedId
-  // where the last alert went: this session's record, else the server's view after a reload
-  const sentId = record?.target_hospital_id ?? (c.timestamps.prealert ? c.target_hospital_id : null)
+  // where the last alert went: this session's record, else the server's prealert_hospital_id (survives reloads
+  // and later re-decisions, unlike target_hospital_id which follows the recommendation)
+  const sentId = record?.target_hospital_id ?? c.prealert_hospital_id
   const sentAt = record?.created_at ?? c.timestamps.prealert
   const isReroute = !!sentId && !!targetId && sentId !== targetId
-  const upToDate = !!sentId && sentId === targetId
+  const stale = !!sentId && sentFacts !== null && sentFacts !== factsKey(c)
+  const upToDate = !!sentId && sentId === targetId && !stale
   const closed = c.status === 'closed' || c.status === 'treated'
 
   const options = useMemo(() => {
@@ -51,9 +57,11 @@ export function SendPreAlert({
     setSending(true)
     setError(null)
     try {
+      const facts = factsKey(c)
       const rec = await sendPrealert(c.id, targetId)
       setRecord(rec)
-      // the ambulance room gets no prealert.* events; refresh the case for timestamps.prealert / target
+      setSentFacts(facts)
+      // the ambulance room gets no prealert.* events; refresh the case for timestamps.prealert / prealert_hospital_id
       try {
         upsertCase(qc, await getCase(c.id))
       } catch {
@@ -71,7 +79,7 @@ export function SendPreAlert({
     ? 'Choose a target hospital'
     : isReroute
       ? `🔒 Reroute pre-alert to ${targetName}`
-      : upToDate
+      : sentId
         ? `🔒 Re-send pre-alert to ${targetName}`
         : `🔒 Send encrypted pre-alert to ${targetName}`
 
@@ -100,11 +108,18 @@ export function SendPreAlert({
         </select>
       </div>
 
-      {isReroute && (
+      {isReroute ? (
         <InlineError
           tone="warn"
           error={`The pre-alert went to ${hospitalName(hmap, sentId)}. Sending now reroutes it to ${targetName}; the old alert is deleted.`}
         />
+      ) : (
+        stale && (
+          <InlineError
+            tone="warn"
+            error={`RACE, LKW or anticoagulants changed after the pre-alert was sealed. Re-send so ${hospitalName(hmap, sentId)} sees the current values.`}
+          />
+        )
       )}
 
       <Button

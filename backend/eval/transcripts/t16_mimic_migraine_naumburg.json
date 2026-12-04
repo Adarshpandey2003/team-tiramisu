@@ -1,0 +1,19 @@
+{
+  "id": "t16_mimic_migraine_naumburg",
+  "description": "Mimic: migraine with aura",
+  "now_iso": "2026-12-03T11:00:00Z",
+  "transcript": "Dispatcher: Dispatch, where is the emergency?\nCaller: Jakobsstrasse 9 in Naumburg.\nDispatcher: What happened?\nCaller: I'm 28 and for an hour I've had this flickering in front of my eyes and my vision is blurred, now a bad headache is starting. I often get migraine with aura.\nDispatcher: Is your face drooping, can you lift both arms?\nCaller: No, my face is normal and I can lift my arms.",
+  "expected": {
+    "location_text": "Jakobsstrasse 9 Naumburg",
+    "stroke_signs": {
+      "vision": true,
+      "face": false,
+      "arm": false
+    },
+    "age": 28,
+    "stroke_mimic_hints": [
+      "migraine"
+    ],
+    "last_known_well": "2026-12-03T10:00:00Z"
+  }
+}
