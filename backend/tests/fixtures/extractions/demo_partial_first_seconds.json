@@ -1,0 +1,25 @@
+{
+  "id": "demo_partial_first_seconds",
+  "source": "recorded from deepseek/deepseek-v4-pro, prompt extract_v1 (synthetic transcript)",
+  "transcript": "Dispatcher: Emergency 112, where exactly is the emergency?\nCaller: It's my wife, she suddenly can't speak properly anymore!",
+  "extraction": {
+    "stroke_signs": {
+      "face": null,
+      "arm": null,
+      "leg": null,
+      "speech": true,
+      "gaze": null,
+      "vision": null,
+      "neglect": null
+    },
+    "last_known_well": null,
+    "onset_witnessed": null,
+    "wake_up_stroke": null,
+    "age": null,
+    "anticoagulants": null,
+    "stroke_mimic_hints": [],
+    "location_text": null,
+    "location_query": null,
+    "suggested_next_question": "What is the exact address of the emergency?"
+  }
+}

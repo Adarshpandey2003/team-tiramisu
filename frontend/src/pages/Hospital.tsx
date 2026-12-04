@@ -19,8 +19,8 @@ import {
   deleteCase,
   getLedger,
   getPubkeys,
+  hospitalStatus,
   listPrealerts,
-  postStatus,
   queryKeys,
   type DeleteResult,
   type LedgerEvent,
@@ -207,27 +207,22 @@ function HospitalPage({ hospitalId }: { hospitalId: string }) {
   const stillSealed = own.length - openRows.length
 
   // ---------- mutations ----------
+  // POST /api/prealerts/{case_id}/status: the reply is only {case_id, event, at, digest}, never the Case.
   const statusM = useMutation({
-    mutationFn: async ({ caseId, event }: { caseId: string; event: HospitalStatusEvent }) => {
-      const before = await getLedger().then((l) => l.length).catch(() => null)
-      const c = await postStatus(caseId, event)
-      // Keep only the timestamp; the rest of the response is discarded (the hospital only needs its own milestone).
-      const at = c.timestamps[event] ?? new Date().toISOString()
-      let digest: string | null = null
-      if (before !== null) {
-        const after = await getLedger().catch(() => null)
-        if (after) {
-          qc.setQueryData(queryKeys.ledger, after)
-          digest = after.slice(before).find((x) => x.event === LEDGER_EVENT[event])?.digest ?? null
-        }
-      }
-      return { caseId, event, at, digest }
-    },
-    onSuccess: ({ caseId, event, at, digest }) => {
-      local.setStatus(caseId, event, at)
-      if (digest) local.addDigest(caseId, { event: LEDGER_EVENT[event], digest })
+    mutationFn: ({ caseId, event }: { caseId: string; event: HospitalStatusEvent }) =>
+      hospitalStatus(caseId, hospitalId, event),
+    onSuccess: ({ case_id, event, at, digest }) => {
+      local.setStatus(case_id, event, at)
+      if (digest) local.addDigest(case_id, { event: LEDGER_EVENT[event], digest })
+      void qc.invalidateQueries({ queryKey: queryKeys.ledger })
     },
   })
+  const statusErr = (e: unknown): string | null =>
+    e instanceof ApiError && e.status === 403
+      ? 'This pre-alert was sealed for another hospital, so only that hospital can log its times.'
+      : e instanceof ApiError && e.status === 409
+        ? 'This case is already closed.'
+        : errText(e)
 
   const eraseM = useMutation({
     mutationFn: (caseId: string) => {
@@ -322,7 +317,7 @@ function HospitalPage({ hospitalId }: { hospitalId: string }) {
               <StatusButtons
                 status={selectedLocal.status}
                 pendingEvent={statusM.isPending && statusM.variables?.caseId === selectedId ? statusM.variables.event : null}
-                error={statusM.variables?.caseId === selectedId ? errText(statusM.error) : null}
+                error={statusM.variables?.caseId === selectedId ? statusErr(statusM.error) : null}
                 onEvent={(event) => statusM.mutate({ caseId: selected.record.case_id, event })}
                 canGroin={hospital?.thrombectomy !== false}
               />

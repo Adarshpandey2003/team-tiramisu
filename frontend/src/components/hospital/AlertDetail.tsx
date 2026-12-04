@@ -49,9 +49,6 @@ export function AlertDetail({ record, payload: p, hospital, unit, local, now, on
               <Text>No</Text>
             )}
           </MetadataListItem>
-          <MetadataListItem label="Age">
-            <Text hasTabularNumbers>{p.age_band ? `${p.age_band} years` : 'Unknown'}</Text>
-          </MetadataListItem>
           <MetadataListItem label="Route">
             <Text>
               {STRATEGY_PLAIN[p.strategy] ?? fmtStrategy(p.strategy)}{' '}

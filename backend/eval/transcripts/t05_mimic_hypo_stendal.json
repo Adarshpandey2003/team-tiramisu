@@ -1,0 +1,17 @@
+{
+  "id": "t05_mimic_hypo_stendal",
+  "description": "Mimic: hypoglycaemia in insulin-treated diabetes",
+  "now_iso": "2026-12-03T12:00:00Z",
+  "transcript": "Dispatcher: Emergency, where are you?\nCaller: Hallstrasse 8 in Stendal.\nDispatcher: What happened?\nCaller: My husband is diabetic, he injects insulin and he hasn't eaten anything today. Now he's really confused, sweating a lot and talking nonsense.\nDispatcher: Can he lift both arms?\nCaller: Yes, he can move both arms.\nDispatcher: Since when has he been like this?\nCaller: For about an hour.",
+  "expected": {
+    "location_text": "Hallstrasse 8 Stendal",
+    "stroke_signs": {
+      "arm": false,
+      "speech": true
+    },
+    "stroke_mimic_hints": [
+      "hypoglycaemia"
+    ],
+    "last_known_well": "2026-12-03T11:00:00Z"
+  }
+}

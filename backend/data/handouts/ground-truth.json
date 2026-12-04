@@ -1,0 +1,2091 @@
+{
+  "dataset": "ground-truth",
+  "version": "1.0",
+  "generated": "2026-12-04",
+  "seed": 20261204,
+  "challenge": "Time Is Brain · Medtech & More Hackathon · STIMULATE Magdeburg · 3-5 Dec 2026",
+  "synthetic": true,
+  "license": "Synthetic data, free to use for the hackathon. No real patient data.",
+  "ground_truth": [
+    {
+      "case_id": "SHOW-01",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "basilar",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SHOW-02",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "ICA",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SHOW-03",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "M1",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SHOW-04",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "M1",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SHOW-05",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SHOW-06",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "basilar",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SHOW-07",
+      "final_diagnosis": "mimic",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": "seizure_postictal",
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": "Weakness after an unwitnessed seizure (Todd paresis). A mothership transfer would have bypassed the local unit for nothing."
+    },
+    {
+      "case_id": "SHOW-08",
+      "final_diagnosis": "hemorrhage",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": "Intracerebral hemorrhage. Neither thrombolysis nor thrombectomy; benefits from a center with neurosurgery."
+    },
+    {
+      "case_id": "SYN-001",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "ICA",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-002",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-003",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "M1",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-004",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-005",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "ICA",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-006",
+      "final_diagnosis": "mimic",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": "other",
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-007",
+      "final_diagnosis": "tia",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-008",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-009",
+      "final_diagnosis": "mimic",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": "seizure_postictal",
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-010",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "M1",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-011",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-012",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": true,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-013",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "M1",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-014",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-015",
+      "final_diagnosis": "tia",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-016",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-017",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-018",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-019",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-020",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-021",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "ICA",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-022",
+      "final_diagnosis": "tia",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-023",
+      "final_diagnosis": "tia",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-024",
+      "final_diagnosis": "hemorrhage",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-025",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "M1",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-026",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-027",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-028",
+      "final_diagnosis": "mimic",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": "seizure_postictal",
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-029",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "basilar",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-030",
+      "final_diagnosis": "hemorrhage",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-031",
+      "final_diagnosis": "mimic",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": "functional",
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-032",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "basilar",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-033",
+      "final_diagnosis": "hemorrhage",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-034",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-035",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "M2",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-036",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-037",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-038",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-039",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-040",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "M2",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-041",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "ICA",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-042",
+      "final_diagnosis": "tia",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-043",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "ICA",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": true,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-044",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "M2",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": true,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-045",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "M1",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-046",
+      "final_diagnosis": "tia",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-047",
+      "final_diagnosis": "hemorrhage",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-048",
+      "final_diagnosis": "mimic",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": "seizure_postictal",
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-049",
+      "final_diagnosis": "tia",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-050",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": true,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-051",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": true,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-052",
+      "final_diagnosis": "mimic",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": "migraine_with_aura",
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-053",
+      "final_diagnosis": "hemorrhage",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-054",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "ICA",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-055",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-056",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "M2",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-057",
+      "final_diagnosis": "hemorrhage",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-058",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "M1",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-059",
+      "final_diagnosis": "tia",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-060",
+      "final_diagnosis": "tia",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-061",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "M1",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-062",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "M1",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": true,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-063",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-064",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-065",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "M1",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": true,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-066",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "M1",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-067",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "basilar",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-068",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "ICA",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-069",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-070",
+      "final_diagnosis": "mimic",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": "migraine_with_aura",
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-071",
+      "final_diagnosis": "tia",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-072",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "M1",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-073",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "M1",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-074",
+      "final_diagnosis": "hemorrhage",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-075",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "M1",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-076",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-077",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-078",
+      "final_diagnosis": "mimic",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": "sepsis_or_infection",
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-079",
+      "final_diagnosis": "tia",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-080",
+      "final_diagnosis": "mimic",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": "migraine_with_aura",
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-081",
+      "final_diagnosis": "mimic",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": "sepsis_or_infection",
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-082",
+      "final_diagnosis": "mimic",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": "other",
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-083",
+      "final_diagnosis": "mimic",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": "seizure_postictal",
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-084",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-085",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "basilar",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-086",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "M1",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-087",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-088",
+      "final_diagnosis": "tia",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-089",
+      "final_diagnosis": "mimic",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": "migraine_with_aura",
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-090",
+      "final_diagnosis": "tia",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-091",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "M2",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-092",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-093",
+      "final_diagnosis": "mimic",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": "hypoglycemia",
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-094",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-095",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "ICA",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-096",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-097",
+      "final_diagnosis": "tia",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-098",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-099",
+      "final_diagnosis": "tia",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-100",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": true,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-101",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": true,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-102",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-103",
+      "final_diagnosis": "tia",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-104",
+      "final_diagnosis": "hemorrhage",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-105",
+      "final_diagnosis": "hemorrhage",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-106",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": true,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-107",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-108",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-109",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "M1",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-110",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "basilar",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-111",
+      "final_diagnosis": "tia",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-112",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-113",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": true,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-114",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-115",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "M1",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-116",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "M2",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-117",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "M1",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-118",
+      "final_diagnosis": "mimic",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": "migraine_with_aura",
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-119",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "M1",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-120",
+      "final_diagnosis": "mimic",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": "seizure_postictal",
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-121",
+      "final_diagnosis": "hemorrhage",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-122",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "M1",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-123",
+      "final_diagnosis": "mimic",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": "migraine_with_aura",
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-124",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-125",
+      "final_diagnosis": "mimic",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": "hypoglycemia",
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-126",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-127",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "M2",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-128",
+      "final_diagnosis": "mimic",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": "seizure_postictal",
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-129",
+      "final_diagnosis": "mimic",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": "other",
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-130",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "M1",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-131",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-132",
+      "final_diagnosis": "tia",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-133",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "M2",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-134",
+      "final_diagnosis": "hemorrhage",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-135",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-136",
+      "final_diagnosis": "hemorrhage",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-137",
+      "final_diagnosis": "hemorrhage",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-138",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "M2",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-139",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": true,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-140",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-141",
+      "final_diagnosis": "hemorrhage",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-142",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-143",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "ICA",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-144",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-145",
+      "final_diagnosis": "tia",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-146",
+      "final_diagnosis": "hemorrhage",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-147",
+      "final_diagnosis": "tia",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-148",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "M1",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": true,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-149",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "M1",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-150",
+      "final_diagnosis": "mimic",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": "functional",
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-151",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "ICA",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-152",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-153",
+      "final_diagnosis": "mimic",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": "other",
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-154",
+      "final_diagnosis": "tia",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-155",
+      "final_diagnosis": "tia",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-156",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "basilar",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-157",
+      "final_diagnosis": "mimic",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": "other",
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-158",
+      "final_diagnosis": "tia",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-159",
+      "final_diagnosis": "tia",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-160",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "ICA",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": true,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-161",
+      "final_diagnosis": "hemorrhage",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-162",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-163",
+      "final_diagnosis": "hemorrhage",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-164",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "M1",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-165",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-166",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-167",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": true,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-168",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "M1",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-169",
+      "final_diagnosis": "mimic",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": "functional",
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-170",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "M1",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-171",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "basilar",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-172",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-173",
+      "final_diagnosis": "mimic",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": "sepsis_or_infection",
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-174",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-175",
+      "final_diagnosis": "hemorrhage",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-176",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-177",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "M2",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-178",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "M1",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-179",
+      "final_diagnosis": "tia",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-180",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": true,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-181",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-182",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "ICA",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-183",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-184",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": true,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-185",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-186",
+      "final_diagnosis": "mimic",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": "hypoglycemia",
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-187",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-188",
+      "final_diagnosis": "mimic",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": "migraine_with_aura",
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-189",
+      "final_diagnosis": "hemorrhage",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-190",
+      "final_diagnosis": "hemorrhage",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-191",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-192",
+      "final_diagnosis": "mimic",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": "seizure_postictal",
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-193",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-194",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-195",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-196",
+      "final_diagnosis": "mimic",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": "seizure_postictal",
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-197",
+      "final_diagnosis": "hemorrhage",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-198",
+      "final_diagnosis": "ischemic_non_lvo",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": null,
+      "thrombolysis_contraindicated": true,
+      "thrombectomy_candidate": false,
+      "note": null
+    },
+    {
+      "case_id": "SYN-199",
+      "final_diagnosis": "ischemic_lvo",
+      "lvo": true,
+      "occlusion_site": "M1",
+      "mimic_type": null,
+      "thrombolysis_contraindicated": false,
+      "thrombectomy_candidate": true,
+      "note": null
+    },
+    {
+      "case_id": "SYN-200",
+      "final_diagnosis": "mimic",
+      "lvo": false,
+      "occlusion_site": null,
+      "mimic_type": "seizure_postictal",
+      "thrombolysis_contraindicated": null,
+      "thrombectomy_candidate": false,
+      "note": null
+    }
+  ]
+}

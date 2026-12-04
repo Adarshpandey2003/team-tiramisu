@@ -1,0 +1,19 @@
+{
+  "id": "t22_mimic_syncope_schoenebeck",
+  "description": "Brief syncope, unremarkable afterwards",
+  "now_iso": "2026-12-03T13:45:00Z",
+  "transcript": "Dispatcher: Dispatch, where is the emergency?\nCaller: Salzer Strasse 20 in Schönebeck.\nDispatcher: What happened?\nCaller: My husband, 63, fainted briefly a quarter of an hour ago, but now he's completely normal again. He's speaking normally, his face is normal and he can lift both arms.",
+  "expected": {
+    "location_text": "Salzer Strasse 20 Schönebeck",
+    "stroke_signs": {
+      "face": false,
+      "arm": false,
+      "speech": false
+    },
+    "age": 63,
+    "stroke_mimic_hints": [
+      "syncope"
+    ],
+    "last_known_well": "2026-12-03T13:30:00Z"
+  }
+}

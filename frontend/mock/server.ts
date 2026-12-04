@@ -13,17 +13,23 @@ import {
   type Case,
   type CaseStatus,
   type CreateCaseRequest,
+  type DecisionMode,
+  type GeoCandidate,
   type Hospital,
+  type HospitalStatusEvent,
   type PrealertPayload,
   type RaceItems,
   type RelayRecord,
   type Role,
+  type RoutingOptions,
   type StatusEvent,
+  type TimeProfile,
+  type UpdateCaseRequest,
   type WsEventType,
 } from '../src/api/types.ts'
 import { assistantReply } from './assistant.ts'
 import { HOSPITALS, SCENARIOS, UNITS } from './data.ts'
-import { C, decide, driveMin, haversineKm, regionGrid } from './engine.ts'
+import { C, decide, driveMin, flyMin, haversineKm, regionGrid } from './engine.ts'
 import { extractTriage } from './triage.ts'
 
 class HttpError extends Error {
@@ -35,6 +41,10 @@ class HttpError extends Error {
 }
 
 const STATUS_EVENTS: StatusEvent[] = ['on_scene', 'transporting', 'arrived', 'needle', 'groin', 'closed']
+const HOSPITAL_EVENTS: HospitalStatusEvent[] = ['arrived', 'needle', 'groin']
+const STATUS_ORDER: CaseStatus[] = ['new', 'dispatched', 'on_scene', 'transporting', 'arrived', 'treated', 'closed']
+const PROFILES: TimeProfile[] = ['target', 'realistic']
+const MODES: DecisionMode[] = ['rule', 'expected']
 const ROLES: Role[] = ['dispatch', 'ambulance', 'hospital', 'region']
 const ID_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const MIN = 60_000
@@ -44,10 +54,66 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const minutesSince = (at: string | null) => (at ? Math.max(0, (Date.now() - Date.parse(at)) / MIN) : null)
 const hospital = (id: string | null | undefined): Hospital | undefined => HOSPITALS.find((h) => h.id === id)
 
-function ageBand(age: number | null): string | null {
-  if (age == null) return null
-  const lo = Math.floor(age / 10) * 10
-  return `${lo}–${lo + 9}`
+/** Case routing options from a request body. `partial`: only keys present in the body (PATCH / race semantics). */
+function routingOptions(body: Record<string, unknown>, partial: boolean): RoutingOptions {
+  const out: RoutingOptions = {}
+  const has = (k: string) => k in body && (!partial || body[k] !== undefined)
+  if (has('helicopter_available')) {
+    const v = body.helicopter_available ?? null
+    if (v !== null && typeof v !== 'boolean') throw new HttpError(422, 'helicopter_available must be a boolean')
+    out.helicopter_available = v as boolean | null
+  }
+  if (has('time_profile')) {
+    const v = body.time_profile ?? null
+    if (v !== null && !PROFILES.includes(v as TimeProfile)) throw new HttpError(422, 'time_profile must be target or realistic')
+    out.time_profile = v as TimeProfile | null
+  }
+  if (has('decision_mode')) {
+    const v = body.decision_mode ?? null
+    if (v !== null && !MODES.includes(v as DecisionMode)) throw new HttpError(422, 'decision_mode must be rule or expected')
+    out.decision_mode = v as DecisionMode | null
+  }
+  if (has('response_min')) {
+    const v = body.response_min ?? null
+    if (v !== null && (typeof v !== 'number' || v < 0)) throw new HttpError(422, 'response_min must be >= 0')
+    out.response_min = v as number | null
+  }
+  return out
+}
+
+/** Tiny offline gazetteer for GET /api/geo/search: hospital towns, demo-call streets and SHOW-case towns. */
+function gazetteer(): GeoCandidate[] {
+  const out: GeoCandidate[] = []
+  const add = (label: string, lat: number, lng: number, precision: GeoCandidate['precision']) =>
+    out.push({ label, lat, lng, precision, source: 'gazetteer', score: 1 })
+  for (const h of HOSPITALS) add(`${h.city}, Sachsen-Anhalt`, h.lat + 0.004, h.lng + 0.004, 'town')
+  for (const s of SCENARIOS) if (s.nearest_town) add(`${s.nearest_town}, Sachsen-Anhalt`, s.lat, s.lng, 'town')
+  for (const f of ['01-salzwedel-lvo.json', '02-harz-wernigerode.json', '03-magdeburg-hypoglycaemia.json', '04-halle-wake-up.json']) {
+    const { location } = readScript(f)
+    add(location.text, location.lat, location.lng, 'street')
+  }
+  add('Friedrichstraße 22, Schönebeck (Elbe)', 52.0189, 11.7372, 'street')
+  return out
+}
+
+const fold = (t: string) =>
+  t.toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/strasse/g, 'str')
+
+function geoSearch(q: string, limit: number, places: GeoCandidate[]): GeoCandidate[] {
+  const words = fold(q).split(/[^a-z0-9]+/).filter((w) => w.length >= 3)
+  const scored = places
+    .map((c) => {
+      const hay = fold(c.label)
+      const hits = words.filter((w) => hay.includes(w)).length
+      return { c, score: words.length ? hits / words.length : 0 }
+    })
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score || Number(b.c.precision === 'street') - Number(a.c.precision === 'street'))
+  const seen = new Set<string>()
+  return scored
+    .filter((x) => !seen.has(x.c.label) && seen.add(x.c.label))
+    .slice(0, limit)
+    .map((x) => ({ ...x.c, score: Math.round((x.c.precision === 'town' ? 0.55 : 0.95) * x.score * 100) / 100 }))
 }
 
 function readScript(file: string): { transcript: string; location: { lat: number; lng: number; text: string } } {
@@ -55,7 +121,7 @@ function readScript(file: string): { transcript: string; location: { lat: number
     location: { lat: number; lng: number; text: string }
     segments: { speaker: 'dispatcher' | 'caller'; text: string }[]
   }
-  const label = { dispatcher: 'Leitstelle', caller: 'Anrufer' }
+  const label = { dispatcher: 'Dispatcher', caller: 'Caller' }
   return { location: raw.location, transcript: raw.segments.map((s) => `${label[s.speaker]}: ${s.text}`).join('\n') }
 }
 
@@ -67,6 +133,7 @@ function createBackend() {
   const clients = new Set<{ ws: WebSocket; role: Role; id: string }>()
   const keys = new Map<string, { pk: Uint8Array; skB64: string }>()
   let llmProvider = 'mock'
+  let places: GeoCandidate[] | null = null
 
   // Deterministic demo keys, so a key file stays valid across restarts. Demo only: anyone can derive them.
   for (const h of HOSPITALS) {
@@ -87,9 +154,13 @@ function createBackend() {
     }
   }
 
-  /** hospitals: ciphertext and status only, never case data. */
-  function emitHospitals(type: WsEventType, caseId: string, data: Record<string, unknown>) {
-    for (const cl of clients) if (cl.role === 'hospital') send(cl.ws, type, caseId, data)
+  /** hospitals: ciphertext and status only, never case data. `onlyHospital` limits it to one hospital. */
+  function emitHospitals(type: WsEventType, caseId: string, data: Record<string, unknown>, onlyHospital?: string | null) {
+    for (const cl of clients) {
+      if (cl.role !== 'hospital') continue
+      if (onlyHospital !== undefined && cl.id !== onlyHospital) continue
+      send(cl.ws, type, caseId, data)
+    }
   }
 
   // ---------- ledger ----------
@@ -113,7 +184,13 @@ function createBackend() {
       lkw_minutes_ago: minutesSince(c.lkw_iso),
       anticoagulants: c.anticoagulants,
       phase,
+      helicopter_available: c.helicopter_available === true,
+      profile: c.time_profile ?? null,
+      decision_mode: c.decision_mode ?? null,
+      response_min: c.response_min ?? null,
+      onset_known: c.extraction?.wake_up_stroke === true ? false : null,
     })
+    c.target_hospital_id = c.decision.recommended_hospital_id
   }
 
   function getCase(id: string): Case {
@@ -144,6 +221,12 @@ function createBackend() {
       unit_id: null,
       decision: null,
       target_hospital_id: null,
+      prealert_hospital_id: null,
+      helicopter_available: null,
+      time_profile: null,
+      decision_mode: null,
+      response_min: null,
+      ...routingOptions(body as unknown as Record<string, unknown>, false),
       timestamps: { call: at, dispatched: null, on_scene: null, prealert: null, arrived: null, needle: null, groin: null },
     }
     redecide(c, 'dispatch')
@@ -162,7 +245,7 @@ function createBackend() {
     return c
   }
 
-  function scoreRace(c: Case, body: { items?: RaceItems; lkw_iso?: string | null; anticoagulants?: boolean | null }, at = iso()): Case {
+  function scoreRace(c: Case, body: { items?: RaceItems; lkw_iso?: string | null; anticoagulants?: boolean | null } & RoutingOptions, at = iso()): Case {
     const it = body?.items
     const ok = (v: unknown, max: number) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= max
     if (
@@ -177,20 +260,45 @@ function createBackend() {
       throw new HttpError(422, 'items: facial_palsy, arm_motor, leg_motor, aphasia_or_agnosia 0–2; head_gaze_deviation 0–1')
     c.race_items = { ...it, hemiparesis_side: it.hemiparesis_side ?? null }
     c.race_score = raceTotal(it)
-    if (body.lkw_iso !== undefined) c.lkw_iso = body.lkw_iso
-    if (body.anticoagulants !== undefined) c.anticoagulants = body.anticoagulants
+    // RACE: a non-null value replaces the stored one, omitted/null = unchanged.
+    if (body.lkw_iso != null) c.lkw_iso = body.lkw_iso
+    if (body.anticoagulants != null) c.anticoagulants = body.anticoagulants
+    for (const [k, v] of Object.entries(routingOptions(body as Record<string, unknown>, true))) if (v != null) Object.assign(c, { [k]: v })
     redecide(c, 'scene')
     digest(c.id, 'routing', at)
     emitCase('case.updated', c)
     return c
   }
 
+  /** PATCH: omitted = unchanged, explicit null = unknown / server default; location cannot be null. */
+  function updateCase(c: Case, body: Record<string, unknown>, at = iso()): Case {
+    if (c.status === 'closed') throw new HttpError(409, 'Case is closed')
+    const keys = ['lkw_iso', 'anticoagulants', 'age', 'location', 'helicopter_available', 'time_profile', 'decision_mode', 'response_min']
+    if (!keys.some((k) => k in body)) throw new HttpError(422, 'Empty update')
+    if ('location' in body) {
+      const loc = body.location as UpdateCaseRequest['location'] | null
+      if (!loc || typeof loc.lat !== 'number' || typeof loc.lng !== 'number') throw new HttpError(422, 'location cannot be null')
+      c.location = { lat: loc.lat, lng: loc.lng, text: loc.text ?? null }
+    }
+    if ('lkw_iso' in body) c.lkw_iso = (body.lkw_iso as string | null) ?? null
+    if ('anticoagulants' in body) c.anticoagulants = (body.anticoagulants as boolean | null) ?? null
+    if ('age' in body) c.age = (body.age as number | null) ?? null
+    Object.assign(c, routingOptions(body, true))
+    const scene = c.race_score != null || STATUS_ORDER.indexOf(c.status) >= STATUS_ORDER.indexOf('on_scene')
+    redecide(c, scene ? 'scene' : 'dispatch')
+    digest(c.id, 'routing', at)
+    emitCase('case.updated', c)
+    return c
+  }
+
   function sendPrealert(c: Case, hospitalId: unknown, at = iso()): RelayRecord {
-    const target = hospital(typeof hospitalId === 'string' ? hospitalId : (c.target_hospital_id ?? c.decision?.recommended_hospital_id))
+    const target = hospital(typeof hospitalId === 'string' ? hospitalId : (c.decision?.recommended_hospital_id ?? c.target_hospital_id))
     if (!target) throw new HttpError(422, 'Unknown hospital')
     const old = relay.get(c.id)
     if (old) emitHospitals('prealert.deleted', c.id, { record: old })
-    const driving = driveMin(haversineKm(c.location.lat, c.location.lng, target.lat, target.lng))
+    const strategy = c.decision?.strategies.find((s) => s.first_hospital_id === target.id)
+    const km = haversineKm(c.location.lat, c.location.lng, target.lat, target.lng)
+    const driving = strategy?.drive_to_first_min ?? (c.helicopter_available ? Math.min(driveMin(km), flyMin(km)) : driveMin(km))
     const leaving = c.status === 'transporting' ? 0 : C.remainingOnSceneMin
     const payload: PrealertPayload = {
       case_id: c.id,
@@ -198,7 +306,7 @@ function createBackend() {
       lvo_suspected: c.decision?.lvo_suspected ?? false,
       last_known_well: c.lkw_iso,
       anticoagulants: c.anticoagulants,
-      age_band: ageBand(c.age),
+      age_band: null, // no age in the pre-alert (privacy by design)
       eta_iso: new Date(Date.parse(at) + (driving + leaving) * MIN).toISOString(),
       strategy: c.decision?.recommended ?? 'drip_and_ship',
       unit_id: c.unit_id,
@@ -213,7 +321,7 @@ function createBackend() {
       digest: digest(c.id, 'prealert', at),
     }
     relay.set(c.id, record)
-    c.target_hospital_id = target.id
+    c.prealert_hospital_id = target.id
     c.timestamps.prealert = at
     emitHospitals('prealert.new', c.id, { record })
     emitCase('case.updated', c)
@@ -221,6 +329,7 @@ function createBackend() {
   }
 
   function setStatus(c: Case, event: unknown, at = iso()): Case {
+    if (c.status === 'closed') throw new HttpError(409, 'Case is closed')
     if (!STATUS_EVENTS.includes(event as StatusEvent)) throw new HttpError(422, `event must be one of ${STATUS_EVENTS.join(', ')}`)
     const e = event as StatusEvent
     const next: Record<StatusEvent, CaseStatus> = {
@@ -231,13 +340,25 @@ function createBackend() {
       groin: 'treated',
       closed: 'closed',
     }
-    c.status = next[e]
+    if (STATUS_ORDER.indexOf(next[e]) > STATUS_ORDER.indexOf(c.status)) c.status = next[e]
     if (e === 'on_scene' || e === 'arrived' || e === 'needle' || e === 'groin') c.timestamps[e] = at
     if (e === 'arrived') digest(c.id, 'arrival', at)
     if (e === 'needle' || e === 'groin') digest(c.id, e, at)
     emitCase('status.changed', c, { event: e, at })
-    emitHospitals('status.changed', c.id, { event: e, at })
+    if (c.prealert_hospital_id) emitHospitals('status.changed', c.id, { event: e, at }, c.prealert_hospital_id)
     return c
+  }
+
+  /** POST /api/prealerts/{case_id}/status: only the pre-alerted hospital, minimal reply. */
+  function hospitalStatus(c: Case, body: Record<string, unknown>, at = iso()) {
+    const e = body.event as HospitalStatusEvent
+    if (!HOSPITAL_EVENTS.includes(e)) throw new HttpError(422, `event must be one of ${HOSPITAL_EVENTS.join(', ')}`)
+    if (typeof body.hospital_id !== 'string' || body.hospital_id !== c.prealert_hospital_id)
+      throw new HttpError(403, 'Only the pre-alerted hospital can report status for this case')
+    const when = typeof body.at === 'string' ? body.at : at
+    setStatus(c, e, when)
+    const d = ledger[ledger.length - 1]?.digest ?? ''
+    return { case_id: c.id, event: e, at: when, digest: d }
   }
 
   function eraseCase(c: Case) {
@@ -256,10 +377,10 @@ function createBackend() {
     const schoenebeck = createCase(
       {
         location: { lat: 52.0189, lng: 11.7372, text: 'Friedrichstraße 22, Schönebeck (Elbe)' },
-        address_text: 'Friedrichstraße 22, Schönebeck (Elbe), 1. OG',
+        address_text: 'Friedrichstraße 22, Schönebeck (Elbe), first floor',
         callback_number: '+49 3928 555 0142',
         extraction: extractTriage(
-          'Anrufer: Schönebeck, Friedrichstraße 22. Mein Mann ist 69 Jahre alt. Er spricht ganz undeutlich und der rechte Arm ist schlaff. Der Mundwinkel hängt rechts herunter. Das fing vor 25 Minuten an, wir saßen beim Mittagessen. Er nimmt keine Blutverdünner.',
+          'Caller: Schönebeck, Friedrichstraße 22. My husband is 69 years old. His speech is slurred and his right arm is limp. His mouth is drooping on the right. It started 25 minutes ago, we were having lunch. He takes no blood thinners.',
           iso(34 * MIN),
         ).extraction,
         lkw_iso: iso(58 * MIN),
@@ -278,12 +399,13 @@ function createBackend() {
     const salzwedel = createCase(
       {
         location: saw.location,
-        address_text: `${saw.location.text}, Erdgeschoss`,
+        address_text: `${saw.location.text}, ground floor`,
         callback_number: '+49 3901 555 0187',
         extraction: extractTriage(saw.transcript, iso(24 * MIN)).extraction,
         lkw_iso: iso(64 * MIN),
         anticoagulants: false,
         age: 78,
+        helicopter_available: true,
       },
       iso(24 * MIN),
     )
@@ -297,7 +419,7 @@ function createBackend() {
     const harz = createCase(
       {
         location: wr.location,
-        address_text: `${wr.location.text}, 2. OG`,
+        address_text: `${wr.location.text}, second floor`,
         callback_number: '+49 3943 555 0119',
         extraction: ex.extraction,
         lkw_iso: ex.lkw_iso,
@@ -325,7 +447,7 @@ function createBackend() {
   function llmHealth() {
     return {
       provider: llmProvider,
-      model: llmProvider === 'mock' ? 'rules-de (mock)' : `${llmProvider}, simulated by the mock`,
+      model: llmProvider === 'mock' ? 'rules-en (mock)' : `${llmProvider}, simulated by the mock`,
       is_local: llmProvider !== 'deepseek',
       ok: true,
       latency_ms: 40,
@@ -351,11 +473,57 @@ function createBackend() {
     }
     if (method === 'GET' && p === '/api/hospitals') return [200, HOSPITALS]
     if (method === 'GET' && p === '/api/hospitals/units') return [200, UNITS]
-    if (method === 'GET' && p === '/api/region/scenarios') return [200, SCENARIOS]
+    const profileQ = (): TimeProfile | null => {
+      const v = q.get('profile')
+      if (v == null || v === '') return null
+      if (!PROFILES.includes(v as TimeProfile)) throw new HttpError(422, 'profile must be target or realistic')
+      return v as TimeProfile
+    }
+    if (method === 'GET' && (p === '/api/region/scenarios' || p === '/api/scenarios')) {
+      profileQ()
+      const sc = q.get('showcase')
+      return [200, sc == null ? SCENARIOS : SCENARIOS.filter((s) => String(s.showcase ?? false) === sc)]
+    }
+    const scen = p.match(/^\/api\/scenarios\/([^/]+)(\/decision)?$/)
+    if (method === 'GET' && scen) {
+      const s = SCENARIOS.find((x) => x.id === decodeURIComponent(scen[1]))
+      if (!s) throw new HttpError(404, `unknown scenario '${decodeURIComponent(scen[1])}'`)
+      if (!scen[2]) return [200, s]
+      const mode = q.get('mode')
+      return [
+        200,
+        decide({
+          lat: s.lat,
+          lng: s.lng,
+          race: s.race,
+          lkw_minutes_ago: s.lkw_minutes_ago,
+          anticoagulants: s.anticoagulants,
+          phase: 'scene',
+          profile: profileQ(),
+          decision_mode: MODES.includes(mode as DecisionMode) ? (mode as DecisionMode) : null,
+          helicopter_available: q.get('helicopter') === 'false' ? false : s.helicopter_available === true,
+          onset_known: s.onset_known ?? null,
+        }),
+      ]
+    }
     if (method === 'GET' && p === '/api/region/grid') {
       const anti = q.get('anticoagulants')
-      return [200, regionGrid(num('race') ?? 7, num('lkw_minutes_ago'), anti == null ? null : anti === 'true')]
+      return [200, regionGrid(num('race') ?? 7, num('lkw_minutes_ago'), anti == null ? null : anti === 'true', profileQ())]
     }
+    if (method === 'GET' && p === '/api/geo/search') {
+      const text = (q.get('q') ?? '').trim()
+      if (text.length < 2 || text.length > 200) throw new HttpError(422, 'q must be 2–200 characters')
+      const limit = Math.min(10, Math.max(1, num('limit') ?? 5))
+      places ??= gazetteer()
+      await sleep(120)
+      return [200, { query: text, candidates: geoSearch(text, limit, places) }]
+    }
+    if (method === 'GET' && p === '/api/stt/health')
+      return [
+        200,
+        { available: false, loaded: false, model: 'large-v3-turbo', device: null, compute_type: null, language: 'en', error: 'Not available in the mock backend' },
+      ]
+    if (method === 'POST' && p === '/api/stt/transcribe') throw new HttpError(503, 'Local Whisper is not available in the mock backend')
     if (method === 'POST' && p === '/api/routing/decide') {
       const body = await readJson(req)
       if (typeof body.lat !== 'number' || typeof body.lng !== 'number') throw new HttpError(422, 'lat and lng are required')
@@ -383,8 +551,11 @@ function createBackend() {
       const res = extractTriage(body.transcript, typeof body.now_iso === 'string' ? body.now_iso : null)
       return [200, { ...res, provider: llmProvider, latency_ms: Math.round(300 + Math.random() * 400) }]
     }
-    if (method === 'GET' && p === '/api/cases')
-      return [200, [...cases.values()].sort((a, b) => b.timestamps.call.localeCompare(a.timestamps.call))]
+    if (method === 'GET' && p === '/api/cases') {
+      const unit = q.get('unit_id')
+      const all = [...cases.values()].filter((c) => !unit || c.unit_id === unit)
+      return [200, all.sort((a, b) => b.timestamps.call.localeCompare(a.timestamps.call))]
+    }
     if (method === 'POST' && p === '/api/cases') return [200, createCase((await readJson(req)) as unknown as CreateCaseRequest)]
 
     const m = p.match(/^\/api\/cases\/([^/]+)(?:\/(dispatch|race|prealert|status|assistant))?$/)
@@ -392,6 +563,7 @@ function createBackend() {
       const c = getCase(decodeURIComponent(m[1]))
       if (!m[2] && method === 'GET') return [200, c]
       if (!m[2] && method === 'DELETE') return [200, eraseCase(c)]
+      if (!m[2] && method === 'PATCH') return [200, updateCase(c, await readJson(req))]
       if (method === 'POST') {
         const body = await readJson(req)
         if (m[2] === 'dispatch') return [200, dispatchCase(c, body.unit_id)]
@@ -418,6 +590,9 @@ function createBackend() {
       }
     }
     if (method === 'GET' && p === '/api/prealerts') return [200, [...relay.values()]]
+    const hs = p.match(/^\/api\/prealerts\/([^/]+)\/status$/)
+    if (method === 'POST' && hs && hs[1] !== 'pubkeys' && hs[1] !== 'ledger')
+      return [200, hospitalStatus(getCase(decodeURIComponent(hs[1])), await readJson(req))]
     if (method === 'GET' && p === '/api/prealerts/pubkeys')
       return [200, Object.fromEntries([...keys].map(([id, k]) => [id, Buffer.from(k.pk).toString('base64')]))]
     if (method === 'GET' && p === '/api/prealerts/ledger') return [200, ledger]

@@ -29,7 +29,7 @@ const FIELD_LABEL: Record<string, string> = {
 }
 const fieldLabel = (f: string) => FIELD_LABEL[f] ?? FIELD_LABEL[f.split('.').pop() ?? ''] ?? f.replace(/_/g, ' ')
 
-/** The fixed checklist of what to ask next, in German for the caller; the first question stands out. */
+/** The fixed checklist of what to ask next, in English; the first question stands out. */
 export function AskNextList({ items, suggestion, hasResult }: AskNextListProps) {
   const sorted = [...(items ?? [])].sort((a, b) => a.priority - b.priority)
   const [first, ...rest] = sorted
@@ -53,7 +53,7 @@ export function AskNextList({ items, suggestion, hasResult }: AskNextListProps) 
         </span>
         {suggestion && (
           <Text color="secondary">
-            The model suggests: <span lang="de">„{suggestion}“</span>
+            The model suggests: <span>“{suggestion}”</span>
           </Text>
         )}
       </div>
@@ -66,8 +66,8 @@ export function AskNextList({ items, suggestion, hasResult }: AskNextListProps) 
         <Text type="supporting" color="inherit" className="opacity-80">
           Ask now, about {fieldLabel(first.field).toLowerCase()}
         </Text>
-        <p lang="de" className="text-lg leading-snug font-medium text-on-accent">
-          {first.question_de}
+        <p className="text-lg leading-snug font-medium text-on-accent">
+          {first.question}
         </p>
       </div>
       {rest.length > 0 && (
@@ -77,8 +77,8 @@ export function AskNextList({ items, suggestion, hasResult }: AskNextListProps) 
               <Text type="supporting" color="secondary" hasTabularNumbers>
                 {i + 2}
               </Text>
-              <span lang="de">
-                <Text>{q.question_de}</Text>
+              <span>
+                <Text>{q.question}</Text>
               </span>
               <Text type="supporting" color="secondary">
                 {fieldLabel(q.field)}

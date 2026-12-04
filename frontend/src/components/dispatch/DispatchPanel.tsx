@@ -8,7 +8,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Ambulance, CircleCheck, ExternalLink } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { createCase, dispatchCase, queryKeys } from '../../api/client'
-import type { Case, ExtractResponse, Location } from '../../api/types'
+import type { Case, ExtractResponse, Location, RoutingOptions } from '../../api/types'
 import { useHospitalMap, useUnits } from '../../hooks/useHospitals'
 import { fmtKm, fmtTime } from '../../lib/format'
 import { Group } from '../ui/Pane'
@@ -20,6 +20,14 @@ function syntheticCallback(): string {
   return `+49 391 555 01${n}`
 }
 
+/** A handout SHOW case loaded into the call: facts the transcript would otherwise provide. */
+export interface CasePreset {
+  scenarioId: string
+  lkw_iso: string | null
+  response_min: number | null
+  address_text: string | null
+}
+
 /**
  * Form state for "create case and send a unit": POST /api/cases, then POST /api/cases/{id}/dispatch.
  * If dispatch fails after the case was created, a retry only re-dispatches (no duplicate case).
@@ -28,10 +36,15 @@ export function useDispatchForm({
   incident,
   extraction,
   onDispatched,
+  routing,
+  preset,
 }: {
   incident: Location | null
   extraction: ExtractResponse | null
   onDispatched: (c: Case) => void
+  /** Case routing options (helicopter, profile, mode), stored on the case and used for every re-decide. */
+  routing?: RoutingOptions
+  preset?: CasePreset | null
 }) {
   const qc = useQueryClient()
   const units = useUnits()
@@ -42,11 +55,12 @@ export function useDispatchForm({
   const [pendingCase, setPendingCase] = useState<Case | null>(null)
 
   const unitId = unitOverride ?? sorted[0]?.id ?? ''
-  const addressValue = address ?? incident?.text ?? extraction?.extraction.location_text ?? ''
+  const addressValue =
+    address ?? incident?.text ?? extraction?.extraction.location_query ?? extraction?.extraction.location_text ?? preset?.address_text ?? ''
 
   const mutation = useMutation({
     mutationFn: async () => {
-      if (!incident) throw new Error('Set the location first: play a demo call or click the map.')
+      if (!incident) throw new Error('Set the location first: it is found from the call, or search an address or click the map.')
       if (!unitId) throw new Error('No ambulance is available.')
       let c = pendingCase
       if (!c) {
@@ -56,9 +70,11 @@ export function useDispatchForm({
           address_text: addressValue.trim() || null,
           callback_number: callback.trim() || null,
           extraction: ex,
-          lkw_iso: extraction?.lkw_iso ?? null,
+          lkw_iso: extraction?.lkw_iso ?? preset?.lkw_iso ?? null,
           anticoagulants: ex?.anticoagulants ?? null,
           age: ex?.age ?? null,
+          ...routing,
+          response_min: preset?.response_min ?? routing?.response_min ?? null,
         })
         setPendingCase(c)
         qc.setQueryData<Case[]>(queryKeys.cases, (old) => upsertCase(old, c!))
@@ -187,7 +203,7 @@ export function DispatchAction({ form, created, onNewCall }: { form: DispatchFor
       </div>
       {!hasIncident && (
         <Text type="supporting" color="secondary">
-          Set the location first: play a demo call or click the map.
+          Set the location first: it is found from the address in the call, or search or click the map.
         </Text>
       )}
     </div>

@@ -197,12 +197,7 @@ function SaveIndicator({ state }: { state: SaveState }) {
       </span>
     )
   }
-  const [variant, text] =
-    state.kind === 'saved'
-      ? (['success', `Saved ${fmtClock(state.at)}`] as const)
-      : state.kind === 'error'
-        ? (['error', 'Not saved'] as const)
-        : (['neutral', 'Score one item to send'] as const)
+  const [variant, text] = state.kind === 'saved' ? (['success', `Saved ${fmtClock(state.at)}`] as const) : (['error', 'Not saved'] as const)
   return (
     <span className="inline-flex items-center gap-1.5">
       <StatusDot variant={variant} label={text} />

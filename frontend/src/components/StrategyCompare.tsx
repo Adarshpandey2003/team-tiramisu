@@ -1,6 +1,6 @@
 import { Badge } from '@astryxdesign/core/Badge'
 import { Text } from '@astryxdesign/core/Text'
-import type { Decision, Hospital, StrategyResult } from '../api/types'
+import type { Decision, Hospital, StrategyResult, TransportMode } from '../api/types'
 import { useHospitalMap } from '../hooks/useHospitals'
 import { cx, fmtMinutes, fmtStrategy, STRATEGY_PLAIN } from '../lib/format'
 
@@ -19,16 +19,47 @@ export interface StrategyCompareProps {
   className?: string
 }
 
-type Row = { label: string; get: (s: StrategyResult) => number | null; compare?: boolean; full?: boolean }
+type Row = {
+  label: string
+  get: (s: StrategyResult) => number | null | undefined
+  compare?: boolean
+  full?: boolean
+  /** Only shown when the decision asks for it. */
+  when?: (d: Decision) => boolean
+}
 
 const ROWS: Row[] = [
-  { label: 'Drive to first hospital', get: (s) => s.drive_to_first_min },
-  { label: 'Transfer drive', get: (s) => s.transfer_drive_min },
+  { label: 'To first hospital', get: (s) => s.drive_to_first_min },
+  // Only filled when a helicopter leg replaced the road: the road time for comparison.
+  { label: 'By road instead', get: (s) => (s.transport_mode === 'air' ? s.ground_drive_to_first_min : null) },
+  { label: 'Transfer', get: (s) => s.transfer_drive_min },
   { label: 'Thrombolysis starts in', get: (s) => s.needle_min, compare: true },
   { label: 'Thrombectomy starts in', get: (s) => s.groin_min, compare: true },
   { label: 'Onset to thrombolysis', get: (s) => s.onset_to_needle_min, compare: true, full: true },
   { label: 'Onset to thrombectomy', get: (s) => s.onset_to_groin_min, compare: true, full: true },
+  {
+    label: 'Expected time to treatment',
+    get: (s) => s.expected_treatment_min,
+    compare: true,
+    when: (d) => d.decision_mode === 'expected',
+  },
 ]
+
+/** Transport mode of a leg, with the icon the crews know. Missing = road (older backends). */
+export const modeLabel = (m: TransportMode | null | undefined) => (m === 'air' ? '🚁 Helicopter' : '🚑 Road')
+
+/** Plain-English text for Decision.flags; unknown flags are shown as they come. */
+export const FLAG_TEXT: Record<string, string> = {
+  onset_unknown_using_last_known_well: 'Onset unknown: windows counted from last known well',
+  lysis_window_closed: 'Thrombolysis window closed',
+  late_window_requires_advanced_imaging: 'Late window: advanced imaging required',
+  thrombectomy_window_closed: 'Thrombectomy window closed',
+  anticoagulated_no_lysis: 'On anticoagulants: no thrombolysis',
+}
+const flagText = (f: string) => FLAG_TEXT[f] ?? f.replace(/_/g, ' ')
+
+/** "LVO probability 51 %" (null without RACE). */
+export const fmtPLvo = (p: number | null | undefined) => (p == null ? null : `LVO probability ${Math.round(p * 100)} %`)
 
 /** The line style each strategy has on the maps. */
 export function StrategySwatch({ strategy }: { strategy: string }) {
@@ -59,7 +90,15 @@ export function StrategyCompare({ decision, hospitals, compact, hideSaved, loadi
 
   const order = { drip_and_ship: 0, mothership: 1 } as const
   const strategies = [...decision.strategies].sort((a, b) => order[a.key] - order[b.key])
-  const rows = ROWS.filter((r) => !(compact && r.full)).filter((r) => strategies.some((s) => r.get(s) != null))
+  const rows = ROWS.filter((r) => !(compact && r.full))
+    .filter((r) => !r.when || r.when(decision))
+    .filter((r) => strategies.some((s) => r.get(s) != null))
+  const flags = decision.flags ?? []
+  const lateWindow =
+    !flags.includes('late_window_requires_advanced_imaging') &&
+    strategies.some((s) => s.key === decision.recommended && s.thrombectomy_window === 'late')
+  const byAir = decision.recommended_transport_mode === 'air'
+  const pLvo = fmtPLvo(decision.p_lvo)
   const target = name(hmap, decision.recommended_hospital_id)
   const savedGroin = Math.round(decision.minutes_saved_groin)
   const savedNeedle = Math.round(decision.minutes_saved_needle)
@@ -67,8 +106,8 @@ export function StrategyCompare({ decision, hospitals, compact, hideSaved, loadi
   const headline = compact
     ? `Likely destination: ${target}`
     : decision.recommended === 'mothership'
-      ? `Go directly to ${target}`
-      : `Go to the nearest stroke unit, ${target}`
+      ? `Go directly to ${target}${byAir ? ' by helicopter' : ''}`
+      : `Go to the nearest stroke unit, ${target}${byAir ? ' by helicopter' : ''}`
 
   const needleLine =
     decision.lysis_possible && savedNeedle !== 0
@@ -99,7 +138,15 @@ export function StrategyCompare({ decision, hospitals, compact, hideSaved, loadi
         )}
         <div className="flex flex-wrap gap-2">
           {decision.lvo_suspected && <Badge variant="error" label="Suspected large-vessel occlusion" />}
+          {pLvo && <Badge label={pLvo} />}
+          {byAir && <Badge variant="info" label="🚁 Helicopter recommended" />}
           {!decision.lysis_possible && <Badge variant="warning" label="No thrombolysis: outside the window or on anticoagulants" />}
+          {flags
+            .filter((f) => f !== 'anticoagulated_no_lysis' && f !== 'lysis_window_closed') // covered by the badge above
+            .map((f) => (
+              <Badge key={f} variant="warning" label={flagText(f)} />
+            ))}
+          {lateWindow && <Badge variant="warning" label={FLAG_TEXT.late_window_requires_advanced_imaging} />}
         </div>
       </div>
 
@@ -123,6 +170,10 @@ export function StrategyCompare({ decision, hospitals, compact, hideSaved, loadi
                     <Text as="div" type="supporting" maxLines={2}>
                       {name(hmap, s.first_hospital_id)}
                       {s.thrombectomy_hospital_id !== s.first_hospital_id && `, then ${name(hmap, s.thrombectomy_hospital_id)}`}
+                    </Text>
+                    <Text as="div" type="supporting" color="secondary">
+                      {modeLabel(s.transport_mode)}
+                      {s.thrombectomy_hospital_id !== s.first_hospital_id && s.transfer_drive_min != null && `, transfer ${modeLabel(s.transfer_mode)}`}
                     </Text>
                     {rec && (
                       <div className="mt-1.5">
@@ -181,7 +232,9 @@ export function StrategyCompare({ decision, hospitals, compact, hideSaved, loadi
             ))}
           </ol>
           <Text type="supporting" color="secondary">
-            Fixed rules, no AI: constants {decision.constants_version}, routing by {decision.routing_provider}
+            Fixed rules, no AI: {decision.decision_mode === 'expected' ? 'expected-time mode' : 'rule mode'}
+            {decision.time_profile ? `, ${decision.time_profile} times` : ''}, constants {decision.constants_version}, routing by{' '}
+            {decision.routing_provider}
           </Text>
         </div>
       )}

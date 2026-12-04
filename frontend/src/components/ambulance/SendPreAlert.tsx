@@ -40,7 +40,7 @@ export function SendPreAlert({
   const recommendedId = c.decision?.recommended_hospital_id ?? c.target_hospital_id
   const targetId = override || recommendedId
   // where the last alert went: this session's record, else the server's view after a reload
-  const sentId = record?.target_hospital_id ?? (c.timestamps.prealert ? c.target_hospital_id : null)
+  const sentId = record?.target_hospital_id ?? c.prealert_hospital_id ?? null
   const sentAt = record?.created_at ?? c.timestamps.prealert
   const isReroute = !!sentId && !!targetId && sentId !== targetId
   const upToDate = !!sentId && sentId === targetId
@@ -60,7 +60,7 @@ export function SendPreAlert({
     try {
       const rec = await sendPrealert(c.id, targetId)
       setRecord(rec)
-      // the ambulance room gets no prealert.* events; refresh the case for timestamps.prealert / target
+      // the ambulance room gets no prealert.* events; refresh the case for timestamps.prealert / prealert_hospital_id
       try {
         upsertCase(qc, await getCase(c.id))
       } catch {
@@ -144,8 +144,8 @@ export function SendPreAlert({
         </div>
       ) : (
         <Text as="p" type="supporting" color="secondary">
-          Only {targetName} can open it. It carries RACE, the large-vessel flag, last known well, blood thinners, an age
-          band, the arrival time and the strategy. No name, no address, no phone number.
+          Only {targetName} can open it. It carries RACE, the large-vessel flag, last known well, blood thinners,
+          the arrival time and the strategy. No name, no address, no phone number.
         </Text>
       )}
     </div>

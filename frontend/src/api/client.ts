@@ -11,13 +11,24 @@ import type {
   Decision,
   ExtractRequest,
   ExtractResponse,
+  GeoSearchResponse,
   Hospital,
+  HospitalStatusEvent,
+  HospitalStatusResponse,
+  ListCasesQuery,
   LlmHealth,
   RaceRequest,
-  RegionCellProps,
+  RegionGrid,
   RelayRecord,
+  Scenario,
   StatusEvent,
+  TimeProfile,
+  DecisionMode,
+  UpdateCaseRequest,
 } from './types'
+
+// Moved to the contract file; re-exported so `import type { RegionGrid, Scenario } from './client'` keeps working.
+export type { RegionGrid, Scenario } from './types'
 
 // ---------- local types (not in the contract file types.ts) ----------
 
@@ -36,17 +47,6 @@ export interface Unit {
   name: string
   base_lat: number
   base_lng: number
-}
-
-export interface Scenario {
-  id: string
-  name: string
-  description: string
-  lat: number
-  lng: number
-  race: number
-  lkw_minutes_ago: number
-  anticoagulants: boolean
 }
 
 export type LedgerEvent = 'alarm' | 'routing' | 'prealert' | 'arrival' | 'needle' | 'groin'
@@ -76,14 +76,56 @@ export type GeometryQuery =
   | { from_lat: number; from_lng: number; to: string }
   | { from_hospital: string; to: string }
 
-export type RegionGrid = GeoJSON.FeatureCollection<GeoJSON.Point, RegionCellProps> & {
-  cell_size_deg: number
-}
-
 export interface RegionGridQuery {
   race?: number
   lkw_minutes_ago?: number | null
   anticoagulants?: boolean | null
+  /** Time profile; omitted = server default (realistic). The grid is always ground transport, rule mode. */
+  profile?: TimeProfile | null
+}
+
+export interface ScenarioQuery {
+  /** true = all 208 handout cases instead of the 8 SHOW cases. */
+  all?: boolean
+  profile?: TimeProfile | null
+}
+
+export interface ScenarioDecisionQuery {
+  profile?: TimeProfile | null
+  mode?: DecisionMode | null
+  /** false = ignore the case's helicopter availability. */
+  helicopter?: boolean
+}
+
+/** GET /api/stt/health — local faster-whisper status (never triggers a model load). */
+export interface SttHealth {
+  available: boolean
+  loaded: boolean
+  model: string
+  device: 'cuda' | 'cpu' | null
+  compute_type: string | null
+  language: string
+  error: string | null
+}
+
+export interface SttTranscribeOptions {
+  /** 'en' | 'de' | 'auto'; omitted = server default. */
+  language?: string
+  /** Tail (≤ 200 chars) of the transcript so far: context for Whisper. */
+  prompt?: string
+  /** Comma-separated extra hotwords (place names …). */
+  hotwords?: string
+}
+
+export interface SttTranscribeResponse {
+  text: string
+  segments: { start: number; end: number; text: string }[]
+  language: string
+  duration_s: number
+  latency_ms: number
+  model: string
+  device: string
+  is_local: boolean
 }
 
 /** `{hospital_id: public_key_b64}` */
@@ -142,9 +184,13 @@ export async function request<T>(method: string, path: string, opts: RequestOpti
     init.headers = { ...init.headers, 'Content-Type': 'application/json' }
     init.body = JSON.stringify(opts.body)
   }
+  return send<T>(buildUrl(path, opts.query), init)
+}
+
+async function send<T>(url: string, init: RequestInit): Promise<T> {
   let res: Response
   try {
-    res = await fetch(buildUrl(path, opts.query), init)
+    res = await fetch(url, init)
   } catch (err) {
     if ((err as Error)?.name === 'AbortError') throw err
     throw new ApiError(0, 'Backend not reachable', null)
@@ -174,6 +220,33 @@ export const getLlmHealth = (probe = false, signal?: AbortSignal) =>
 export const setLlmProvider = (provider: LlmProviderName) =>
   request<LlmHealth>('POST', '/api/llm/provider', { body: { provider } })
 
+// ---------- speech-to-text (local Whisper) ----------
+
+export const sttHealth = (signal?: AbortSignal) => request<SttHealth>('GET', '/api/stt/health', { signal })
+
+/**
+ * Transcribe one audio chunk (16 kHz mono PCM16 WAV) on the local Whisper server. Multipart, so it bypasses the
+ * JSON `request()` but throws the same `ApiError` (status 0 = backend not reachable, 503 = model unavailable).
+ * Audio and transcript are never logged.
+ */
+export async function sttTranscribe(
+  audio: Blob,
+  opts: SttTranscribeOptions = {},
+  signal?: AbortSignal,
+): Promise<SttTranscribeResponse> {
+  const form = new FormData()
+  form.append('file', audio, 'chunk.wav')
+  if (opts.language) form.append('language', opts.language)
+  if (opts.prompt) form.append('prompt', opts.prompt)
+  if (opts.hotwords) form.append('hotwords', opts.hotwords)
+  return send<SttTranscribeResponse>('/api/stt/transcribe', {
+    method: 'POST',
+    body: form,
+    signal,
+    headers: { Accept: 'application/json' },
+  })
+}
+
 // ---------- hospitals / units ----------
 
 export const getHospitals = (signal?: AbortSignal) => request<Hospital[]>('GET', '/api/hospitals', { signal })
@@ -191,21 +264,61 @@ export const getGeometry = (q: GeometryQuery, signal?: AbortSignal) =>
 export const getRegionGrid = (q: RegionGridQuery = {}, signal?: AbortSignal) =>
   request<RegionGrid>('GET', '/api/region/grid', { query: { ...q }, signal })
 
-export const getScenarios = (signal?: AbortSignal) => request<Scenario[]>('GET', '/api/region/scenarios', { signal })
+/** The 8 handout SHOW cases (or all 208 with `{all: true}`). `lkw_minutes_ago` is at the scene decision point. */
+export const getScenarios = (q: ScenarioQuery = {}, signal?: AbortSignal) =>
+  request<Scenario[]>('GET', '/api/region/scenarios', { query: { all: q.all ? 1 : undefined, profile: q.profile }, signal })
+
+/** All 208 handout cases (`showcase` true = only SHOW, false = only SYN). */
+export const getAllScenarios = (q: { showcase?: boolean; profile?: TimeProfile | null } = {}, signal?: AbortSignal) =>
+  request<Scenario[]>('GET', '/api/scenarios', { query: { ...q }, signal })
+
+export const getScenario = (caseId: string, profile?: TimeProfile | null, signal?: AbortSignal) =>
+  request<Scenario>('GET', `/api/scenarios/${enc(caseId)}`, { query: { profile }, signal })
+
+/** Engine decision for one handout case at the scene decision point. */
+export const getScenarioDecision = (caseId: string, q: ScenarioDecisionQuery = {}, signal?: AbortSignal) =>
+  request<Decision>('GET', `/api/scenarios/${enc(caseId)}/decision`, { query: { ...q }, signal })
 
 // ---------- triage ----------
 
 export const extract = (req: ExtractRequest, signal?: AbortSignal) =>
   request<ExtractResponse>('POST', '/api/triage/extract', { body: req, signal })
 
+// ---------- geocoding ----------
+
+/**
+ * Address search (Saxony-Anhalt). Candidates come back best first; `precision` says whether the pin is the exact
+ * house, only the street or only the town. The query text is a call address, so it is never logged here either.
+ */
+export const geoSearch = (q: string, limit = 5, signal?: AbortSignal) =>
+  request<GeoSearchResponse>('GET', '/api/geo/search', { query: { q, limit }, signal })
+
 // ---------- cases ----------
 
-export const listCases = (signal?: AbortSignal) => request<Case[]>('GET', '/api/cases', { signal })
+/**
+ * Dispatch: `listCases(signal)` -> every case. Ambulance: `listCases({ unit_id }, signal)` -> only that
+ * unit's cases (server-side filter, so other crews' addresses/callback numbers never reach the page).
+ */
+export function listCases(signal?: AbortSignal): Promise<Case[]>
+export function listCases(params?: ListCasesQuery, signal?: AbortSignal): Promise<Case[]>
+export function listCases(a?: ListCasesQuery | AbortSignal, b?: AbortSignal): Promise<Case[]> {
+  const isSignal = typeof AbortSignal !== 'undefined' && a instanceof AbortSignal
+  const params = isSignal ? undefined : (a as ListCasesQuery | undefined)
+  const signal = isSignal ? (a as AbortSignal) : b
+  return request<Case[]>('GET', '/api/cases', { query: { unit_id: params?.unit_id ?? undefined }, signal })
+}
 
 export const getCase = (caseId: string, signal?: AbortSignal) =>
   request<Case>('GET', `/api/cases/${enc(caseId)}`, { signal })
 
 export const createCase = (req: CreateCaseRequest) => request<Case>('POST', '/api/cases', { body: req })
+
+/**
+ * Correct LKW / anticoagulants / age / location / routing options. `null` resets a fact to unknown (or a routing
+ * option to the server default); omitted keys stay. The server re-decides and emits `case.updated`.
+ */
+export const patchCase = (caseId: string, body: UpdateCaseRequest) =>
+  request<Case>('PATCH', `/api/cases/${enc(caseId)}`, { body })
 
 export const dispatchCase = (caseId: string, unitId: string) =>
   request<Case>('POST', `/api/cases/${enc(caseId)}/dispatch`, { body: { unit_id: unitId } })
@@ -219,6 +332,7 @@ export const sendPrealert = (caseId: string, hospitalId?: string | null) =>
     body: hospitalId ? { hospital_id: hospitalId } : {},
   })
 
+/** Crew / dispatch status event. Returns the full Case — do NOT use from the hospital page (see hospitalStatus). */
 export const postStatus = (caseId: string, event: StatusEvent, at?: string | null) =>
   request<Case>('POST', `/api/cases/${enc(caseId)}/status`, { body: at ? { event, at } : { event } })
 
@@ -238,6 +352,15 @@ export const getPubkeys = (signal?: AbortSignal) => request<PubkeyMap>('GET', '/
 
 export const getLedger = (signal?: AbortSignal) => request<LedgerEntry[]>('GET', '/api/prealerts/ledger', { signal })
 
+/**
+ * Hospital milestone (arrived / needle / groin). 403 unless `hospitalId` is the pre-alerted hospital.
+ * Returns only `{case_id, event, at, digest}` — the hospital browser never receives the Case.
+ */
+export const hospitalStatus = (caseId: string, hospitalId: string, event: HospitalStatusEvent, at?: string | null) =>
+  request<HospitalStatusResponse>('POST', `/api/prealerts/${enc(caseId)}/status`, {
+    body: at ? { hospital_id: hospitalId, event, at } : { hospital_id: hospitalId, event },
+  })
+
 /** Dev mock only (health.demo): the demo secret key of a hospital. A real backend never serves secret keys. */
 export const getDemoKey = (hospitalId: string) =>
   request<{ hospital_id: string; secret_key_b64: string }>('GET', `/api/dev/demo-key/${enc(hospitalId)}`)
@@ -247,13 +370,16 @@ export const getDemoKey = (hospitalId: string) =>
 export const queryKeys = {
   health: ['health'] as const,
   llmHealth: ['llm-health'] as const,
+  sttHealth: ['stt-health'] as const,
   hospitals: ['hospitals'] as const,
   units: ['units'] as const,
-  scenarios: ['scenarios'] as const,
+  scenarios: (q: ScenarioQuery = {}) => ['scenarios', q] as const,
   cases: ['cases'] as const,
   case: (id: string) => ['cases', id] as const,
+  unitCases: (unitId: string) => ['cases', 'unit', unitId] as const,
   prealerts: (hospitalId?: string | null) => ['prealerts', hospitalId ?? 'all'] as const,
   pubkeys: ['pubkeys'] as const,
   ledger: ['ledger'] as const,
   regionGrid: (q: RegionGridQuery) => ['region-grid', q] as const,
+  geoSearch: (q: string, limit = 5) => ['geo-search', q, limit] as const,
 }

@@ -7,7 +7,7 @@ import { decide, regionGrid } from './engine.ts'
 import { extractTriage } from './triage.ts'
 
 const NOW = '2026-12-04T14:00:00.000Z'
-const label = { dispatcher: 'Leitstelle', caller: 'Anrufer' } as const
+const label = { dispatcher: 'Dispatcher', caller: 'Caller' } as const
 
 function script(file: string) {
   const raw = JSON.parse(readFileSync(new URL(`../src/stt/scripts/${file}`, import.meta.url), 'utf8'))
@@ -46,6 +46,7 @@ assert.equal(halle.extraction.onset_witnessed, false)
 assert.equal(halle.extraction.stroke_signs.neglect, true)
 assert.equal(halle.extraction.anticoagulants, true)
 assert.equal(halle.extraction.location_text, 'Reilstraße 5, Halle')
+assert.equal(halle.lkw_iso != null, true)
 
 const empty = extractTriage('', NOW)
 assert.equal(empty.ask_next[0].field, 'location')
@@ -56,6 +57,17 @@ const anti = decide({ lat: 51.8331, lng: 10.7902, race: 6, lkw_minutes_ago: 60, 
 assert.equal(anti.recommended, 'mothership')
 assert.equal(anti.lysis_possible, false)
 assert.equal(decide({ lat: 52.0189, lng: 11.7372, race: 6 }).recommended_hospital_id, 'UKMD')
+
+// Salzwedel RACE 7 (docs/scenario-numbers.md): ground in rule mode -> Gardelegen, by helicopter -> a Magdeburg hub.
+const sawGround = decide({ lat: 52.8545, lng: 11.1596, race: 7, lkw_minutes_ago: 40, phase: 'scene' })
+assert.equal(sawGround.nearest_stroke_unit_id, 'GA')
+assert.equal(sawGround.recommended_hospital_id, 'GA')
+const sawHeli = decide({ lat: 52.8545, lng: 11.1596, race: 7, lkw_minutes_ago: 40, phase: 'scene', helicopter_available: true })
+assert.equal(sawHeli.recommended, 'mothership')
+assert.equal(sawHeli.recommended_transport_mode, 'air')
+assert.ok(['KMD', 'UKMD'].includes(sawHeli.recommended_hospital_id), sawHeli.recommended_hospital_id)
+assert.ok(sawHeli.p_lvo != null && sawHeli.p_lvo > 0.4 && sawHeli.p_lvo < 0.6)
+assert.ok(decide({ lat: 52.59, lng: 11.88, race: 8, lkw_minutes_ago: 500, phase: 'scene' }).flags?.includes('late_window_requires_advanced_imaging'))
 
 const grid = regionGrid(7, 60, false)
 assert.ok(grid.features.length > 300, `grid has ${grid.features.length} cells`)
@@ -70,7 +82,7 @@ const decision = decide({ lat: 52.85, lng: 11.15, race: 6, lkw_minutes_ago: 50, 
 const kase = {
   id: 'TIB-TEST01', status: 'on_scene', location: { lat: 52.85, lng: 11.15 }, address_text: null, callback_number: null,
   extraction: saw.extraction, lkw_iso: lkw, anticoagulants: false, age: 78, race_items: null, race_score: 6, unit_id: 'RTW-SAW-1',
-  decision, target_hospital_id: null,
+  decision, target_hospital_id: null, prealert_hospital_id: null,
   timestamps: { call: NOW, dispatched: NOW, on_scene: NOW, prealert: null, arrived: null, needle: null, groin: null },
 } satisfies Case
 const ask = (q: string, vitals = {}) => assistantReply(kase, [{ role: 'user', content: q }], vitals, Date.parse(NOW))
@@ -81,5 +93,9 @@ assert.match(handover.reply, /RACE 6, occlusion suspected/)
 assert.match(handover.reply, /sugar 112 mg\/dL/)
 assert.ok(!handover.suggestions.includes('What should I tell the hospital?'), 'no follow-up repeats the question')
 assert.match(ask('hello').reply, /explain/)
+// Pre-alerted elsewhere: the handover names where the crew is heading, the why names the engine's pick and the reroute.
+const elsewhere = { ...kase, prealert_hospital_id: 'TEST-H' }
+assert.match(assistantReply(elsewhere, [{ role: 'user', content: 'What should I tell the hospital?' }], {}, Date.parse(NOW)).reply, /^\*\*For TEST-H\*\*/)
+assert.match(assistantReply(elsewhere, [{ role: 'user', content: 'Why this hospital?' }], {}, Date.parse(NOW)).reply, /The pre-alert went to \*\*TEST-H\*\*/)
 
 console.log(`mock selfcheck ok: 4 scripts, routing rules, ${grid.features.length} grid cells, assistant answers`)

@@ -1,0 +1,50 @@
+# Time profiles for the decision engine (minutes unless noted). Editable without code changes;
+# restart the backend afterwards. Source: challenge handout time-targets.json / primer section 04
+# (backend/data/handouts/, retrieved 2026-12-04). constants_version = "<profile>:<sha256(file)[:12]>".
+#
+# Two profiles, selectable per request (DecideRequest.profile) or globally (TIME_PROFILE, default realistic):
+#   target    = the guideline targets of the primer (best case)
+#   realistic = the slow ends / real-world medians the primer quotes (DIDO "often exceeds two hours")
+#
+# transfer_overhead_min is 0 in both profiles: door-in-door-out (DIDO) already measures arrival at the first
+# hospital until the patient leaves it, which includes ordering and loading the secondary transport.
+# The field is kept only for sensitivity runs.
+
+common:
+  door_to_needle_min: 30               # primer: target < 30 (guideline max 60; good German units 20-30)
+  door_to_needle_guideline_max_min: 60 # documented only, not used by the engine
+  lysis_window_min: 270                # 4.5 h from onset / last-known-well
+  thrombectomy_simple_window_min: 360  # 6 h standard window
+  thrombectomy_window_min: 1440        # up to 24 h for selected patients (late window: advanced imaging)
+  ambulance_speed_factor: 0.85         # emergency driving ~10-20 % faster than the OSRM car estimate
+  transfer_overhead_min: 0             # included in DIDO (see above)
+  max_needle_delay_min: 30             # rule mode: max extra thrombolysis delay accepted to go direct (team choice)
+  race_lvo_threshold: 5                # RACE >= 5 suggests LVO
+  # Helicopter (primer P4; time-targets.json helicopter_assumption). Air leg =
+  #   dispatch_and_liftoff + straight-line km / cruise * 60 + landing_to_door.
+  # Assumption: the 10 min dispatch-and-liftoff also covers reaching the scene (no separate approach flight).
+  helicopter_cruise_kmh: 220
+  helicopter_dispatch_and_liftoff_min: 10
+  helicopter_landing_to_door_min: 5
+  helicopter_min_gain_min: 10          # team choice: fly only if it beats the road by >= 10 min (no heli for 2 min)
+  # LVO probability from RACE (primer P2), see app/routing/lvo.py. NOT fitted on ground truth: derived from the
+  # handout's stated RACE >= 5 sensitivity / specificity and the LVO share among suspected strokes.
+  lvo_sensitivity: 0.84
+  lvo_specificity: 0.73
+  lvo_prevalence: 0.25
+
+profiles:
+  target:
+    response_to_scene_min: 10          # primer: drive-out typically 10-15 min (fast end)
+    on_scene_min: 15                   # primer: 15-20
+    door_to_needle_min: 30
+    door_to_groin_direct_min: 60       # primer: 60-90 for direct arrivals
+    door_to_groin_transfer_min: 30     # announced transfers: 30-45
+    door_in_door_out_min: 60           # primer target < 60
+  realistic:
+    response_to_scene_min: 15          # primer: 10-15 (slow end); per-case DecideRequest.response_min overrides
+    on_scene_min: 20
+    door_to_needle_min: 30             # target kept; the guideline maximum would be 60
+    door_to_groin_direct_min: 90
+    door_to_groin_transfer_min: 45
+    door_in_door_out_min: 120          # real-world median "often exceeds two hours"

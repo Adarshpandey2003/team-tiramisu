@@ -38,8 +38,8 @@ for (const u of UNITS) {
 }
 
 const saw = planTrip({ lat: 52.85, lng: 11.15 }, HOSPITALS)
-check(saw?.su?.id === 'UEL', 'Salzwedel: nearest stroke unit is Uelzen')
-check(saw?.tc.id === 'KWOB', 'Salzwedel: nearest thrombectomy is Wolfsburg')
+check(saw?.su?.id === 'GA', 'Salzwedel: nearest stroke unit is Gardelegen')
+check(saw?.tc.id === 'KMD', 'Salzwedel: nearest thrombectomy is Klinikum Magdeburg')
 check(planTrip({ lat: 52, lng: 11 }, HOSPITALS.filter((h) => !h.thrombectomy)) === null, 'no centre, no trip')
 
 const grid = regionGrid(7, 60, false)

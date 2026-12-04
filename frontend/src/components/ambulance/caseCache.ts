@@ -26,21 +26,28 @@ export function asCase(v: unknown): Case | null {
   return typeof c.id === 'string' && typeof c.status === 'string' && !!c.location && !!c.timestamps ? (c as Case) : null
 }
 
-/** Insert or replace a case in the list cache and the single-case cache. */
+const upsert = (c: Case) => (prev: Case[] | undefined) => {
+  if (!prev) return prev // list not loaded yet: the next fetch brings it
+  const i = prev.findIndex((p) => p.id === c.id)
+  if (i === -1) return [...prev, c]
+  const next = prev.slice()
+  next[i] = c
+  return next
+}
+
+/** Prefix of every per-unit list (queryKeys.unitCases). */
+const UNIT_LISTS = ['cases', 'unit'] as const
+
+/** Insert or replace a case in the list caches (all cases + per-unit lists) and the single-case cache. */
 export function upsertCase(qc: QueryClient, c: Case): void {
   qc.setQueryData(queryKeys.case(c.id), c)
-  qc.setQueryData<Case[]>(queryKeys.cases, (prev) => {
-    if (!prev) return prev // list not loaded yet: the next fetch brings it
-    const i = prev.findIndex((p) => p.id === c.id)
-    if (i === -1) return [...prev, c]
-    const next = prev.slice()
-    next[i] = c
-    return next
-  })
+  qc.setQueryData<Case[]>(queryKeys.cases, upsert(c))
+  qc.setQueriesData<Case[]>({ queryKey: UNIT_LISTS }, upsert(c))
 }
 
 /** Remove an erased case everywhere. */
 export function removeCase(qc: QueryClient, caseId: string): void {
   qc.removeQueries({ queryKey: queryKeys.case(caseId), exact: true })
   qc.setQueryData<Case[]>(queryKeys.cases, (prev) => prev?.filter((p) => p.id !== caseId))
+  qc.setQueriesData<Case[]>({ queryKey: UNIT_LISTS }, (prev) => prev?.filter((p) => p.id !== caseId))
 }

@@ -26,7 +26,10 @@ export interface SttProvider {
   /** True when no audio/transcript leaves the device (on-device recognition, scripted replay, local whisper). */
   readonly isLocal: boolean
   start(onText: (t: SttText) => void, handlers?: SttHandlers): Promise<void>
+  /** Graceful stop: may still deliver final text (e.g. phrases already recorded) before `onEnd`. */
   stop(): void
+  /** Hard stop: drop pending work immediately (new call / unmount). Defaults to `stop()` when absent. */
+  abort?(): void
 }
 
 export type SttErrorCode =
@@ -36,6 +39,8 @@ export type SttErrorCode =
   | 'network'
   | 'language-not-supported'
   | 'not-enabled'
+  /** The local STT service exists but cannot transcribe (model missing / failed to load / disabled). */
+  | 'unavailable'
   | 'aborted'
   | 'unknown'
 
@@ -49,7 +54,7 @@ export class SttError extends Error {
   }
 }
 
-/** Synthetic German emergency call used by the scripted replay (`stt/scripts/*.json`). */
+/** Synthetic English emergency call used by the scripted replay (`stt/scripts/*.json`). */
 export interface CallScript {
   id: string
   title: string

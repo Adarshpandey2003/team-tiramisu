@@ -25,9 +25,11 @@ export function useUnitCases(unitId: string): UnitCases {
   const qc = useQueryClient()
   const [gone, setGone] = useState<UnitCases['gone']>([])
 
+  // Server-side filter: other crews' addresses and callback numbers never reach this page.
   const query = useQuery({
-    queryKey: queryKeys.cases,
-    queryFn: ({ signal }) => listCases(signal),
+    queryKey: queryKeys.unitCases(unitId),
+    queryFn: ({ signal }) => listCases({ unit_id: unitId }, signal),
+    enabled: !!unitId,
     refetchInterval: 30_000, // safety net in case a socket event is missed
   })
 
@@ -35,7 +37,7 @@ export function useUnitCases(unitId: string): UnitCases {
     (e: WsEvent) => {
       if (e.type === 'hello') {
         // events sent while we were offline are not replayed -> refetch
-        qc.invalidateQueries({ queryKey: queryKeys.cases })
+        qc.invalidateQueries({ queryKey: queryKeys.unitCases(unitId) })
         return
       }
       if (e.type === 'case.deleted') {

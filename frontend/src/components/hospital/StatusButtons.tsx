@@ -2,10 +2,10 @@ import { Button } from '@astryxdesign/core/Button'
 import { Icon } from '@astryxdesign/core/Icon'
 import { Text } from '@astryxdesign/core/Text'
 import { Activity, Check, DoorOpen, Syringe } from 'lucide-react'
-import type { StatusEvent } from '../../api/types'
+import type { HospitalStatusEvent, StatusEvent } from '../../api/types'
 import { fmtTime, toMs } from '../../lib/format'
 
-export type HospitalStatusEvent = Extract<StatusEvent, 'arrived' | 'needle' | 'groin'>
+export type { HospitalStatusEvent }
 
 const HOSPITAL_EVENTS: { event: HospitalStatusEvent; label: string; done: string; icon: typeof DoorOpen; logs: string }[] = [
   { event: 'arrived', label: 'Patient arrived', done: 'Arrived', icon: DoorOpen, logs: 'the door time' },
@@ -24,7 +24,7 @@ export interface StatusButtonsProps {
 
 const minutesBetween = (from: string, to: string) => Math.round((toMs(to) - toMs(from)) / 60000)
 
-/** Door, needle and groin times: posted to the case and recorded on the ledger. The next step is the dark button. */
+/** Door, needle and groin times: posted via the hospital status endpoint (minimal reply) and recorded on the ledger. The next step is the dark button. */
 export function StatusButtons({ status, pendingEvent, error, onEvent, canGroin }: StatusButtonsProps) {
   const events = HOSPITAL_EVENTS.filter((e) => canGroin || e.event !== 'groin')
   const nextIdx = status.arrived ? events.findIndex((e) => !status[e.event]) : 0

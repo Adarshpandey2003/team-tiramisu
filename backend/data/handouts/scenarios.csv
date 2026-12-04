@@ -1,0 +1,209 @@
+case_id,showcase,title,lat,lng,nearest_town,km_to_town_centre,call_time,daylight,weather,helicopter_available,onset_known,onset_to_call_min,last_known_well_to_call_min,ambulance_response_min,race_facial,race_arm,race_leg,race_gaze,race_aphasia,race_agnosia,race_score,weak_side,story,nearest_center,nearest_center_km,nearest_hub,nearest_hub_km
+SHOW-01,true,"Northern Altmark, no hub nearby",52.8712,11.0874,Salzwedel,4.8,10:40,true,overcast,true,true,35,35,14,2,2,1,1,1,0,7,right,"Farm road west of Salzwedel. The nearest thrombectomy center is about 85 km away in a straight line, well over an hour by road. Gardelegen and Wolfsburg are closer but give thrombolysis only. Helicopter available.",GA,43.6,KMD,86.2
+SHOW-02,true,Harz at night,51.7731,10.9302,Blankenburg (Harz),3.3,23:15,false,fog,false,true,20,20,16,2,2,2,1,0,1,8,left,"Village in the Harz, foggy night, no helicopter. Wernigerode (regional unit) is close; Magdeburg and Halle are about an hour by road.",WR,12.7,UKMD,59.7
+SHOW-03,true,Close to the hub,52.0158,11.7402,Schönebeck (Elbe),0.5,14:05,true,clear,true,true,25,25,8,2,2,2,1,2,0,9,right,Town next to Magdeburg. Control case: going straight to the thrombectomy center should cost almost nothing.,UKMD,12.7,UKMD,12.7
+SHOW-04,true,"Southern border, two states away",51.0412,12.1501,Zeitz,1.1,17:30,false,rain,false,true,50,50,11,1,2,1,1,0,0,5,left,"Zeitz in the far south. Naumburg (regional) or the Halle hubs. Real crews might also cross into Saxony or Thuringia; the list stops at the state border, so treat that as an extension.",NMB,27,BGH,48
+SHOW-05,true,"Mild stroke, far east",51.7958,12.9701,Jessen (Elster),0.8,09:20,true,overcast,true,true,70,70,13,1,1,0,0,1,0,3,right,"Low RACE score, eastern edge of the state. Thrombolysis is the treatment that matters, so speed to the nearest stroke unit counts most.",DE,53.2,DE,53.2
+SHOW-06,true,Wake-up stroke,52.5931,11.881,Stendal,2.1,06:45,false,clear,false,false,,470,9,2,2,2,1,1,0,8,right,"Found with symptoms on waking, last seen well at bedtime almost eight hours ago. Outside the standard thrombolysis window; only late-window thrombectomy is still possible.",SDL,2.8,KMD,52.6
+SHOW-07,true,"Looks like LVO, is not",51.8062,11.7194,Bernburg,1.8,12:10,true,clear,true,true,15,15,7,1,2,2,1,0,0,6,left,High RACE score in Bernburg (regional unit in town). Ground truth is a stroke mimic: this is the cost side of routing on the score.,BBG,2.9,DE,32.9
+SHOW-08,true,"Bleeding, not clot",51.9045,11.0611,Halberstadt,1.4,19:50,false,rain,false,true,10,10,10,2,2,2,1,1,0,8,right,"Severe deficit, evening. Only the CT will show it is a hemorrhage. Your tool cannot know this in the field.",WR,21,UKMD,44
+SYN-001,false,,51.14956,11.95801,Weißenfels,5.7,14:22,true,overcast,true,true,409,409,14,1,2,1,1,2,0,7,right,,NMB,10.1,BGH,34.6
+SYN-002,false,,52.13433,11.60964,Magdeburg,2,12:55,true,overcast,true,true,501,501,8,2,2,0,0,2,0,6,right,,KMD,3.1,KMD,3.1
+SYN-003,false,,51.17842,11.90825,Weißenfels,4.8,03:17,false,clear,false,true,118,118,13,1,2,1,1,0,1,6,left,,NMB,6.8,BGH,31.8
+SYN-004,false,,51.19792,11.96909,Weißenfels,0.3,11:10,true,clear,true,true,263,263,5,2,1,2,0,0,1,6,left,,NMB,11.5,BGH,29.2
+SYN-005,false,,52.10237,11.65797,Magdeburg,2.9,10:03,true,clear,true,true,73,73,9,2,2,1,0,0,2,7,left,,UKMD,2.7,UKMD,2.7
+SYN-006,false,,52.60631,12.04375,Tangermünde,8.3,16:55,false,clear,false,true,74,74,21,0,1,1,0,0,0,2,left,,SDL,12.9,KMD,59
+SYN-007,false,,51.47918,11.9672,Halle (Saale),0.4,10:08,true,clear,false,true,71,71,8,0,0,0,0,1,0,1,right,,BGH,2.4,BGH,2.4
+SYN-008,false,,51.88754,11.03257,Halberstadt,1.3,13:57,true,overcast,true,true,245,245,9,2,1,0,0,1,0,4,right,,WR,18.5,UKMD,46.7
+SYN-009,false,,51.76469,11.96453,Köthen,1.5,12:32,true,fog,false,true,17,17,11,1,0,2,1,0,1,5,left,,BBG,15.9,DE,17
+SYN-010,false,,51.49752,12.02046,Halle (Saale),3.9,22:40,false,snow,false,true,125,125,15,1,2,2,1,0,1,7,left,,BGH,4.8,BGH,4.8
+SYN-011,false,,51.80273,12.24707,Dessau-Roßlau,3.5,21:59,false,overcast,false,true,28,28,10,2,0,0,0,0,0,2,right,,DE,3.7,DE,3.7
+SYN-012,false,,51.76947,10.92274,Blankenburg (Harz),3.9,10:32,true,clear,true,true,108,108,11,1,0,0,1,0,0,2,right,,WR,12.5,UKMD,60.4
+SYN-013,false,,51.86538,12.24279,Dessau-Roßlau,3.5,17:50,false,overcast,false,true,52,52,10,1,0,0,1,0,0,2,right,,DE,6.3,DE,6.3
+SYN-014,false,,51.37446,11.60352,Querfurt,1,07:18,false,clear,false,true,67,67,13,0,0,0,0,0,0,0,,,MMH,23.8,MMH,23.8
+SYN-015,false,,51.79029,10.94737,Blankenburg (Harz),1.1,09:24,true,rain,true,true,155,155,6,0,0,0,0,0,0,0,,,WR,12.8,UKMD,57.6
+SYN-016,false,,51.65317,11.53327,Hettstedt,1.5,03:39,false,clear,false,false,,349,12,0,1,0,0,1,0,2,right,,BBG,20,MMH,29
+SYN-017,false,,51.69308,12.29314,Bitterfeld-Wolfen,8,17:20,false,clear,false,true,38,38,21,2,0,0,0,0,0,2,right,,DE,15.2,DE,15.2
+SYN-018,false,,52.81167,12.09333,Havelberg,1.9,21:32,false,rain,false,true,50,50,11,1,2,1,0,0,1,5,left,,SDL,27.5,KMD,80.6
+SYN-019,false,,51.31849,11.93673,Merseburg,5.6,14:26,true,fog,false,true,109,109,17,0,0,0,0,0,0,0,,,BGH,16.1,BGH,16.1
+SYN-020,false,,52.03735,11.20159,Oschersleben,1.8,12:35,true,overcast,true,true,109,109,10,0,0,1,1,1,0,3,right,,HE,25.7,KMD,29.2
+SYN-021,false,,51.6197,12.31073,Bitterfeld-Wolfen,1.1,16:33,false,snow,false,false,,224,8,2,2,2,1,2,0,9,right,,DE,23.2,DE,23.2
+SYN-022,false,,51.94683,12.04379,Zerbst,3.5,21:50,false,overcast,false,true,59,59,14,0,0,0,0,0,0,0,,,DE,18,DE,18
+SYN-023,false,,52.02181,11.72421,Schönebeck (Elbe),0.8,07:11,false,rain,false,true,118,118,10,0,1,0,0,0,0,1,left,,UKMD,11.5,UKMD,11.5
+SYN-024,false,,51.2056,11.95562,Weißenfels,1.1,18:26,false,clear,false,true,27,27,7,1,0,1,1,1,0,4,right,,NMB,11,BGH,28.4
+SYN-025,false,,52.10813,11.22939,Oschersleben,8.7,22:32,false,overcast,false,true,149,149,16,2,2,2,1,0,2,9,left,,HE,20.9,KMD,24.7
+SYN-026,false,,51.51547,11.96188,Halle (Saale),3.7,12:23,true,clear,true,true,25,25,13,1,0,0,0,0,0,1,right,,UKH,2.4,UKH,2.4
+SYN-027,false,,51.20933,11.9777,Weißenfels,1.2,12:57,true,snow,false,true,94,94,6,2,0,0,0,1,0,3,right,,NMB,12.6,BGH,27.9
+SYN-028,false,,51.8461,10.80755,Wernigerode,2,16:26,false,clear,false,false,,277,14,0,1,0,0,0,0,1,right,,WR,2.4,UKMD,62.4
+SYN-029,false,,51.75826,11.45085,Aschersleben,0.7,09:51,true,clear,true,true,112,112,9,1,2,2,1,0,2,8,left,,BBG,19.8,UKMD,39.9
+SYN-030,false,,52.02376,11.63633,Schönebeck (Elbe),6.7,06:10,false,clear,false,true,103,103,11,0,2,1,1,2,0,6,right,,UKMD,8.8,UKMD,8.8
+SYN-031,false,,51.62393,12.30411,Bitterfeld-Wolfen,1.5,08:57,true,snow,false,true,36,36,7,1,0,0,1,0,0,2,left,,DE,22.6,DE,22.6
+SYN-032,false,,51.8917,12.52977,Coswig (Anhalt),5.5,10:49,true,clear,true,true,146,146,16,2,2,1,1,2,0,8,right,,DE,24.3,DE,24.3
+SYN-033,false,,51.80083,12.93366,Jessen (Elster),1.9,16:10,false,overcast,false,true,38,38,8,2,2,1,1,0,2,8,left,,DE,50.6,DE,50.6
+SYN-034,false,,51.79597,11.61839,Staßfurt,7,10:14,true,fog,false,true,77,77,12,1,2,0,1,0,0,4,right,,BBG,8.2,UKMD,34
+SYN-035,false,,52.88257,11.40767,Arendsee,5.4,02:10,false,overcast,false,false,,316,18,2,2,2,1,2,0,9,right,,GA,40.1,KMD,81.6
+SYN-036,false,,52.47421,10.96783,Oebisfelde,4.6,13:00,true,rain,false,true,6,6,17,1,1,1,0,0,0,3,left,,WOB,15.1,KMD,54.7
+SYN-037,false,,51.84318,11.59455,Staßfurt,1.5,08:51,true,clear,false,true,31,31,13,1,1,1,1,0,2,6,left,,BBG,11.8,UKMD,28.8
+SYN-038,false,,51.45454,12.00326,Halle (Saale),3.9,08:55,true,overcast,true,true,87,87,9,2,1,0,1,0,1,5,left,,BGH,1.4,BGH,1.4
+SYN-039,false,,52.13738,11.62852,Magdeburg,1.9,05:58,false,clear,false,true,85,85,8,1,1,0,0,0,2,4,left,,KMD,3.8,KMD,3.8
+SYN-040,false,,51.72016,12.46354,Gräfenhainichen,1.1,08:01,false,rain,false,true,53,53,9,2,0,0,1,1,0,4,right,,DE,21.2,DE,21.2
+SYN-041,false,,51.80352,12.22832,Dessau-Roßlau,3.5,22:24,false,clear,false,false,,342,13,2,1,1,0,0,1,5,left,,DE,2.5,DE,2.5
+SYN-042,false,,51.90236,10.80913,Wernigerode,7.6,15:18,true,clear,true,true,67,67,16,0,0,0,0,0,1,1,left,,WR,7.7,UKMD,59.7
+SYN-043,false,,52.06915,11.80245,Schönebeck (Elbe),7.5,18:36,false,rain,false,true,181,181,14,1,1,1,1,0,0,4,left,,UKMD,13.1,UKMD,13.1
+SYN-044,false,,52.4463,11.40098,Gardelegen,8.9,13:29,true,snow,false,false,,251,16,2,2,2,1,1,0,8,right,,GA,8.6,KMD,34.5
+SYN-045,false,,51.15717,11.71539,Naumburg,6.6,09:19,true,clear,true,false,,241,13,2,2,1,1,2,0,8,right,,NMB,6.9,BGH,38.6
+SYN-046,false,,51.46922,11.31014,Sangerhausen,1,08:26,true,clear,true,true,222,222,13,0,1,0,0,0,0,1,right,,MMH,39.4,MMH,39.4
+SYN-047,false,,51.37393,11.57732,Querfurt,1.9,17:44,false,clear,false,true,39,39,7,1,2,2,0,0,2,7,left,,MMH,25.3,MMH,25.3
+SYN-048,false,,52.51854,11.39957,Gardelegen,0.9,18:06,false,overcast,false,false,,297,7,0,1,1,0,0,1,3,left,,GA,1.3,KMD,42.1
+SYN-049,false,,51.50883,11.94516,Halle (Saale),3.4,07:23,false,overcast,false,true,157,157,5,0,0,0,1,0,0,1,left,,UKH,1,UKH,1
+SYN-050,false,,51.90063,12.44461,Coswig (Anhalt),1.7,15:05,true,rain,false,true,73,73,7,2,1,2,0,1,0,6,right,,DE,19.4,DE,19.4
+SYN-051,false,,51.47306,11.9607,Halle (Saale),1.2,10:15,true,snow,false,true,50,50,13,2,0,0,0,1,0,3,right,,BGH,2.2,BGH,2.2
+SYN-052,false,,51.52148,11.51886,Lutherstadt Eisleben,2,09:01,true,overcast,false,true,69,69,11,0,2,1,0,0,0,3,right,,MMH,24.9,MMH,24.9
+SYN-053,false,,51.80751,12.44335,Coswig (Anhalt),8.7,10:32,true,snow,false,true,53,53,13,2,2,2,1,1,0,8,right,,DE,16.9,DE,16.9
+SYN-054,false,,52.7971,11.74522,Osterburg,1.2,14:52,true,rain,true,true,39,39,6,0,1,1,0,0,1,3,left,,SDL,21.8,KMD,72
+SYN-055,false,,51.90154,12.44022,Coswig (Anhalt),1.9,17:31,false,snow,false,true,286,286,10,1,2,0,0,0,0,3,left,,DE,19.2,DE,19.2
+SYN-056,false,,52.21525,11.64164,Wolmirstedt,3.8,02:05,false,clear,false,true,74,74,9,1,2,2,0,0,2,7,left,,KMD,7.7,KMD,7.7
+SYN-057,false,,52.59656,11.84438,Stendal,1.4,20:26,false,clear,false,true,34,34,8,2,2,2,1,0,1,8,left,,SDL,1.8,KMD,52
+SYN-058,false,,51.8141,12.21072,Dessau-Roßlau,3.1,13:20,true,clear,true,true,75,75,12,2,2,1,1,2,0,8,right,,DE,0.9,DE,0.9
+SYN-059,false,,51.98878,12.10495,Zerbst,2.9,14:49,true,rain,true,false,,212,8,0,1,0,0,0,0,1,right,,DE,20.2,DE,20.2
+SYN-060,false,,51.19532,11.96524,Weißenfels,0.6,11:30,true,clear,true,true,71,71,11,0,0,0,0,0,0,0,,,NMB,11.2,BGH,29.5
+SYN-061,false,,52.25372,11.62104,Wolmirstedt,0.8,20:22,false,snow,false,true,156,156,15,1,2,1,1,2,0,7,right,,KMD,11.1,KMD,11.1
+SYN-062,false,,51.18688,11.90124,Weißenfels,4.9,20:03,false,clear,false,true,67,67,15,1,2,2,1,0,1,7,left,,NMB,6.7,BGH,31
+SYN-063,false,,52.10073,11.63629,Magdeburg,2.3,15:05,true,clear,true,true,65,65,9,0,0,0,1,0,1,2,left,,UKMD,1.2,UKMD,1.2
+SYN-064,false,,51.78941,11.01968,Blankenburg (Harz),4,16:12,false,clear,false,false,,366,14,0,0,1,0,2,0,3,right,,WR,17.5,UKMD,53.8
+SYN-065,false,,52.0096,11.22529,Oschersleben,2.3,20:19,false,clear,false,true,28,28,9,2,2,1,1,2,0,8,right,,UKMD,28.8,UKMD,28.8
+SYN-066,false,,52.09008,11.47462,Wanzleben,4,17:06,false,clear,false,true,133,133,8,1,0,2,1,2,0,6,right,,UKMD,9.9,UKMD,9.9
+SYN-067,false,,51.89079,11.02754,Halberstadt,1.4,18:47,false,overcast,false,true,428,428,11,2,1,0,0,2,0,5,right,,WR,18.3,UKMD,46.8
+SYN-068,false,,51.45765,11.95797,Halle (Saale),2.9,21:44,false,overcast,false,true,149,149,14,2,2,0,1,2,0,7,right,,BGH,1.9,BGH,1.9
+SYN-069,false,,51.66271,11.50701,Hettstedt,1.4,19:14,false,rain,false,false,,227,12,1,1,0,0,0,1,3,left,,BBG,20.6,MMH,31.1
+SYN-070,false,,51.16331,11.80433,Naumburg,1.4,17:21,false,overcast,false,true,110,110,12,0,1,2,1,0,0,4,left,,NMB,0.7,BGH,35.3
+SYN-071,false,,52.81318,12.06381,Havelberg,1.5,19:14,false,fog,false,true,25,25,5,0,0,0,0,0,0,0,,,SDL,26.5,KMD,79.9
+SYN-072,false,,51.83019,10.68287,Wernigerode,7.1,11:32,true,clear,true,true,64,64,15,2,1,2,1,2,0,8,right,,WR,6.4,UKMD,70.9
+SYN-073,false,,52.23004,11.33532,Haldensleben,8.4,05:41,false,overcast,false,true,63,63,23,2,2,2,0,0,0,6,right,,HDL,6.8,KMD,18.7
+SYN-074,false,,51.87798,11.06724,Halberstadt,2.4,11:40,true,fog,false,false,,281,11,1,1,1,0,0,1,4,left,,WR,20.5,UKMD,45.2
+SYN-075,false,,51.64553,11.52764,Hettstedt,1.2,06:57,false,rain,false,true,63,63,11,1,2,1,0,0,0,4,right,,BBG,20.9,MMH,28.9
+SYN-076,false,,51.485,11.94315,Halle (Saale),1.9,21:21,false,rain,false,true,95,95,10,1,0,2,0,0,0,3,right,,UKH,1.8,UKH,1.8
+SYN-077,false,,52.18402,11.67588,Magdeburg,7.8,17:04,false,fog,false,true,65,65,15,0,1,0,0,0,0,1,left,,KMD,7.1,KMD,7.1
+SYN-078,false,,51.95428,12.46244,Coswig (Anhalt),7.7,17:46,false,clear,false,true,7,7,13,2,1,2,0,0,0,5,left,,DE,23.8,DE,23.8
+SYN-079,false,,51.47707,11.9248,Halle (Saale),3.2,07:47,false,snow,false,true,44,44,9,0,0,0,0,1,0,1,right,,UKH,2.8,UKH,2.8
+SYN-080,false,,51.69161,11.00623,Thale,6.8,20:27,false,clear,false,false,,271,12,0,2,1,0,2,0,5,right,,WR,22.6,UKMD,62
+SYN-081,false,,51.79732,11.56032,Staßfurt,6.7,06:15,false,fog,false,true,51,51,14,1,1,0,1,0,2,5,left,,BBG,12.2,UKMD,34.1
+SYN-082,false,,51.21339,11.98268,Weißenfels,1.8,10:39,true,clear,true,true,15,15,9,0,0,0,0,0,0,0,,,NMB,13.1,BGH,27.5
+SYN-083,false,,51.04548,12.13856,Zeitz,0.3,16:48,false,clear,false,false,,419,5,0,0,1,1,0,0,2,left,,NMB,26.1,BGH,47.3
+SYN-084,false,,51.78066,11.62204,Bernburg,8.2,03:41,false,clear,false,true,111,111,17,2,0,2,0,0,0,4,left,,BBG,7.8,MMH,35.5
+SYN-085,false,,52.82875,11.72557,Osterburg,5,16:16,false,overcast,false,true,158,158,15,1,0,2,0,1,0,4,right,,SDL,25.6,KMD,75.3
+SYN-086,false,,51.84443,12.27795,Dessau-Roßlau,2.7,10:20,true,overcast,true,true,63,63,12,0,1,1,0,0,0,2,right,,DE,6.4,DE,6.4
+SYN-087,false,,51.19257,11.98599,Weißenfels,1.5,02:43,false,rain,false,true,124,124,12,0,0,0,0,0,0,0,,,NMB,12.5,BGH,29.8
+SYN-088,false,,52.53174,11.45679,Gardelegen,4.3,17:23,false,rain,false,true,44,44,12,0,1,0,1,0,0,2,right,,GA,5.2,KMD,42.5
+SYN-089,false,,51.5083,12.00027,Halle (Saale),3.5,21:15,false,rain,false,true,111,111,14,1,1,0,0,0,2,4,left,,UKH,4.4,UKH,4.4
+SYN-090,false,,51.68357,12.26215,Bitterfeld-Wolfen,8,23:01,false,rain,false,true,156,156,8,0,0,0,0,0,0,0,,,DE,15.4,DE,15.4
+SYN-091,false,,52.89558,11.50683,Arendsee,2,06:08,false,overcast,false,true,84,84,14,1,1,1,1,0,2,6,left,,SDL,39.2,KMD,82.3
+SYN-092,false,,52.44337,12.21947,Genthin,5.8,21:12,false,clear,false,true,70,70,17,1,0,1,0,1,0,3,right,,SDL,31.1,KMD,53.8
+SYN-093,false,,51.07812,12.09967,Zeitz,4.3,00:15,false,snow,false,true,80,80,10,1,1,0,0,0,1,3,left,,NMB,22,BGH,43.2
+SYN-094,false,,51.97956,12.06955,Zerbst,1.7,12:11,true,clear,true,true,81,81,7,0,1,1,0,0,0,2,left,,DE,20.2,DE,20.2
+SYN-095,false,,51.85272,11.54257,Staßfurt,2.9,18:54,false,rain,false,true,21,21,16,0,2,0,1,2,0,5,right,,BBG,15.4,UKMD,28.2
+SYN-096,false,,52.13004,11.59807,Magdeburg,2.3,08:28,true,overcast,true,true,100,100,8,2,1,0,0,0,0,3,left,,KMD,3.2,KMD,3.2
+SYN-097,false,,52.03038,11.20829,Oschersleben,1.1,09:16,true,fog,false,false,,222,10,0,1,0,0,0,0,1,left,,HE,26.6,KMD,29.2
+SYN-098,false,,52.78073,11.74798,Osterburg,0.8,18:58,false,overcast,false,true,119,119,13,0,0,1,0,0,1,2,left,,SDL,20.1,KMD,70.3
+SYN-099,false,,51.76273,11.9807,Köthen,1.4,16:25,false,clear,false,true,21,21,5,0,1,1,0,0,0,2,right,,DE,16.1,DE,16.1
+SYN-100,false,,51.78693,11.12735,Quedlinburg,1.4,16:00,false,clear,false,false,,369,13,1,1,2,1,0,2,7,left,,WR,24.8,UKMD,48.6
+SYN-101,false,,52.27846,11.7589,Burg,6.6,17:58,false,clear,false,true,11,11,20,0,1,1,0,0,0,2,left,,KMD,18.1,KMD,18.1
+SYN-102,false,,52.29475,11.72327,Wolmirstedt,8.2,15:32,true,clear,true,true,22,22,16,0,2,1,1,2,0,6,right,,KMD,18.1,KMD,18.1
+SYN-103,false,,51.85533,11.03361,Halberstadt,4.6,17:35,false,overcast,false,true,26,26,14,0,0,0,0,0,0,0,,,WR,17.8,UKMD,48.6
+SYN-104,false,,51.18587,11.90487,Weißenfels,4.7,10:09,true,clear,true,true,149,149,11,2,2,2,1,2,0,9,right,,NMB,6.9,BGH,31
+SYN-105,false,,52.11132,11.68002,Magdeburg,3.7,12:10,true,clear,true,false,,386,9,2,0,2,1,1,0,6,right,,UKMD,4.3,UKMD,4.3
+SYN-106,false,,51.75755,11.06296,Thale,1.7,09:04,true,overcast,false,false,,313,11,0,1,2,0,0,0,3,left,,WR,21.6,UKMD,54
+SYN-107,false,,52.1297,11.5778,Magdeburg,3.6,12:41,true,overcast,false,true,20,20,13,1,1,1,1,1,0,5,right,,KMD,3,KMD,3
+SYN-108,false,,51.48344,11.27849,Sangerhausen,1.8,10:23,true,clear,true,true,47,47,5,1,1,0,0,0,1,3,left,,MMH,41.5,MMH,41.5
+SYN-109,false,,52.32591,11.90148,Burg,6.7,21:51,false,overcast,false,true,147,147,17,1,2,2,1,0,0,6,left,,KMD,28.7,KMD,28.7
+SYN-110,false,,52.65545,11.44363,Kalbe (Milde),4.1,21:32,false,clear,false,true,90,90,12,2,1,1,1,2,0,7,right,,GA,15.4,KMD,56.2
+SYN-111,false,,51.45677,11.96545,Halle (Saale),2.9,20:05,false,overcast,false,true,27,27,14,0,1,0,0,0,0,1,left,,BGH,1.4,BGH,1.4
+SYN-112,false,,51.83388,12.28132,Dessau-Roßlau,2.7,15:18,true,overcast,true,true,65,65,6,0,0,2,0,0,1,3,left,,DE,6.1,DE,6.1
+SYN-113,false,,52.1501,11.62112,Magdeburg,3.3,23:00,false,clear,false,true,11,11,11,0,1,0,0,0,0,1,left,,KMD,2.8,KMD,2.8
+SYN-114,false,,52.82851,12.08896,Havelberg,1,13:29,true,rain,true,true,44,44,6,1,1,1,0,0,1,4,left,,SDL,28.9,KMD,82.2
+SYN-115,false,,51.87033,12.65893,Lutherstadt Wittenberg,0.8,15:04,true,overcast,false,true,40,40,12,1,1,1,0,1,0,4,right,,DE,32.3,DE,32.3
+SYN-116,false,,51.86915,12.55431,Lutherstadt Wittenberg,6.5,21:57,false,rain,false,true,117,117,9,2,2,2,1,0,2,9,left,,DE,25.2,DE,25.2
+SYN-117,false,,51.30123,12.07131,Merseburg,8,09:24,true,snow,false,true,16,16,13,2,2,1,0,0,2,7,left,,BGH,18.7,BGH,18.7
+SYN-118,false,,51.48634,11.98681,Halle (Saale),1.2,23:39,false,clear,false,true,30,30,8,0,0,0,0,0,0,0,,,BGH,2.9,BGH,2.9
+SYN-119,false,,51.93037,12.4544,Coswig (Anhalt),5,16:20,false,snow,false,true,173,173,11,2,2,2,1,1,0,8,right,,DE,21.7,DE,21.7
+SYN-120,false,,52.86115,11.13228,Salzwedel,1.7,07:20,false,clear,false,true,28,28,10,1,0,0,1,0,1,3,left,,GA,41.3,KMD,84
+SYN-121,false,,51.16267,11.80688,Naumburg,1.3,11:22,true,overcast,true,true,111,111,10,2,2,2,0,0,1,7,left,,NMB,0.5,BGH,35.3
+SYN-122,false,,52.11256,11.6529,Magdeburg,1.9,07:36,false,overcast,false,true,146,146,12,2,2,2,1,0,2,9,left,,UKMD,2.6,UKMD,2.6
+SYN-123,false,,51.50956,11.64384,Lutherstadt Eisleben,7.1,22:07,false,fog,false,false,,333,11,0,1,0,0,0,0,1,left,,MMH,16.2,MMH,16.2
+SYN-124,false,,52.87329,11.49908,Arendsee,1.2,05:07,false,rain,false,true,274,274,10,0,0,0,0,1,0,1,right,,SDL,37.6,KMD,79.9
+SYN-125,false,,51.86154,12.20925,Dessau-Roßlau,3.8,15:52,true,clear,true,true,16,16,13,0,0,0,0,0,0,0,,,DE,5.1,DE,5.1
+SYN-126,false,,51.34208,11.97828,Merseburg,1.7,14:52,true,rain,true,true,46,46,11,2,1,1,1,0,0,5,right,,BGH,13.1,BGH,13.1
+SYN-127,false,,51.03316,12.07887,Zeitz,4.5,11:22,true,overcast,true,true,60,60,10,2,1,1,1,0,2,7,left,,NMB,23.4,BGH,47.9
+SYN-128,false,,51.49917,11.97976,Halle (Saale),1.9,10:08,true,clear,true,true,53,53,8,2,2,1,0,1,0,6,right,,UKH,2.9,UKH,2.9
+SYN-129,false,,52.10154,11.62246,Magdeburg,2.1,07:21,false,clear,false,true,19,19,10,0,0,0,0,1,0,1,right,,UKMD,0.2,UKMD,0.2
+SYN-130,false,,52.09812,11.66204,Magdeburg,3.4,20:09,false,snow,false,true,40,40,10,2,1,1,1,2,0,7,right,,UKMD,3,UKMD,3
+SYN-131,false,,51.63969,12.3258,Bitterfeld-Wolfen,1.8,11:24,true,overcast,true,true,32,32,7,1,1,2,0,0,0,4,right,,DE,21.5,DE,21.5
+SYN-132,false,,52.05391,11.6389,Magdeburg,7.4,11:20,true,overcast,true,true,177,177,20,0,0,1,0,0,0,1,left,,UKMD,5.5,UKMD,5.5
+SYN-133,false,,51.73853,11.96996,Köthen,1.4,07:23,false,overcast,false,true,127,127,9,1,2,1,0,2,0,6,right,,BBG,16.8,DE,17.9
+SYN-134,false,,51.75321,11.05582,Thale,1.1,20:47,false,fog,false,true,28,28,13,1,2,1,0,0,2,6,left,,WR,21.3,UKMD,54.7
+SYN-135,false,,51.51062,11.97298,Halle (Saale),3.1,13:31,true,fog,false,true,34,34,12,0,1,0,0,1,0,2,right,,UKH,2.7,UKH,2.7
+SYN-136,false,,52.03816,11.63003,Schönebeck (Elbe),7.5,20:50,false,fog,false,true,455,455,18,0,1,2,1,0,1,5,left,,UKMD,7.1,UKMD,7.1
+SYN-137,false,,51.50523,11.95863,Halle (Saale),2.6,22:51,false,overcast,false,true,41,41,16,1,2,0,0,0,0,3,right,,UKH,1.6,UKH,1.6
+SYN-138,false,,52.11996,11.65369,Magdeburg,1.8,07:56,false,clear,false,true,38,38,7,0,1,0,1,0,2,4,left,,UKMD,3.1,UKMD,3.1
+SYN-139,false,,52.27947,11.84683,Burg,1,10:59,true,snow,false,true,33,33,11,2,0,1,0,0,0,3,left,,KMD,22.6,KMD,22.6
+SYN-140,false,,52.10923,11.65278,Magdeburg,2.1,04:48,false,clear,false,true,120,120,10,0,1,1,0,0,1,3,left,,UKMD,2.5,UKMD,2.5
+SYN-141,false,,52.09416,11.64035,Magdeburg,3.1,09:26,true,clear,false,true,45,45,10,1,0,2,1,0,0,4,left,,UKMD,1.7,UKMD,1.7
+SYN-142,false,,52.43734,10.99791,Oebisfelde,0.9,02:42,false,rain,false,true,156,156,11,0,0,0,0,0,0,0,,,WOB,15.8,KMD,50.5
+SYN-143,false,,52.1469,11.65813,Magdeburg,3.6,13:49,true,overcast,true,true,98,98,10,0,1,1,1,0,2,5,left,,KMD,5.3,KMD,5.3
+SYN-144,false,,51.8133,12.26043,Dessau-Roßlau,2.6,15:58,false,clear,false,true,58,58,6,2,0,1,0,0,0,3,right,,DE,4.3,DE,4.3
+SYN-145,false,,51.75736,11.05179,Thale,1.1,21:23,false,overcast,false,true,278,278,5,0,1,0,0,0,0,1,left,,WR,20.9,UKMD,54.6
+SYN-146,false,,51.19849,11.95314,Weißenfels,1.1,08:24,true,clear,true,true,20,20,11,2,1,1,0,0,1,5,left,,NMB,10.5,BGH,29.2
+SYN-147,false,,51.16703,12.09631,Hohenmölsen,1.1,19:29,false,clear,false,true,108,108,5,0,0,0,0,0,0,0,,,NMB,19.7,BGH,33.5
+SYN-148,false,,51.31359,12.00086,Merseburg,4.6,08:54,true,clear,true,true,79,79,16,2,2,1,1,0,1,7,left,,BGH,16.3,BGH,16.3
+SYN-149,false,,51.39488,11.58635,Querfurt,1.6,13:02,true,snow,false,true,40,40,11,2,1,1,1,0,2,7,left,,MMH,23.5,MMH,23.5
+SYN-150,false,,52.78507,11.63756,Osterburg,7.7,15:32,true,overcast,true,true,63,63,14,2,1,0,1,0,0,4,right,,SDL,24.1,KMD,70
+SYN-151,false,,51.78985,11.47321,Aschersleben,3.9,09:59,true,overcast,true,true,105,105,8,2,2,1,1,1,0,7,right,,BBG,18.1,UKMD,36.1
+SYN-152,false,,51.80758,12.65727,Lutherstadt Wittenberg,6.6,18:34,false,overcast,false,true,59,59,9,1,0,0,1,0,1,3,left,,DE,31.6,DE,31.6
+SYN-153,false,,51.34046,11.99385,Merseburg,1.5,12:45,true,rain,true,false,,185,10,0,0,0,0,0,0,0,,,BGH,13.3,BGH,13.3
+SYN-154,false,,52.59088,11.23282,Klötze,6.1,06:31,false,snow,false,true,45,45,17,0,0,0,0,0,0,0,,,GA,12.6,KMD,53.8
+SYN-155,false,,51.39548,11.58935,Querfurt,1.5,17:25,false,clear,false,true,24,24,11,0,1,0,0,0,0,1,left,,MMH,23.3,MMH,23.3
+SYN-156,false,,51.87068,11.00482,Halberstadt,4,19:36,false,fog,false,true,98,98,9,2,2,2,1,0,0,7,left,,WR,16.2,UKMD,49.3
+SYN-157,false,,51.89603,10.73623,Wernigerode,7.6,12:40,true,clear,false,true,181,181,18,1,0,0,0,0,0,1,left,,WR,7.2,UKMD,64.6
+SYN-158,false,,51.4786,12.02165,Halle (Saale),3.6,00:49,false,overcast,false,true,109,109,10,0,0,0,0,0,0,0,,,BGH,3.3,BGH,3.3
+SYN-159,false,,51.47802,12.00442,Halle (Saale),2.5,19:25,false,clear,false,false,,286,14,0,1,0,0,0,0,1,right,,BGH,2.4,BGH,2.4
+SYN-160,false,,51.83365,11.79195,Bernburg,5.7,12:55,true,overcast,true,true,31,31,14,1,2,1,1,0,2,7,left,,BBG,6.9,DE,28
+SYN-161,false,,52.11064,11.60235,Magdeburg,2,20:28,false,clear,false,true,47,47,13,0,0,1,0,0,0,1,left,,UKMD,1.5,UKMD,1.5
+SYN-162,false,,52.13506,11.62529,Magdeburg,1.6,20:25,false,overcast,false,false,,325,8,0,0,0,0,0,0,0,,,UKMD,3.7,UKMD,3.7
+SYN-163,false,,52.52548,11.85308,Tangermünde,8.6,04:45,false,clear,false,true,18,18,20,2,0,2,1,0,2,7,left,,SDL,9.6,KMD,44.9
+SYN-164,false,,51.81833,12.27342,Dessau-Roßlau,2.7,22:02,false,rain,false,true,45,45,10,2,2,2,1,2,0,9,right,,DE,5.2,DE,5.2
+SYN-165,false,,51.76005,11.44858,Aschersleben,0.9,16:15,false,clear,false,true,42,42,7,1,2,0,0,2,0,5,right,,BBG,19.9,UKMD,39.8
+SYN-166,false,,51.0255,12.06576,Zeitz,5.6,09:08,true,clear,true,true,61,61,13,1,1,1,0,0,2,5,left,,NMB,23.2,BGH,48.7
+SYN-167,false,,52.5798,11.31263,Gardelegen,8.1,14:23,true,clear,true,true,50,50,17,1,0,1,0,0,0,2,right,,GA,7.9,KMD,50.5
+SYN-168,false,,51.36111,11.4855,Querfurt,8.3,11:45,true,overcast,true,false,,255,17,2,1,1,1,0,0,5,left,,MMH,31.4,MMH,31.4
+SYN-169,false,,52.01853,11.2112,Oschersleben,1.6,12:42,true,clear,true,true,58,58,9,1,2,0,1,1,0,5,right,,HE,27.8,UKMD,29.4
+SYN-170,false,,51.84515,10.8979,Blankenburg (Harz),7.1,04:38,false,clear,false,true,45,45,9,2,2,2,0,2,0,8,right,,WR,8.4,UKMD,57
+SYN-171,false,,51.78673,11.15021,Quedlinburg,0.4,13:40,true,clear,false,true,143,143,7,2,2,1,0,0,2,7,left,,WR,26.3,UKMD,47.5
+SYN-172,false,,51.84767,11.04394,Halberstadt,5.4,11:10,true,clear,false,true,65,65,16,1,0,0,1,0,0,2,left,,WR,18.5,UKMD,48.5
+SYN-173,false,,51.83618,12.22329,Dessau-Roßlau,1.3,22:46,false,overcast,false,true,85,85,9,2,2,0,0,0,0,4,right,,DE,2.9,DE,2.9
+SYN-174,false,,51.78812,11.1503,Quedlinburg,0.3,13:42,true,snow,false,true,74,74,6,0,0,0,0,0,0,0,,,WR,26.3,UKMD,47.4
+SYN-175,false,,52.11144,11.61703,Magdeburg,1.2,12:17,true,clear,true,true,59,59,11,0,2,0,1,0,0,3,left,,UKMD,1.1,UKMD,1.1
+SYN-176,false,,51.53225,11.55945,Lutherstadt Eisleben,1.1,07:13,false,overcast,false,true,18,18,11,0,2,0,1,0,0,3,right,,MMH,22.2,MMH,22.2
+SYN-177,false,,51.43605,11.39674,Sangerhausen,8,18:34,false,rain,false,true,30,30,12,2,1,2,0,1,0,6,right,,MMH,34.1,MMH,34.1
+SYN-178,false,,51.47035,11.98096,Halle (Saale),1.6,10:38,true,clear,true,true,179,179,5,2,2,2,1,0,1,8,left,,BGH,1.2,BGH,1.2
+SYN-179,false,,52.88396,11.72312,Seehausen (Altmark),1.9,04:29,false,rain,false,true,47,47,8,0,0,0,0,0,0,0,,,SDL,31.5,KMD,81.4
+SYN-180,false,,51.14976,11.91732,Weißenfels,6.6,19:36,false,rain,false,true,95,95,14,2,1,1,0,0,0,4,right,,NMB,7.3,BGH,34.8
+SYN-181,false,,51.7437,11.06694,Thale,1.8,20:49,false,overcast,false,true,479,479,7,0,1,1,0,0,0,2,right,,WR,22.5,UKMD,54.9
+SYN-182,false,,51.0843,12.17281,Zeitz,4.7,15:57,false,overcast,false,true,117,117,14,2,2,2,0,2,0,8,right,,NMB,26.5,BGH,43.8
+SYN-183,false,,51.95858,12.09649,Zerbst,1.3,05:21,false,overcast,false,true,80,80,8,0,0,1,0,0,2,3,left,,DE,17.3,DE,17.3
+SYN-184,false,,52.13626,11.66432,Magdeburg,3.1,00:16,false,overcast,false,true,15,15,7,0,1,0,0,0,0,1,left,,UKMD,4.9,UKMD,4.9
+SYN-185,false,,51.47983,12.01128,Halle (Saale),2.9,11:35,true,overcast,true,false,,223,12,1,0,1,0,1,0,3,right,,BGH,2.8,BGH,2.8
+SYN-186,false,,52.87332,11.502,Arendsee,1.4,13:50,true,rain,true,true,51,51,9,1,2,2,0,0,0,5,left,,SDL,37.5,KMD,79.9
+SYN-187,false,,51.85853,11.13893,Halberstadt,7.6,22:15,false,overcast,false,true,132,132,19,0,1,2,0,0,2,5,left,,WR,25.1,UKMD,42.6
+SYN-188,false,,52.23934,11.69935,Wolmirstedt,4.9,21:17,false,rain,false,false,,246,16,0,0,1,0,0,0,1,right,,KMD,12.2,KMD,12.2
+SYN-189,false,,52.2694,11.86483,Burg,0.8,14:37,true,clear,true,true,46,46,5,2,0,2,1,2,0,7,right,,KMD,23,KMD,23
+SYN-190,false,,52.59224,11.84668,Stendal,1.7,03:08,false,overcast,false,true,48,48,10,1,2,1,0,0,0,4,left,,SDL,2.2,KMD,51.6
+SYN-191,false,,51.65674,11.5221,Hettstedt,1.1,07:23,false,overcast,false,false,,347,5,2,1,2,0,1,0,6,right,,BBG,20.3,MMH,29.9
+SYN-192,false,,51.87685,12.45265,Coswig (Anhalt),1,10:19,true,clear,false,true,156,156,12,2,2,2,1,1,0,8,right,,DE,18.8,DE,18.8
+SYN-193,false,,51.73984,12.37431,Gräfenhainichen,5.7,16:33,false,rain,false,true,29,29,16,1,2,2,0,1,0,6,right,,DE,14.8,DE,14.8
+SYN-194,false,,51.89391,12.51809,Coswig (Anhalt),4.8,19:18,false,overcast,false,true,529,529,10,1,2,1,0,2,0,6,right,,DE,23.7,DE,23.7
+SYN-195,false,,52.08766,11.62711,Magdeburg,3.7,21:08,false,overcast,false,false,,323,12,1,1,0,0,0,0,2,left,,UKMD,1.7,UKMD,1.7
+SYN-196,false,,51.91606,11.53658,Staßfurt,7.5,23:05,false,clear,false,true,24,24,19,0,2,0,0,0,0,2,left,,BBG,20.2,UKMD,21.4
+SYN-197,false,,51.47493,12.01,Halle (Saale),2.9,04:13,false,rain,false,true,17,17,13,1,1,1,1,0,2,6,left,,BGH,2.4,BGH,2.4
+SYN-198,false,,52.43856,11.06511,Oebisfelde,5.4,11:40,true,rain,true,true,36,36,11,1,1,2,1,0,2,7,left,,WOB,20.3,KMD,47.1
+SYN-199,false,,52.43266,10.98089,Oebisfelde,0.4,17:32,false,clear,false,true,41,41,7,1,2,1,1,0,1,6,left,,WOB,14.6,KMD,51.1
+SYN-200,false,,52.41471,12.17821,Genthin,1.6,08:21,true,overcast,true,true,62,62,13,0,0,0,0,0,0,0,,,SDL,31.1,KMD,49.7

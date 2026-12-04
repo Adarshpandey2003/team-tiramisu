@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { getHospitals, getScenarios, getUnits, queryKeys, type Unit } from '../api/client'
-import type { Hospital } from '../api/types'
+import type { Hospital, TimeProfile } from '../api/types'
 
 /** All hospitals (static per backend run, cached forever). `data` is `Hospital[] | undefined`. */
 export function useHospitals() {
@@ -33,11 +33,12 @@ export function useUnitMap(): Record<string, Unit> {
   return useMemo(() => Object.fromEntries((data ?? []).map((u) => [u.id, u])), [data])
 }
 
-/** Demo scenarios for the Region page (Salzwedel pitch scenario first). */
-export function useScenarios() {
+/** Handout SHOW-01..08 cases (Region presets, Dispatch "load SHOW case"). `lkw_minutes_ago` depends on the profile. */
+export function useScenarios(profile?: TimeProfile | null) {
+  const q = { profile: profile ?? undefined }
   return useQuery({
-    queryKey: queryKeys.scenarios,
-    queryFn: ({ signal }) => getScenarios(signal),
+    queryKey: queryKeys.scenarios(q),
+    queryFn: ({ signal }) => getScenarios(q, signal),
     staleTime: Infinity,
   })
 }

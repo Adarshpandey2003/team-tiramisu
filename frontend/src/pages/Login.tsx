@@ -165,7 +165,7 @@ function SearchStep({
             description={
               loading
                 ? 'Still loading units and hospitals.'
-                : 'Try a unit like RTW-SAW-1, a hospital code like UKMD, a city, or “Leitstelle”.'
+                : 'Try a unit like RTW-SAW-1, a hospital code like UKMD, a city, or “dispatch”.'
             }
           />
         )

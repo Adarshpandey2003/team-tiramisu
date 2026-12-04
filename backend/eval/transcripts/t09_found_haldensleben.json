@@ -1,0 +1,16 @@
+{
+  "id": "t09_found_haldensleben",
+  "description": "Patient found, LKW given as clock time",
+  "now_iso": "2026-12-03T08:00:00Z",
+  "transcript": "Dispatcher: Emergency, where is the emergency?\nCaller: Magdeburger Strasse 20 in Haldensleben.\nDispatcher: What happened?\nCaller: I just found my father in his armchair, he can't speak and his left arm seems paralysed. He's 85.\nDispatcher: When did you last see him normal?\nCaller: At 7:30 he was still having breakfast completely normally.",
+  "expected": {
+    "location_text": "Magdeburger Strasse 20 Haldensleben",
+    "stroke_signs": {
+      "arm": true,
+      "speech": true
+    },
+    "age": 85,
+    "onset_witnessed": false,
+    "last_known_well": "2026-12-03T06:30:00Z"
+  }
+}

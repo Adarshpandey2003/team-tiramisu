@@ -48,9 +48,7 @@ export function PatientDetails({ c, race }: { c: Case; race: Race }) {
           </span>
         </span>
         <Text type="supporting" color="secondary">
-          {race.draft.anticoag === 'unknown' && c.anticoagulants !== null
-            ? `The case keeps the last answer (${c.anticoagulants ? 'Yes' : 'No'}): it can be corrected to Yes or No, not back to Unknown.`
-            : 'DOAC, warfarin or heparin usually rule out thrombolysis.'}
+          DOAC, warfarin or heparin usually rule out thrombolysis.
         </Text>
         {mimics.map((m) => (
           <span key={m} className="flex min-h-12 items-center gap-3 rounded-lg bg-muted px-4 py-2">
@@ -75,7 +73,7 @@ export function PatientDetails({ c, race }: { c: Case; race: Race }) {
         )}
       </Group>
 
-      <LkwOverride serverLkw={c.lkw_iso} override={race.draft.lkw} pending={race.scored === 0} onChange={race.setLkw} />
+      <LkwOverride serverLkw={c.lkw_iso} override={race.draft.lkw} pending={false} onChange={race.setLkw} />
     </div>
   )
 }

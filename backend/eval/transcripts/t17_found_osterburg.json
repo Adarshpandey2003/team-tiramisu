@@ -1,0 +1,15 @@
+{
+  "id": "t17_found_osterburg",
+  "description": "Neighbour found the patient, LKW last evening",
+  "now_iso": "2026-12-03T08:30:00Z",
+  "transcript": "Dispatcher: Emergency 112, where exactly?\nCaller: Lange Strasse 11 in Osterburg, I'm the neighbour.\nDispatcher: What happened?\nCaller: I just found Mrs Schulze on the floor in her kitchen. She can't speak and her left arm is limp.\nDispatcher: When did you last see her well?\nCaller: Yesterday evening at 8, she was still completely normal then.",
+  "expected": {
+    "location_text": "Lange Strasse 11 Osterburg",
+    "stroke_signs": {
+      "speech": true,
+      "arm": true
+    },
+    "onset_witnessed": false,
+    "last_known_well": "2026-12-02T19:00:00Z"
+  }
+}

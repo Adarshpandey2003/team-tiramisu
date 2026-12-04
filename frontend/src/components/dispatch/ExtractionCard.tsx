@@ -63,7 +63,7 @@ export function ExtractionCard({ result, error, updatedAt, now }: ExtractionCard
         </Text>
         {ex?.last_known_well && (
           <Text type="supporting" color="secondary">
-            Caller said: <span lang="de">„{ex.last_known_well}“</span>
+            Caller said: <span>“{ex.last_known_well}”</span>
           </Text>
         )}
       </span>
@@ -73,7 +73,7 @@ export function ExtractionCard({ result, error, updatedAt, now }: ExtractionCard
       <span className="flex flex-col gap-1">
         <Missing label="No clock time yet" />
         <Text type="supporting" color="secondary">
-          Caller said: <span lang="de">„{ex.last_known_well}“</span>
+          Caller said: <span>“{ex.last_known_well}”</span>
         </Text>
       </span>
     )
@@ -122,7 +122,18 @@ export function ExtractionCard({ result, error, updatedAt, now }: ExtractionCard
             )}
           </MetadataListItem>
           <MetadataListItem label="Address from call">
-            {ex?.location_text ? <Text>{ex.location_text}</Text> : <Missing />}
+            {ex?.location_text || ex?.location_query ? (
+              <span className="flex flex-col gap-0.5">
+                <Text>{ex.location_query ?? ex.location_text}</Text>
+                {ex.location_query && ex.location_text && ex.location_query !== ex.location_text && (
+                  <Text type="supporting" color="secondary">
+                    Heard: “{ex.location_text}”
+                  </Text>
+                )}
+              </span>
+            ) : (
+              <Missing />
+            )}
           </MetadataListItem>
           <MetadataListItem label="Other possible cause">
             {ex?.stroke_mimic_hints.length ? (

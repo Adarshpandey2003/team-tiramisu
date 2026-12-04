@@ -1,4 +1,4 @@
-// Display formatting. UI labels are English; clocks use 24 h German convention.
+// Display formatting. UI labels are English; clocks use 24 h format.
 
 import type { StrokeSigns } from '../api/types'
 

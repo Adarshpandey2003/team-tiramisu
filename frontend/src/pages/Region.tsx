@@ -8,8 +8,10 @@ import { Text } from '@astryxdesign/core/Text'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { MousePointerClick, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { decide, getRegionGrid, queryKeys, type RegionGridQuery, type Scenario } from '../api/client'
+import { decide, getRegionGrid, queryKeys, type RegionGridQuery } from '../api/client'
+import type { DecideRequest, Scenario } from '../api/types'
 import { MapLegend, MapView } from '../components/MapView'
+import { DEFAULT_ROUTING, RoutingOptionsControl, toDecideFields, type RoutingChoice } from '../components/RoutingOptionsControl'
 import { StrategyCompare } from '../components/StrategyCompare'
 import { GridLayer } from '../components/region/GridLayer'
 import { GridLegend } from '../components/region/GridLegend'
@@ -31,15 +33,25 @@ export default function RegionPage() {
   const [params, setParams] = useState<RegionParams>(DEFAULT_PARAMS)
   const [point, setPoint] = useState<LatLng | null>(null)
   const [scenarioId, setScenarioId] = useState<string | null>(null)
+  const [routing, setRouting] = useState<RoutingChoice>(DEFAULT_ROUTING)
+  /** false = wake-up / unwitnessed (from a handout case); the LKW is then the last-known-well. */
+  const [onsetKnown, setOnsetKnown] = useState<boolean | null>(null)
   // after picking a preset, zoom to its routes once they arrive (manual clicks never move the map)
   const [focusRoutes, setFocusRoutes] = useState(false)
   // the slider moves in 5-min steps; only hit the backend once it settles
   const q = useDebounced(params, 250)
 
   const hmap = useHospitalMap()
-  const scenarios = useScenarios()
+  const scenarios = useScenarios(routing.profile)
 
-  const gridQ: RegionGridQuery = { race: q.race, lkw_minutes_ago: q.lkw, anticoagulants: q.anticoagulants }
+  // The heatmap knows only the time profile (always road transport, rule mode); helicopter and decision mode
+  // only change the comparison at the pin.
+  const gridQ: RegionGridQuery = {
+    race: q.race,
+    lkw_minutes_ago: q.lkw,
+    anticoagulants: q.anticoagulants,
+    profile: routing.profile,
+  }
   const grid = useQuery({
     queryKey: queryKeys.regionGrid(gridQ),
     queryFn: ({ signal }) => getRegionGrid(gridQ, signal),
@@ -51,15 +63,28 @@ export default function RegionPage() {
 
   // Two phases: the decision itself is a ~0.2 s matrix lookup; road geometry (include_geometry) can take
   // seconds on a cold OSRM cache. Show the decision with straight segments first, then swap in the roads.
-  const decideKey = ['region-decide', point?.[0], point?.[1], q.race, q.lkw, q.anticoagulants] as const
-  const decideReq = (includeGeometry: boolean) => ({
+  const decideKey = [
+    'region-decide',
+    point?.[0],
+    point?.[1],
+    q.race,
+    q.lkw,
+    q.anticoagulants,
+    routing.helicopter,
+    routing.profile,
+    routing.mode,
+    onsetKnown,
+  ] as const
+  const decideReq = (includeGeometry: boolean): DecideRequest => ({
     lat: point![0],
     lng: point![1],
     race: q.race,
     lkw_minutes_ago: q.lkw,
     anticoagulants: q.anticoagulants,
-    phase: 'scene' as const,
+    phase: 'scene',
     include_geometry: includeGeometry,
+    ...toDecideFields(routing),
+    onset_known: onsetKnown,
   })
   const decision = useQuery({
     queryKey: [...decideKey, 'fast'],
@@ -93,10 +118,14 @@ export default function RegionPage() {
   const changeParams = (next: RegionParams) => {
     setParams(next)
     setScenarioId(null)
+    setOnsetKnown(null)
     setFocusRoutes(false)
   }
   const selectScenario = (s: Scenario) => {
-    setParams({ race: s.race, lkw: s.lkw_minutes_ago, anticoagulants: s.anticoagulants })
+    // Handout cases carry no anticoagulant status (null = unknown); the switch shows it as "no".
+    setParams({ race: s.race, lkw: Math.round(s.lkw_minutes_ago), anticoagulants: s.anticoagulants ?? false })
+    setRouting((r) => ({ ...r, helicopter: s.helicopter_available ?? false }))
+    setOnsetKnown(s.onset_known ?? null)
     setPoint([s.lat, s.lng])
     setScenarioId(s.id)
     setFocusRoutes(true)
@@ -104,14 +133,16 @@ export default function RegionPage() {
   const clickMap = (lat: number, lng: number) => {
     setPoint([lat, lng])
     setScenarioId(null)
+    setOnsetKnown(null)
     setFocusRoutes(false)
   }
   const clearPin = () => {
     setPoint(null)
     setScenarioId(null)
+    setOnsetKnown(null)
   }
 
-  const provider = (grid.data as { routing_provider?: string } | undefined)?.routing_provider
+  const provider = grid.data?.routing_provider
   const scenarioName = scenarios.data?.find((s) => s.id === scenarioId)?.name
 
   return (
@@ -151,8 +182,15 @@ export default function RegionPage() {
               Set up a patient and the map shows, for every place in Saxony-Anhalt, where the ambulance should go first.
             </Text>
             <RegionControls value={params} onChange={changeParams} />
-            <PaneSection title="Try a real place">
-              <ScenarioList activeId={scenarioId} onSelect={selectScenario} />
+            <PaneSection title="Transport and rules">
+              <RoutingOptionsControl value={routing} onChange={setRouting} />
+              <Text type="supporting" color="secondary">
+                The heatmap follows the time profile only: it always assumes road transport and the standard rule.
+                Helicopter and decision mode change the comparison at the pin.
+              </Text>
+            </PaneSection>
+            <PaneSection title="Showcase cases from the handout">
+              <ScenarioList activeId={scenarioId} onSelect={selectScenario} profile={routing.profile} />
             </PaneSection>
             <PaneSection title="What the colours mean">
               <GridLegend scale={scale} />

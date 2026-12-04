@@ -3,7 +3,7 @@ import { Phone } from '@lucasmarkes/hairline/react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import type { TranscriptSegment } from '../../hooks/useSpeech'
 import { cx } from '../../lib/format'
-import { SPEAKER_LABEL_DE, type Speaker } from '../../stt'
+import { SPEAKER_LABEL, type Speaker } from '../../stt'
 import { FigureState } from '../ui/Pane'
 
 export interface Highlight {
@@ -64,10 +64,10 @@ function Line({ atMs, speaker, interim, children }: { atMs: number; speaker?: Sp
       <Text type="supporting" color="secondary" hasTabularNumbers>
         {fmtOffset(atMs)}
       </Text>
-      <p lang="de" className={cx('leading-relaxed', interim ? 'text-secondary italic' : 'text-primary')}>
+      <p lang="en" className={cx('leading-relaxed', interim ? 'text-secondary italic' : 'text-primary')}>
         {speaker && (
           <span className={cx('font-semibold', speaker === 'caller' ? 'text-primary' : 'text-secondary')}>
-            {SPEAKER_LABEL_DE[speaker]}:{' '}
+            {SPEAKER_LABEL[speaker]}:{' '}
           </span>
         )}
         {children}

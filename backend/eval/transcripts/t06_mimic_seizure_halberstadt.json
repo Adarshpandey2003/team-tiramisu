@@ -1,0 +1,17 @@
+{
+  "id": "t06_mimic_seizure_halberstadt",
+  "description": "Mimic: seizure with Todd's paresis",
+  "now_iso": "2026-12-03T19:30:00Z",
+  "transcript": "Dispatcher: Ambulance dispatch, where is the emergency?\nCaller: Domplatz 5 in Halberstadt.\nDispatcher: What happened?\nCaller: My daughter, she's 34, just had a seizure, her whole body was jerking and she bit her tongue. She has epilepsy.\nDispatcher: How is she now?\nCaller: She's very drowsy and her left arm is weak. The seizure was ten minutes ago.",
+  "expected": {
+    "location_text": "Domplatz 5 Halberstadt",
+    "stroke_signs": {
+      "arm": true
+    },
+    "age": 34,
+    "stroke_mimic_hints": [
+      "seizure"
+    ],
+    "last_known_well": "2026-12-03T19:20:00Z"
+  }
+}

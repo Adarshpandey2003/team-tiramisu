@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { submitRace } from '../../api/client'
-import { raceTotal, type Case, type RaceItems } from '../../api/types'
+import { patchCase, submitRace } from '../../api/client'
+import { raceTotal, type Case, type RaceItems, type UpdateCaseRequest } from '../../api/types'
 import { upsertCase } from './caseCache'
 import { errorText } from './InlineError'
 
@@ -33,18 +33,26 @@ interface Draft {
   lkw: string | null
 }
 
+/** What still has to reach the server: RACE items (POST /race) and/or fact corrections (PATCH). */
+interface Pending {
+  race: boolean
+  patch: UpdateCaseRequest
+}
+const NOTHING: Pending = { race: false, patch: {} }
+const hasWork = (p: Pending) => p.race || Object.keys(p.patch).length > 0
+
 export type SaveState =
   | { kind: 'idle' }
-  | { kind: 'waiting-race' } // only anticoagulants/LKW changed: the endpoint needs RACE items
   | { kind: 'dirty' }
   | { kind: 'saving' }
   | { kind: 'saved'; at: number }
   | { kind: 'error'; message: string }
 
 /**
- * The crew's RACE items, blood thinners and LKW correction. Every change is POSTed (debounced, one request in flight
- * at a time) to /api/cases/{id}/race, which re-runs the routing decision with phase="scene". Call it in a component
- * keyed by case id, so the draft resets per case.
+ * The crew's RACE items, blood thinners and LKW correction. Changes are sent debounced, one request in flight at a
+ * time: RACE items to POST /api/cases/{id}/race, blood thinners (back to unknown too) and LKW to PATCH
+ * /api/cases/{id}. Both re-run the routing decision. Call it in a component keyed by case id, so the draft resets
+ * per case.
  */
 export function useRace(c: Case) {
   const qc = useQueryClient()
@@ -55,9 +63,12 @@ export function useRace(c: Case) {
     lkw: null,
   }))
   const [save, setSave] = useState<SaveState>({ kind: 'idle' })
+  // LKW before any correction on this tablet: undoing the correction restores it on the server
+  const [originalLkw] = useState(c.lkw_iso)
 
   // single-flight submit with a trailing re-send for changes made while a request is running
   const latest = useRef(draft)
+  const pending = useRef<Pending>(NOTHING)
   const timer = useRef<number | null>(null)
   const inFlight = useRef(false)
   const again = useRef(false)
@@ -71,20 +82,19 @@ export function useRace(c: Case) {
         again.current = true
         return
       }
-      const d = latest.current
-      if (d.touched.length === 0) return
+      const job = pending.current
+      if (!hasWork(job)) return
+      pending.current = NOTHING
       inFlight.current = true
       if (mounted.current) setSave({ kind: 'saving' })
       try {
-        // Only what the crew set: a null would wipe the time and answer from the call.
-        const updated = await submitRace(caseId, {
-          items: d.items,
-          ...(d.lkw ? { lkw_iso: d.lkw } : {}),
-          ...(d.anticoag !== 'unknown' ? { anticoagulants: fromAnticoag(d.anticoag) } : {}),
-        })
-        upsertCase(qc, updated)
+        if (Object.keys(job.patch).length > 0) upsertCase(qc, await patchCase(caseId, job.patch))
+        if (job.race) upsertCase(qc, await submitRace(caseId, { items: latest.current.items }))
         if (mounted.current && !again.current) setSave({ kind: 'saved', at: Date.now() })
       } catch (err) {
+        // keep the unsent part (newer edits win) so Try again or the next change sends it again
+        const newer = pending.current
+        pending.current = { race: job.race || newer.race, patch: { ...job.patch, ...newer.patch } }
         if (mounted.current) setSave({ kind: 'error', message: errorText(err) })
       } finally {
         inFlight.current = false
@@ -109,15 +119,13 @@ export function useRace(c: Case) {
     }
   }, [flush])
 
-  const update = (next: Draft) => {
+  const update = (next: Draft, change: Partial<Pending>) => {
     setDraft(next)
     latest.current = next
+    const p = pending.current
+    pending.current = { race: p.race || !!change.race, patch: { ...p.patch, ...change.patch } }
+    if (!hasWork(pending.current)) return
     if (timer.current !== null) window.clearTimeout(timer.current)
-    if (next.touched.length === 0) {
-      timer.current = null
-      setSave({ kind: 'waiting-race' })
-      return
-    }
     setSave({ kind: 'dirty' })
     timer.current = window.setTimeout(() => void flush(), DEBOUNCE_MS)
   }
@@ -132,14 +140,18 @@ export function useRace(c: Case) {
     score,
     lvo: score !== null && score >= LVO_THRESHOLD,
     setItem: (key: ScoredKey, value: number) =>
-      update({
-        ...draft,
-        items: { ...draft.items, [key]: value } as RaceItems,
-        touched: draft.touched.includes(key) ? draft.touched : [...draft.touched, key],
-      }),
-    setSide: (side: Side) => update({ ...draft, items: { ...draft.items, hemiparesis_side: side } }),
-    setAnticoag: (anticoag: Anticoag) => update({ ...draft, anticoag }),
-    setLkw: (lkw: string | null) => update({ ...draft, lkw }),
+      update(
+        {
+          ...draft,
+          items: { ...draft.items, [key]: value } as RaceItems,
+          touched: draft.touched.includes(key) ? draft.touched : [...draft.touched, key],
+        },
+        { race: true },
+      ),
+    // the side only changes the item-5 wording: it rides along once at least one item is scored
+    setSide: (side: Side) => update({ ...draft, items: { ...draft.items, hemiparesis_side: side } }, { race: draft.touched.length > 0 }),
+    setAnticoag: (anticoag: Anticoag) => update({ ...draft, anticoag }, { patch: { anticoagulants: fromAnticoag(anticoag) } }),
+    setLkw: (lkw: string | null) => update({ ...draft, lkw }, { patch: { lkw_iso: lkw ?? originalLkw } }),
   }
 }
 

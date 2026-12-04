@@ -207,7 +207,8 @@ function CaseFacts({ c, vitals }: { c: Case; vitals: VitalSigns }) {
   const now = useNow(30_000)
   const hmap = useHospitalMap()
   const lkw = c.lkw_iso ? toMs(c.lkw_iso) : NaN
-  const target = c.target_hospital_id ?? c.decision?.recommended_hospital_id
+  // Where the crew is heading, as on the map: the pre-alerted hospital, else the current recommendation.
+  const target = c.prealert_hospital_id ?? c.target_hospital_id ?? c.decision?.recommended_hospital_id
   const taken = Object.values(vitals).filter((v) => v !== undefined).length
   const facts = [
     { icon: Clock, label: 'Last known well', value: Number.isFinite(lkw) ? `${fmtMinutes((now - lkw) / 60000)} ago` : 'Unknown' },

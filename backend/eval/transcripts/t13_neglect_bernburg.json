@@ -1,0 +1,15 @@
+{
+  "id": "t13_neglect_bernburg",
+  "description": "Visual field loss and neglect",
+  "now_iso": "2026-12-03T16:10:00Z",
+  "transcript": "Dispatcher: Emergency 112, where exactly?\nCaller: Kustrenaer Strasse 5 in Bernburg.\nDispatcher: What happened?\nCaller: My husband can't see anything on his left side and he completely ignores his left arm, as if it wasn't there. His face is drooping on the left.\nDispatcher: Since when?\nCaller: Since about half past four.",
+  "expected": {
+    "location_text": "Kustrenaer Strasse 5 Bernburg",
+    "stroke_signs": {
+      "vision": true,
+      "neglect": true,
+      "face": true
+    },
+    "last_known_well": "2026-12-03T15:30:00Z"
+  }
+}

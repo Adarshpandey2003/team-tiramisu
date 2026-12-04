@@ -1,7 +1,7 @@
 // Web Speech API provider (default, P0). Chrome/Edge only.
-// - lang de-DE, continuous, interimResults
+// - lang en-US, continuous, interimResults
 // - auto-restart in `onend` while active (Chrome stops after silence or ~60 s)
-// - on-device ("processLocally") recognition when the browser has German installed -> isLocal = true.
+// - on-device ("processLocally") recognition when the browser has English installed -> isLocal = true.
 //   Otherwise audio goes to the browser vendor's cloud: dev only, synthetic calls, badge says "cloud".
 // Transcripts are never logged.
 
@@ -50,7 +50,7 @@ interface RecognitionCtor {
   installOnDevice?: (lang: string) => Promise<boolean>
 }
 
-export const SPEECH_LANG = 'de-DE'
+export const SPEECH_LANG = 'en-US'
 
 function getCtor(): RecognitionCtor | null {
   if (typeof window === 'undefined') return null
@@ -64,7 +64,7 @@ export function isBrowserSpeechSupported(): boolean {
 
 export type OnDeviceStatus = AvailabilityStatus | 'unsupported'
 
-/** Is on-device German recognition available in this browser (no audio leaves the machine)? */
+/** Is on-device English recognition available in this browser (no audio leaves the machine)? */
 export async function probeOnDevice(lang = SPEECH_LANG): Promise<OnDeviceStatus> {
   const Ctor = getCtor()
   if (!Ctor) return 'unsupported'
@@ -77,7 +77,7 @@ export async function probeOnDevice(lang = SPEECH_LANG): Promise<OnDeviceStatus>
   return 'unsupported'
 }
 
-/** Ask the browser to download the on-device German model (needs a user gesture). */
+/** Ask the browser to download the on-device English model (needs a user gesture). */
 export async function installOnDevice(lang = SPEECH_LANG): Promise<boolean> {
   const Ctor = getCtor()
   if (!Ctor) return false
@@ -98,7 +98,7 @@ const FATAL: Record<string, { code: SttErrorCode; message: string }> = {
   },
   'audio-capture': { code: 'audio-capture', message: 'No microphone found.' },
   network: { code: 'network', message: 'Speech service not reachable (cloud recognition needs internet). Use scripted replay.' },
-  'language-not-supported': { code: 'language-not-supported', message: 'German (de-DE) recognition is not supported here.' },
+  'language-not-supported': { code: 'language-not-supported', message: 'English (en-US) recognition is not supported here.' },
 }
 
 export interface BrowserSpeechOptions {

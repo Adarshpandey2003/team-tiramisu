@@ -17,7 +17,7 @@ const KEY = 'tib.session'
 const EVENT = 'tib-session'
 
 /** The call desk has a single dispatch channel (WS dispatch/main) in this prototype. */
-export const DISPATCH_IDENTITY = { role: 'dispatch', id: 'ILS-MD', name: 'Leitstelle Magdeburg' } as const
+export const DISPATCH_IDENTITY = { role: 'dispatch', id: 'ILS-MD', name: 'Dispatch Magdeburg' } as const
 export const REGION_IDENTITY = { role: 'region', id: 'region', name: 'Region view' } as const
 
 let cachedRaw: string | null | undefined

@@ -55,8 +55,10 @@ function sugarLine(v: VitalSigns): string | null {
 export function assistantReply(c: Case, messages: AssistantTurn[], vitals: VitalSigns, now = Date.now()): { reply: string; suggestions: string[] } {
   const question = messages.at(-1)?.content ?? ''
   const intent = intentOf(question)
-  const targetId = c.target_hospital_id ?? c.decision?.recommended_hospital_id ?? null
-  const target = HOSPITALS.find((h) => h.id === targetId)?.name ?? targetId
+  // Where the crew is heading, as on the map: the pre-alerted hospital, else the current recommendation.
+  const targetId = c.prealert_hospital_id ?? c.target_hospital_id ?? c.decision?.recommended_hospital_id ?? null
+  const nameOf = (id: string) => HOSPITALS.find((h) => h.id === id)?.name ?? id
+  const target = targetId && nameOf(targetId)
   const lkwMs = c.lkw_iso ? Date.parse(c.lkw_iso) : NaN
   const elapsed = Number.isFinite(lkwMs) ? (now - lkwMs) / MIN : null
   const lvo = c.race_score !== null && c.race_score >= 5
@@ -93,8 +95,10 @@ export function assistantReply(c: Case, messages: AssistantTurn[], vitals: Vital
       lines.push('There is no routing decision yet. It comes with the dispatch and updates once RACE is scored.')
     } else {
       const strategy = c.decision.strategies.find((s) => s.key === c.decision?.recommended)
-      lines.push(`**${target}**${strategy ? `: ${strategy.label.toLowerCase()}` : ''}. The routing rules chose it because:`)
+      const chosen = c.decision.recommended_hospital_id
+      lines.push(`**${nameOf(chosen)}**${strategy ? `: ${strategy.label.toLowerCase()}` : ''}. The routing rules chose it because:`)
       lines.push(c.decision.explanation.map((e) => `- ${e}`).join('\n'))
+      if (targetId !== chosen) lines.push(`The pre-alert went to **${target}**. To reroute it, send it again on the case page.`)
       lines.push('The decision is the routing engine’s, not mine. It updates when RACE or the time changes.')
     }
   } else if (intent === 'handover') {

@@ -1,0 +1,21 @@
+{
+  "id": "t01_lvo_salzwedel",
+  "description": "Clear LVO picture (high RACE), witnessed onset, Altmark",
+  "now_iso": "2026-12-03T13:30:00Z",
+  "transcript": "Dispatcher: Emergency, fire and ambulance. Where exactly is the emergency?\nCaller: Burgstrasse 12 in Salzwedel. My husband, he's 74, something is really wrong!\nDispatcher: What happened?\nCaller: He can't lift his left arm anymore, his face is drooping on the left, his speech is all slurred and he keeps looking only to the right.\nDispatcher: Since when has he been like this?\nCaller: At 2 pm over coffee he was completely normal, then it suddenly happened, I was sitting right next to him.\nDispatcher: Does your husband take blood thinners?\nCaller: No, he doesn't, just tablets for his blood pressure.",
+  "expected": {
+    "location_text": "Burgstrasse 12 Salzwedel",
+    "stroke_signs": {
+      "face": true,
+      "arm": true,
+      "speech": true,
+      "gaze": true
+    },
+    "age": 74,
+    "anticoagulants": false,
+    "last_known_well": "2026-12-03T13:00:00Z",
+    "onset_witnessed": true,
+    "wake_up_stroke": false,
+    "stroke_mimic_hints": []
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "id": "demo_salzwedel_lvo",
+  "source": "recorded from deepseek/deepseek-v4-pro, prompt extract_v1 (synthetic transcript)",
+  "transcript": "Dispatcher: Emergency 112, fire and ambulance. Where exactly is the emergency?\nCaller: Altperverstrasse 8 in Salzwedel. It's my father, he's 78.\nDispatcher: What happened?\nCaller: He's slumped in his armchair, the left side of his face is drooping, he can't lift his left arm at all and his speech is completely slurred. He keeps looking only to the right.\nDispatcher: When was he last completely normal?\nCaller: About an hour ago, at lunch everything was still fine, then I saw it start myself.\nDispatcher: Does he take blood thinners?\nCaller: No, no blood thinners.",
+  "extraction": {
+    "stroke_signs": {
+      "face": true,
+      "arm": true,
+      "leg": null,
+      "speech": true,
+      "gaze": true,
+      "vision": null,
+      "neglect": null
+    },
+    "last_known_well": "about an hour ago",
+    "onset_witnessed": true,
+    "wake_up_stroke": false,
+    "age": 78,
+    "anticoagulants": false,
+    "stroke_mimic_hints": [],
+    "location_text": "Altperverstrasse 8, Salzwedel",
+    "location_query": "Altperverstraße 8, Salzwedel",
+    "suggested_next_question": null
+  }
+}

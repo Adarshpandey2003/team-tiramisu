@@ -16,6 +16,7 @@ import { useId, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import type { Case, CaseStatus, VitalSigns } from '../api/types'
 import { AssistantButton, AssistantPanel } from '../components/ambulance/Assistant'
+import { CaseRoutingOptions } from '../components/ambulance/CaseRoutingOptions'
 import { DriveView } from '../components/ambulance/DriveView'
 import { InlineError } from '../components/ambulance/InlineError'
 import { PatientDetails } from '../components/ambulance/PatientDetails'
@@ -191,6 +192,7 @@ function CaseWorkspace({ c, isHidden, vitals, onVitalsChange }: { c: Case; isHid
             aside={c.race_score === null ? <Badge variant="warning" label="Preliminary until RACE is scored" /> : <Badge label={`Based on RACE ${c.race_score}`} />}
           >
             {hospitalsQuery.isError && <InlineError tone="warn" error="Hospital list unavailable: names show as codes." />}
+            <CaseRoutingOptions c={c} />
             {c.decision && (
               <Text as="p" color="secondary">
                 {c.decision.explanation.join(' ')}

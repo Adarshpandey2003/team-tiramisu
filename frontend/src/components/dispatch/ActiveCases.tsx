@@ -166,7 +166,7 @@ export function ActiveCases({ data, currentCaseId, onErased }: ActiveCasesProps)
       key: 'target',
       header: 'Destination',
       renderCell: ({ c }) => {
-        const target = c.target_hospital_id ?? c.decision?.recommended_hospital_id ?? null
+        const target = c.prealert_hospital_id ?? c.target_hospital_id ?? c.decision?.recommended_hospital_id ?? null
         return (
           <div className="flex flex-col gap-0.5">
             <Text maxLines={1}>{target ? (hmap[target]?.name ?? target) : 'Not decided'}</Text>

@@ -1,0 +1,17 @@
+{
+  "id": "t14_pradaxa_weissenfels",
+  "description": "Severe picture, Pradaxa",
+  "now_iso": "2026-12-03T21:00:00Z",
+  "transcript": "Dispatcher: Ambulance dispatch, where is the emergency?\nCaller: Marienstrasse 7 in Weißenfels.\nDispatcher: What happened?\nCaller: My grandma, 88 years old, her face is crooked, her left arm is hanging down and she's only slurring.\nDispatcher: Since when?\nCaller: Two hours ago she was still normal.\nDispatcher: Blood thinners?\nCaller: Yes, Pradaxa.",
+  "expected": {
+    "location_text": "Marienstrasse 7 Weißenfels",
+    "stroke_signs": {
+      "face": true,
+      "arm": true,
+      "speech": true
+    },
+    "age": 88,
+    "anticoagulants": true,
+    "last_known_well": "2026-12-03T19:00:00Z"
+  }
+}

@@ -84,7 +84,7 @@ export function DriveView({ c, unit, isHidden = false }: { c: Case; unit: Unit |
   const { lat, lng } = c.location
   const incident = useMemo<LatLng>(() => [lat, lng], [lat, lng])
   const base = useMemo<LatLng | null>(() => (unit ? [unit.base_lat, unit.base_lng] : null), [unit])
-  const targetId = c.target_hospital_id ?? c.decision?.recommended_hospital_id ?? null
+  const targetId = c.prealert_hospital_id ?? c.target_hospital_id ?? c.decision?.recommended_hospital_id ?? null
   const target = targetId ? hospitals[targetId] : undefined
   const hospitalAt = useMemo<LatLng | null>(() => (target ? [target.lat, target.lng] : null), [target])
   // The leg: station to patient, then scene to hospital.
@@ -206,7 +206,10 @@ export function DriveView({ c, unit, isHidden = false }: { c: Case; unit: Unit |
             <Destination
               icon={HospitalIcon}
               title={target?.name ?? targetId ?? 'No hospital chosen yet'}
-              lines={target ? [`${target.thrombectomy ? 'Thrombectomy centre' : 'Stroke unit'}, ${target.city}`] : []}
+              lines={[
+                ...(target ? [`${target.thrombectomy ? 'Thrombectomy centre' : 'Stroke unit'}, ${target.city}`] : []),
+                ...(c.decision?.recommended_transport_mode === 'air' ? ['🚁 Helicopter recommended for this leg'] : []),
+              ]}
             >
               {c.timestamps.prealert ? (
                 <span className="inline-flex w-fit items-center gap-2 rounded-md bg-success-muted px-2.5 py-1.5 text-on-success-muted">

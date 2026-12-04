@@ -13,16 +13,18 @@ import { cx } from '../../lib/format'
 import {
   installOnDevice,
   isBrowserSpeechSupported,
+  isMicCaptureSupported,
   probeOnDevice,
   type CallInputMode,
   type CallScript,
   type OnDeviceStatus,
 } from '../../stt'
 import { TranscriptView, type Highlight } from './TranscriptView'
+import { shortModelName, useWhisperHealth, type WhisperHealthView } from './useWhisperHealth'
 
 const SPEEDS = ['1', '2', '4']
 
-/** English names for the synthetic demo calls (the calls themselves are German). */
+/** Short names for the synthetic demo calls. */
 const SCRIPT_LABEL: Record<string, { label: string; description: string }> = {
   'salzwedel-lvo': { label: 'Salzwedel, man, 78', description: 'Severe signs: speech, right side, gaze' },
   'harz-wernigerode': { label: 'Wernigerode, woman, 66', description: 'Slurred speech, weak left arm, on Eliquis' },
@@ -53,10 +55,10 @@ export interface CallInputProps {
 }
 
 const ON_DEVICE_TEXT: Record<OnDeviceStatus, string> = {
-  available: 'German speech recognition is installed in this browser. Audio stays on this computer.',
-  downloadable: 'German can be installed for on-device recognition. Until then audio goes to the browser cloud.',
-  downloading: 'Installing German speech recognition…',
-  unavailable: 'No on-device German in this browser. Audio goes to the browser cloud: synthetic calls only.',
+  available: 'English speech recognition is installed in this browser. Audio stays on this computer.',
+  downloadable: 'English can be installed for on-device recognition. Until then audio goes to the browser cloud.',
+  downloading: 'Installing English speech recognition…',
+  unavailable: 'No on-device English in this browser. Audio goes to the browser cloud: synthetic calls only.',
   unsupported: 'This browser cannot recognise speech on the device. Audio goes to its cloud: synthetic calls only.',
 }
 
@@ -83,7 +85,7 @@ function OnDeviceHint() {
       {status === 'downloadable' && (
         <Button
           size="sm"
-          label="Install German"
+          label="Install English"
           clickAction={async () => {
             await installOnDevice()
             setStatus(await probeOnDevice())
@@ -94,7 +96,36 @@ function OnDeviceHint() {
   )
 }
 
-/** How the call comes in: microphone (Web Speech API), a synthetic demo call, or typing. */
+function WhisperHint({ whisper }: { whisper: WhisperHealthView }) {
+  const { state, health } = whisper
+  const model = shortModelName(health?.model)
+  if (!isMicCaptureSupported()) {
+    return <Banner status="warning" title="No microphone access" description="Recording needs localhost or https." />
+  }
+  const text: Record<typeof state, string> = {
+    checking: 'Checking the local Whisper server…',
+    offline: 'The backend is not reachable. Start it to use local Whisper, or play a demo call.',
+    unavailable: `Local Whisper is unavailable${health?.error ? `: ${health.error}` : '.'}`,
+    loading: `Loading Whisper ${model}. You can start already: the first phrase waits for the model.`,
+    ready: `Whisper ${model} on ${health?.device ?? '?'}${health?.compute_type ? ` (${health.compute_type})` : ''}, language ${
+      health?.language ?? 'en'
+    }. Audio stays on this computer; each phrase appears after a short pause.`,
+  }
+  const variant = state === 'ready' ? 'success' : state === 'loading' || state === 'checking' ? 'neutral' : 'warning'
+  return (
+    <span className="flex min-w-0 items-start gap-2">
+      <span className="pt-1">
+        <StatusDot variant={variant} isPulsing={state === 'loading'} label={state} />
+      </span>
+      <Text type="supporting" color="secondary">
+        {text[state]}
+        {state === 'ready' && health?.error ? ` ${health.error}` : ''}
+      </Text>
+    </span>
+  )
+}
+
+/** How the call comes in: microphone (Web Speech API or local Whisper), a synthetic demo call, or typing. */
 export function CallInput({
   mode,
   onModeChange,
@@ -113,7 +144,8 @@ export function CallInput({
   highlights,
   className,
 }: CallInputProps) {
-  const micSupported = isBrowserSpeechSupported()
+  const whisper = useWhisperHealth(mode === 'whisper')
+  const micSupported = mode === 'whisper' ? isMicCaptureSupported() && whisper.canStart : isBrowserSpeechSupported()
   const running = speech.status === 'listening' || speech.status === 'starting'
   const script = scripts.find((s) => s.id === scriptId)
   const words = typed.trim() ? typed.trim().split(/\s+/).length : 0
@@ -123,9 +155,9 @@ export function CallInput({
       <div className="flex flex-col gap-3 px-5 pb-4">
         <SegmentedControl label="How the call comes in" value={mode} onChange={(v) => onModeChange(v as CallInputMode)} layout="fill">
           <SegmentedControlItem value="browser" label="Microphone" icon={<Icon icon={Mic} size="sm" />} />
+          <SegmentedControlItem value="whisper" label="Whisper" icon={<Icon icon={AudioLines} size="sm" />} />
           <SegmentedControlItem value="replay" label="Demo call" icon={<Icon icon={Play} size="sm" />} />
           <SegmentedControlItem value="text" label="Type" icon={<Icon icon={Keyboard} size="sm" />} />
-          {mode === 'whisper' && <SegmentedControlItem value="whisper" label="Whisper" icon={<Icon icon={AudioLines} size="sm" />} />}
         </SegmentedControl>
 
         {mode === 'replay' && (
@@ -148,11 +180,12 @@ export function CallInput({
             </SegmentedControl>
           </div>
         )}
+        {mode === 'whisper' && <WhisperHint whisper={whisper} />}
         {mode === 'browser' &&
           (micSupported ? (
             <OnDeviceHint />
           ) : (
-            <Banner status="warning" title="This browser cannot recognise speech" description="Use Chrome or Edge, or play a demo call." />
+            <Banner status="warning" title="This browser cannot recognise speech" description="Use Chrome or Edge, local Whisper, or play a demo call." />
           ))}
       </div>
 
@@ -160,14 +193,14 @@ export function CallInput({
         {mode === 'text' ? (
           <div className="flex min-h-0 flex-1 flex-col gap-2 p-5">
             <TextArea
-              label="Call transcript, German"
+              label="Call transcript"
               description="Fields update a few seconds after you stop typing."
               value={typed}
               onChange={onTypedChange}
               hasSpellCheck={false}
               rows={12}
               width="100%"
-              placeholder={'Leitstelle: Notruf 112, wo ist der Notfallort?\nAnrufer: In Stendal, Bahnhofstraße 3. Mein Mann spricht plötzlich ganz verwaschen …'}
+              placeholder={'Dispatcher: Emergency 112, where is the emergency?\nCaller: In Stendal, Bahnhofstraße 3. My husband suddenly sounds really slurred …'}
             />
           </div>
         ) : (
@@ -179,7 +212,9 @@ export function CallInput({
             emptyHint={
               mode === 'replay'
                 ? `Play ${script ? scriptLabel(script) : 'a demo call'} to hear a synthetic 112 call, word by word.`
-                : 'Start recording and speak German. Words appear grey while they are still being recognised.'
+                : mode === 'whisper'
+                  ? 'Start recording and speak English. Each phrase appears after a short pause, transcribed on this computer by Whisper.'
+                  : 'Start recording and speak English. Words appear grey while they are still being recognised.'
             }
           />
         )}

@@ -18,10 +18,10 @@ export const identityKey = (i: { role: Role; id: string }) => `${i.role}:${i.id}
 
 /** Contract demo units, offered while the backend is down so the ambulance view stays reachable. */
 export const DEMO_UNITS: Unit[] = [
-  { id: 'RTW-MD-1', name: 'RTW Magdeburg 1', base_lat: 52.13, base_lng: 11.64 },
-  { id: 'RTW-SAW-1', name: 'RTW Salzwedel 1', base_lat: 52.85, base_lng: 11.15 },
-  { id: 'RTW-HAL-1', name: 'RTW Halle 1', base_lat: 51.48, base_lng: 11.97 },
-  { id: 'RTW-WR-1', name: 'RTW Wernigerode 1', base_lat: 51.84, base_lng: 10.78 },
+  { id: 'RTW-MD-1', name: 'RTW Magdeburg 1', base_lat: 52.127, base_lng: 11.629 },
+  { id: 'RTW-SAW-1', name: 'RTW Salzwedel 1', base_lat: 52.853, base_lng: 11.154 },
+  { id: 'RTW-HAL-1', name: 'RTW Halle 1', base_lat: 51.483, base_lng: 11.97 },
+  { id: 'RTW-WR-1', name: 'RTW Wernigerode 1', base_lat: 51.835, base_lng: 10.785 },
 ]
 
 export function buildDirectory(units: Unit[] | undefined, hospitals: Hospital[] | undefined): Identity[] {

@@ -1,0 +1,16 @@
+{
+  "id": "t04_anticoag_dessau",
+  "description": "Anticoagulated (Marcumar), Dessau",
+  "now_iso": "2026-12-03T17:00:00Z",
+  "transcript": "Dispatcher: Dispatch, where exactly are you?\nCaller: Kavalierstrasse 15 in Dessau.\nDispatcher: What happened?\nCaller: My wife, 69 years old, the right corner of her mouth is suddenly drooping and her right arm is really weak.\nDispatcher: Since when?\nCaller: It started 40 minutes ago.\nDispatcher: Does she take any medication to thin the blood?\nCaller: Yes, she takes Marcumar for atrial fibrillation.",
+  "expected": {
+    "location_text": "Kavalierstrasse 15 Dessau",
+    "stroke_signs": {
+      "face": true,
+      "arm": true
+    },
+    "age": 69,
+    "anticoagulants": true,
+    "last_known_well": "2026-12-03T16:20:00Z"
+  }
+}
