@@ -1,18 +1,22 @@
+import { Button } from '@astryxdesign/core/Button'
+import { Icon } from '@astryxdesign/core/Icon'
+import { Text } from '@astryxdesign/core/Text'
 import { useQueryClient } from '@tanstack/react-query'
+import { Ambulance, Check, Hospital, MapPin } from 'lucide-react'
 import { useState } from 'react'
 import { postStatus } from '../../api/client'
 import type { Case, CaseStatus, StatusEvent } from '../../api/types'
-import { cx, fmtTime } from '../../lib/format'
+import { fmtTime } from '../../lib/format'
 import { statusRank, upsertCase } from './caseCache'
 import { errorText } from './InlineError'
 
-const STEPS: { event: StatusEvent; status: CaseStatus; label: string; icon: string; time: (c: Case) => string | null }[] = [
-  { event: 'on_scene', status: 'on_scene', label: 'On scene', icon: '⛑', time: (c) => c.timestamps.on_scene },
-  { event: 'transporting', status: 'transporting', label: 'Transporting', icon: '🚑', time: () => null },
-  { event: 'arrived', status: 'arrived', label: 'Arrived', icon: '🏥', time: (c) => c.timestamps.arrived },
+const STEPS: { event: StatusEvent; status: CaseStatus; label: string; icon: typeof MapPin; time: (c: Case) => string | null }[] = [
+  { event: 'on_scene', status: 'on_scene', label: 'On scene', icon: MapPin, time: (c) => c.timestamps.on_scene },
+  { event: 'transporting', status: 'transporting', label: 'Transporting', icon: Ambulance, time: () => null },
+  { event: 'arrived', status: 'arrived', label: 'Arrived', icon: Hospital, time: (c) => c.timestamps.arrived },
 ]
 
-/** Sticky bottom bar with the three crew status buttons -> POST /api/cases/{id}/status. */
+/** Bottom bar with the crew's three status buttons (POST /api/cases/{id}/status); the next step is the dark one. */
 export function StatusBar({ c }: { c: Case }) {
   const qc = useQueryClient()
   const [busy, setBusy] = useState<StatusEvent | null>(null)
@@ -34,42 +38,32 @@ export function StatusBar({ c }: { c: Case }) {
   }
 
   return (
-    <div className="shrink-0 border-t border-line bg-canvas px-4 py-3">
+    <div className="shrink-0 border-t border-border bg-surface px-4 py-3">
       {error && (
-        <div role="alert" className="mb-2 text-center text-sm text-critical">
-          Status not sent: {error}
+        <div role="alert" className="mb-2 text-center">
+          <Text type="supporting" color="inherit" className="text-error">
+            Status not sent: {error}
+          </Text>
         </div>
       )}
-      <div className="mx-auto grid max-w-5xl grid-cols-3 gap-3">
+      {/* Equal widths where the labels fit; on a phone a button wraps to the next line instead of cutting its label. */}
+      <div className="mx-auto flex max-w-4xl flex-wrap gap-3" role="group" aria-label="Case status">
         {STEPS.map((s, i) => {
           const done = statusRank(s.status) <= rank
-          const isNext = i === nextIdx
           const t = s.time(c)
           return (
-            <button
-              key={s.event}
-              type="button"
-              disabled={done || closed || busy !== null}
-              aria-pressed={done}
-              onClick={() => void send(s.event)}
-              className={cx(
-                'flex h-16 items-center justify-center gap-3 rounded-card border font-mono text-lg font-semibold transition-colors',
-                'disabled:cursor-not-allowed',
-                done
-                  ? 'border-secure/40 bg-secure-tint text-secure'
-                  : isNext
-                    ? 'border-primary bg-primary text-white hover:bg-primary-strong'
-                    : 'border-line bg-canvas text-ink-soft hover:bg-surface disabled:opacity-50',
-              )}
-            >
-              {busy === s.event ? (
-                <span aria-hidden className="size-5 animate-spin rounded-full border-2 border-current border-t-transparent" />
-              ) : (
-                <span aria-hidden>{done ? '✓' : s.icon}</span>
-              )}
-              <span>{s.label}</span>
-              {done && t && <span className="num text-sm font-normal">{fmtTime(t)}</span>}
-            </button>
+            <div key={s.event} className="min-w-fit flex-1">
+              <Button
+                size="lg"
+                width="100%"
+                variant={done ? 'ghost' : i === nextIdx ? 'primary' : 'secondary'}
+                icon={<Icon icon={done ? Check : s.icon} size="sm" />}
+                label={done && t ? `${s.label} ${fmtTime(t)}` : s.label}
+                isLoading={busy === s.event}
+                isDisabled={done || closed || (busy !== null && busy !== s.event)}
+                onClick={() => void send(s.event)}
+              />
+            </div>
           )
         })}
       </div>

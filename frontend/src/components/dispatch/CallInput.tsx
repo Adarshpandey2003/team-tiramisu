@@ -1,3 +1,12 @@
+import { Banner } from '@astryxdesign/core/Banner'
+import { Button } from '@astryxdesign/core/Button'
+import { Icon } from '@astryxdesign/core/Icon'
+import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
+import { Selector } from '@astryxdesign/core/Selector'
+import { StatusDot } from '@astryxdesign/core/StatusDot'
+import { Text } from '@astryxdesign/core/Text'
+import { TextArea } from '@astryxdesign/core/TextArea'
+import { AudioLines, Keyboard, Mic, Play, Square } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { UseSpeech } from '../../hooks/useSpeech'
 import { cx } from '../../lib/format'
@@ -9,22 +18,18 @@ import {
   type CallScript,
   type OnDeviceStatus,
 } from '../../stt'
-import { Button } from '../Button'
-import { Segmented } from '../Segmented'
-import { StatusDot } from '../StatusDot'
 import { TranscriptView, type Highlight } from './TranscriptView'
 
-const TABS: { mode: CallInputMode; icon: string; label: string }[] = [
-  { mode: 'browser', icon: '🎤', label: 'Microphone' },
-  { mode: 'replay', icon: '▶', label: 'Scripted replay' },
-  { mode: 'text', icon: '⌨', label: 'Text' },
-]
+const SPEEDS = ['1', '2', '4']
 
-const SPEEDS = [
-  { value: 1, label: '1×' },
-  { value: 2, label: '2×' },
-  { value: 4, label: '4×' },
-]
+/** English names for the synthetic demo calls (the calls themselves are German). */
+const SCRIPT_LABEL: Record<string, { label: string; description: string }> = {
+  'salzwedel-lvo': { label: 'Salzwedel, man, 78', description: 'Severe signs: speech, right side, gaze' },
+  'harz-wernigerode': { label: 'Wernigerode, woman, 66', description: 'Slurred speech, weak left arm, on Eliquis' },
+  'magdeburg-hypoglycaemia': { label: 'Magdeburg, woman, 71', description: 'Confused, diabetic: maybe low sugar' },
+  'halle-wake-up': { label: 'Halle, man, 83', description: 'Woke up with symptoms, on Marcumar' },
+}
+export const scriptLabel = (s: CallScript) => SCRIPT_LABEL[s.id]?.label ?? s.title
 
 export interface CallInputProps {
   mode: CallInputMode
@@ -35,12 +40,12 @@ export interface CallInputProps {
   onScriptChange: (id: string) => void
   speed: number
   onSpeedChange: (speed: number) => void
-  /** Start the selected replay as a new call (page resets state and sets the incident location). */
+  /** Start the selected demo call as a new call (the page resets state and sets the incident location). */
   onStartReplay: () => void
   onStartMic: () => void
   typed: string
   onTypedChange: (text: string) => void
-  /** Run the extraction immediately (skip debounce). */
+  /** Run the extraction immediately (skip the debounce). */
   onAnalyseNow: () => void
   analysing?: boolean
   highlights?: Highlight[]
@@ -48,16 +53,15 @@ export interface CallInputProps {
 }
 
 const ON_DEVICE_TEXT: Record<OnDeviceStatus, string> = {
-  available: 'On-device German installed: audio stays on this machine.',
-  downloadable: 'On-device German can be installed: until then audio goes to the browser cloud (dev only).',
-  downloading: 'On-device German is downloading…',
-  unavailable: 'No on-device German in this browser: audio goes to the browser cloud (dev only, synthetic calls).',
-  unsupported: 'This browser has no on-device option: audio goes to the browser cloud (dev only, synthetic calls).',
+  available: 'German speech recognition is installed in this browser. Audio stays on this computer.',
+  downloadable: 'German can be installed for on-device recognition. Until then audio goes to the browser cloud.',
+  downloading: 'Installing German speech recognition…',
+  unavailable: 'No on-device German in this browser. Audio goes to the browser cloud: synthetic calls only.',
+  unsupported: 'This browser cannot recognise speech on the device. Audio goes to its cloud: synthetic calls only.',
 }
 
 function OnDeviceHint() {
   const [status, setStatus] = useState<OnDeviceStatus | null>(null)
-  const [installing, setInstalling] = useState(false)
   useEffect(() => {
     let alive = true
     probeOnDevice().then((s) => alive && setStatus(s))
@@ -67,31 +71,30 @@ function OnDeviceHint() {
   }, [])
   if (!status) return null
   return (
-    <div className="flex items-center justify-between gap-3 text-xs text-ink-soft">
-      <span>
-        <StatusDot state={status === 'available' ? 'ok' : 'warn'} className="mr-1.5 align-middle" />
-        {ON_DEVICE_TEXT[status]}
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <span className="flex min-w-0 items-start gap-2">
+        <span className="pt-1">
+          <StatusDot variant={status === 'available' ? 'success' : 'warning'} label={status === 'available' ? 'On device' : 'Cloud'} />
+        </span>
+        <Text type="supporting" color="secondary">
+          {ON_DEVICE_TEXT[status]}
+        </Text>
       </span>
       {status === 'downloadable' && (
         <Button
           size="sm"
-          variant="secondary"
-          loading={installing}
-          onClick={async () => {
-            setInstalling(true)
+          label="Install German"
+          clickAction={async () => {
             await installOnDevice()
             setStatus(await probeOnDevice())
-            setInstalling(false)
           }}
-        >
-          Install
-        </Button>
+        />
       )}
     </div>
   )
 }
 
-/** Call capture: microphone (Web Speech API), scripted replay of a synthetic call, or a plain text box. */
+/** How the call comes in: microphone (Web Speech API), a synthetic demo call, or typing. */
 export function CallInput({
   mode,
   onModeChange,
@@ -113,149 +116,115 @@ export function CallInput({
   const micSupported = isBrowserSpeechSupported()
   const running = speech.status === 'listening' || speech.status === 'starting'
   const script = scripts.find((s) => s.id === scriptId)
+  const words = typed.trim() ? typed.trim().split(/\s+/).length : 0
 
   return (
     <div className={cx('flex min-h-0 flex-col', className)}>
-      {/* mode tabs */}
-      <div role="tablist" aria-label="Call input" className="flex gap-1 border-b border-line px-3 py-2">
-        {[...TABS, ...(mode === 'whisper' ? [{ mode: 'whisper' as const, icon: '🎙', label: 'Whisper (P2)' }] : [])].map((t) => {
-          const selected = t.mode === mode
-          return (
-            <button
-              key={t.mode}
-              type="button"
-              role="tab"
-              aria-selected={selected}
-              onClick={() => onModeChange(t.mode)}
-              className={cx(
-                'inline-flex h-9 items-center gap-1.5 rounded-card border px-3 text-sm transition-colors',
-                selected
-                  ? 'border-primary/30 bg-primary-tint font-medium text-primary'
-                  : 'border-transparent text-ink-soft hover:bg-surface hover:text-ink',
-              )}
-            >
-              <span aria-hidden>{t.icon}</span>
-              {t.label}
-            </button>
-          )
-        })}
-      </div>
+      <div className="flex flex-col gap-3 px-5 pb-4">
+        <SegmentedControl label="How the call comes in" value={mode} onChange={(v) => onModeChange(v as CallInputMode)} layout="fill">
+          <SegmentedControlItem value="browser" label="Microphone" icon={<Icon icon={Mic} size="sm" />} />
+          <SegmentedControlItem value="replay" label="Demo call" icon={<Icon icon={Play} size="sm" />} />
+          <SegmentedControlItem value="text" label="Type" icon={<Icon icon={Keyboard} size="sm" />} />
+          {mode === 'whisper' && <SegmentedControlItem value="whisper" label="Whisper" icon={<Icon icon={AudioLines} size="sm" />} />}
+        </SegmentedControl>
 
-      {/* mode-specific controls */}
-      {mode === 'browser' && (
-        <div className="border-b border-line px-4 py-2.5">
-          {micSupported ? (
+        {mode === 'replay' && (
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="min-w-0 flex-1 basis-56">
+              <Selector
+                label="Demo call"
+                options={scripts.map((s) => ({ value: s.id, label: scriptLabel(s), description: SCRIPT_LABEL[s.id]?.description }))}
+                value={scriptId}
+                onChange={(v) => v && onScriptChange(v)}
+                isDisabled={running}
+                disabledMessage="Stop the running call first"
+                width="100%"
+              />
+            </div>
+            <SegmentedControl label="Replay speed" value={String(speed)} onChange={(v) => onSpeedChange(Number(v))} isDisabled={running}>
+              {SPEEDS.map((s) => (
+                <SegmentedControlItem key={s} value={s} label={`${s}×`} />
+              ))}
+            </SegmentedControl>
+          </div>
+        )}
+        {mode === 'browser' &&
+          (micSupported ? (
             <OnDeviceHint />
           ) : (
-            <p className="text-xs text-warn-strong">
-              The Web Speech API is not available in this browser. Use Chrome or Edge on localhost, or switch to scripted
-              replay.
-            </p>
-          )}
-        </div>
-      )}
-      {mode === 'replay' && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2.5">
-          <label className="sr-only" htmlFor="tib-script">
-            Synthetic call
-          </label>
-          <select
-            id="tib-script"
-            value={scriptId}
-            disabled={running}
-            onChange={(e) => onScriptChange(e.target.value)}
-            className="h-8 min-w-0 flex-1 rounded-card border border-line bg-canvas px-2 text-sm text-ink disabled:opacity-60"
-          >
-            {scripts.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.title}
-              </option>
-            ))}
-          </select>
-          <Segmented size="sm" label="Replay speed" options={SPEEDS} value={speed} onChange={onSpeedChange} disabled={running} />
-        </div>
-      )}
+            <Banner status="warning" title="This browser cannot recognise speech" description="Use Chrome or Edge, or play a demo call." />
+          ))}
+      </div>
 
-      {/* body */}
-      {mode === 'text' ? (
-        <div className="flex min-h-0 flex-1 flex-col gap-2 p-4">
-          <label htmlFor="tib-typed" className="eyebrow text-ink-muted">
-            Transcript (German, synthetic)
-          </label>
-          <textarea
-            id="tib-typed"
-            value={typed}
-            onChange={(e) => onTypedChange(e.target.value)}
-            spellCheck={false}
-            placeholder={'Leitstelle: Notruf 112, wo ist der Notfallort?\nAnrufer: In Stendal, Bahnhofstraße 3. Mein Mann spricht plötzlich ganz verwaschen …'}
-            className="min-h-48 flex-1 resize-none rounded-card border border-line bg-canvas p-3 text-[15px] leading-relaxed text-ink outline-none focus:border-primary"
+      <div className="flex min-h-[320px] flex-1 flex-col border-t border-border">
+        {mode === 'text' ? (
+          <div className="flex min-h-0 flex-1 flex-col gap-2 p-5">
+            <TextArea
+              label="Call transcript, German"
+              description="Fields update a few seconds after you stop typing."
+              value={typed}
+              onChange={onTypedChange}
+              hasSpellCheck={false}
+              rows={12}
+              width="100%"
+              placeholder={'Leitstelle: Notruf 112, wo ist der Notfallort?\nAnrufer: In Stendal, Bahnhofstraße 3. Mein Mann spricht plötzlich ganz verwaschen …'}
+            />
+          </div>
+        ) : (
+          <TranscriptView
+            className="min-h-0 flex-1"
+            segments={speech.segments}
+            interim={speech.interim}
+            highlights={highlights}
+            emptyHint={
+              mode === 'replay'
+                ? `Play ${script ? scriptLabel(script) : 'a demo call'} to hear a synthetic 112 call, word by word.`
+                : 'Start recording and speak German. Words appear grey while they are still being recognised.'
+            }
           />
-          <p className="text-xs text-ink-muted">Fields update 3.5 s after you stop typing.</p>
-        </div>
-      ) : (
-        <TranscriptView
-          className="min-h-56 flex-1"
-          segments={speech.segments}
-          interim={speech.interim}
-          highlights={highlights}
-          emptyHint={
-            mode === 'replay'
-              ? `Press "Play call" to stream ${script ? `"${script.title}"` : 'a synthetic call'} word by word.`
-              : 'Press "Start recording" and speak German. Interim text appears in grey, final text in black.'
-          }
-        />
-      )}
+        )}
+      </div>
 
       {speech.error && mode !== 'text' && (
-        <p role="alert" className="mx-4 mb-2 rounded-card border border-critical/30 bg-critical-tint px-3 py-2 text-xs text-critical">
-          {speech.error}
-        </p>
+        <div className="px-5 pb-3">
+          <Banner status="error" title="Speech recognition stopped" description={speech.error} />
+        </div>
       )}
 
-      {/* footer */}
-      <div className="flex items-center justify-between gap-3 border-t border-line bg-surface px-4 py-3">
-        <div className="min-w-0 font-mono text-xs text-ink-soft">
+      <div className="flex min-h-16 items-center justify-between gap-3 border-t border-border px-5 py-3">
+        <div className="min-w-0">
           {mode === 'text' ? (
-            <span>{typed.trim() ? `${typed.trim().split(/\s+/).length} words` : 'Type or paste the call'}</span>
+            <Text type="supporting" color="secondary">
+              {words ? `${words} words` : 'Type or paste the call'}
+            </Text>
           ) : running ? (
-            <StatusDot
-              state="error"
-              pulse
-              label={
-                speech.status === 'starting'
-                  ? 'Starting…'
-                  : `LIVE · ${speech.providerName ?? ''}${speech.providerId === 'browser' ? ' · de-DE' : ''}`
-              }
-            />
-          ) : (
-            <span>
-              {speech.segments.length
-                ? `${speech.segments.length} segments · stopped`
-                : mode === 'replay'
-                  ? `${scripts.length} synthetic calls`
-                  : 'Mic off'}
+            <span className="inline-flex items-center gap-2">
+              <StatusDot variant="error" isPulsing label="Live" />
+              <Text type="supporting" weight="medium">
+                {speech.status === 'starting' ? 'Starting' : mode === 'replay' ? 'Demo call playing' : 'Listening'}
+              </Text>
             </span>
-          )}
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          {mode === 'text' ? (
-            <Button size="sm" variant="secondary" loading={analysing} disabled={!typed.trim()} onClick={onAnalyseNow}>
-              Analyse now
-            </Button>
-          ) : running ? (
-            <Button size="sm" variant="critical" icon="■" onClick={speech.stop}>
-              {mode === 'replay' ? 'Stop replay' : 'Stop recording'}
-            </Button>
-          ) : mode === 'replay' ? (
-            <Button size="sm" icon="▶" disabled={!script} onClick={onStartReplay}>
-              Play call
-            </Button>
           ) : (
-            <Button size="sm" icon="🎤" disabled={!micSupported} onClick={onStartMic}>
-              {speech.segments.length ? 'Resume recording' : 'Start recording'}
-            </Button>
+            <Text type="supporting" color="secondary">
+              {speech.segments.length ? `${speech.segments.length} lines, stopped` : mode === 'replay' ? `${scripts.length} demo calls` : 'Microphone off'}
+            </Text>
           )}
         </div>
+        {mode === 'text' ? (
+          <Button label="Analyse now" isLoading={analysing} isDisabled={!typed.trim()} onClick={onAnalyseNow} />
+        ) : running ? (
+          <Button label={mode === 'replay' ? 'Stop demo call' : 'Stop recording'} icon={<Icon icon={Square} size="sm" />} onClick={speech.stop} />
+        ) : mode === 'replay' ? (
+          <Button label="Play demo call" variant="primary" icon={<Icon icon={Play} size="sm" />} isDisabled={!script} onClick={onStartReplay} />
+        ) : (
+          <Button
+            label={speech.segments.length ? 'Resume recording' : 'Start recording'}
+            variant="primary"
+            icon={<Icon icon={Mic} size="sm" />}
+            isDisabled={!micSupported}
+            onClick={onStartMic}
+          />
+        )}
       </div>
     </div>
   )

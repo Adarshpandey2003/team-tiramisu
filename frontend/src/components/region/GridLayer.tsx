@@ -102,15 +102,15 @@ export function GridLayer({ grid, hospitals }: GridLayerProps) {
       const kind = cellKind(p)
       const headline =
         kind === 'same'
-          ? `Nearest stroke unit does thrombectomy`
+          ? '<b>Same hospital either way</b>: the nearest stroke unit does thrombectomy too'
           : kind === 'mothership'
-            ? `<b style="color:${CELL_COLORS.mothership}">Mothership</b> · −${Math.round(p.minutes_saved_groin)} min to groin`
-            : `<b style="color:${CELL_COLORS.drip_and_ship}">Drip-and-ship</b> · lysis ${Math.round(p.needle_delay_min)} min sooner`
+            ? `<b>Go direct</b>: thrombectomy ${Math.round(p.minutes_saved_groin)} min sooner`
+            : `<b>Nearest stroke unit first</b>: lysis ${Math.round(p.needle_delay_min)} min sooner`
       tip
         .setLatLng([cell.lat + dlat / 2, cell.lng])
         .setContent(
-          `<div style="line-height:1.45">${headline}<br/><span style="color:#475569">SU ${name(p.nearest_su_id)}` +
-            (kind === 'same' ? '' : ` · TC ${name(p.nearest_tc_id)}`) +
+          `<div style="line-height:1.45">${headline}<br/><span style="color:var(--color-text-secondary)">Stroke unit: ${name(p.nearest_su_id)}` +
+            (kind === 'same' ? '' : `<br/>Thrombectomy centre: ${name(p.nearest_tc_id)}`) +
             `</span></div>`,
         )
       if (!map.hasLayer(tip)) map.openTooltip(tip)

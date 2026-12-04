@@ -27,6 +27,8 @@ export interface HospitalKey {
   status: KeyStatus
   /** Restoring a stored key or reading a file. */
   busy: boolean
+  /** Still looking for a key stored in this tab (show neither the key nor the picker yet). */
+  restoring: boolean
   /** Last load error (bad file, wrong hospital). Cleared on the next successful load. */
   error: string | null
   load: (source: File | string) => Promise<boolean>
@@ -119,6 +121,7 @@ export function useHospitalKey(hospitalId: string, pubkeys: PubkeyMap | undefine
     pair,
     status: keyStatus(pair, hospitalId, pubkeys),
     busy: restoredFor !== hospitalId || reading,
+    restoring: restoredFor !== hospitalId,
     error: error?.hospitalId === hospitalId ? error.message : null,
     load,
     clear,

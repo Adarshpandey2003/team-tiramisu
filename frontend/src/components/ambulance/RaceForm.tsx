@@ -1,13 +1,15 @@
+import { Button } from '@astryxdesign/core/Button'
+import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
+import { Spinner } from '@astryxdesign/core/Spinner'
+import { StatusDot } from '@astryxdesign/core/StatusDot'
+import { Text } from '@astryxdesign/core/Text'
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { submitRace } from '../../api/client'
 import type { Case, RaceItems } from '../../api/types'
 import { raceTotal } from '../../api/types'
-import { Button } from '../Button'
-import { Card } from '../Card'
-import { Chip } from '../Chip'
 import { RaceGauge } from '../RaceGauge'
-import { Segmented } from '../Segmented'
+import { Group } from '../ui/Pane'
 import { cx, fmtClock } from '../../lib/format'
 import { upsertCase } from './caseCache'
 import { errorText, InlineError } from './InlineError'
@@ -28,10 +30,10 @@ interface ItemSpec {
 }
 
 const FIXED_ITEMS: ItemSpec[] = [
-  { key: 'facial_palsy', title: 'Facial palsy', max: 2, legend: ['Absent', 'Mild', 'Moderate / severe'] },
-  { key: 'arm_motor', title: 'Arm motor', max: 2, legend: ['Normal / mild', 'Moderate', 'Severe'] },
-  { key: 'leg_motor', title: 'Leg motor', max: 2, legend: ['Normal / mild', 'Moderate', 'Severe'] },
-  { key: 'head_gaze_deviation', title: 'Head & gaze deviation', max: 1, legend: ['Absent', 'Present'] },
+  { key: 'facial_palsy', title: 'Facial palsy', max: 2, legend: ['none', 'mild', 'moderate or severe'] },
+  { key: 'arm_motor', title: 'Arm weakness', max: 2, legend: ['normal or mild', 'moderate', 'severe'] },
+  { key: 'leg_motor', title: 'Leg weakness', max: 2, legend: ['normal or mild', 'moderate', 'severe'] },
+  { key: 'head_gaze_deviation', title: 'Head and eyes turned to one side', max: 1, legend: ['no', 'yes'] },
 ]
 
 /** Item 5 depends on the hemiparesis side: right-sided weakness -> aphasia, left-sided -> agnosia. */
@@ -41,23 +43,23 @@ function corticalItem(side: Side): ItemSpec & { hint: string } {
       key: 'aphasia_or_agnosia',
       title: 'Aphasia',
       max: 2,
-      legend: ['Performs both tasks', 'Performs one', 'Performs neither'],
-      hint: 'Right hemiparesis: ask "Close your eyes" and "Make a fist".',
+      legend: ['does both tasks', 'does one', 'does neither'],
+      hint: 'Weakness on the right: ask “Close your eyes” and “Make a fist”.',
     }
   if (side === 'left')
     return {
       key: 'aphasia_or_agnosia',
       title: 'Agnosia',
       max: 2,
-      legend: ['Recognises arm and deficit', 'Does not recognise one', 'Recognises neither'],
-      hint: 'Left hemiparesis: ask "Whose arm is this?" and "Can you move this arm?".',
+      legend: ['recognises arm and weakness', 'misses one', 'recognises neither'],
+      hint: 'Weakness on the left: ask “Whose arm is this?” and “Can you move this arm?”.',
     }
   return {
     key: 'aphasia_or_agnosia',
     title: 'Aphasia or agnosia',
     max: 2,
-    legend: ['Normal', 'Partial', 'Severe'],
-    hint: 'Choose the hemiparesis side to test aphasia (right) or agnosia (left).',
+    legend: ['normal', 'partial', 'severe'],
+    hint: 'Choose the weak side first: right tests language (aphasia), left tests awareness (agnosia).',
   }
 }
 
@@ -198,73 +200,70 @@ export function RaceForm({ c, lkwOverride, onLkwOverride }: RaceFormProps) {
   const anticoagNotResettable = draft.anticoag === 'unknown' && c.anticoagulants !== null
 
   return (
-    <Card
-      index={2}
-      eyebrow="RACE scale"
-      actions={<SaveIndicator state={save} />}
-      padding="lg"
-    >
-      <p className="-mt-1 mb-4 text-xs text-ink-soft">
-        Rapid Arterial occlusion Evaluation · score 0–9 · ≥ {LVO_THRESHOLD} suggests a large-vessel occlusion
-      </p>
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <Text as="p" color="secondary">
+          Rapid Arterial oCclusion Evaluation, 0 to 9. A score of {LVO_THRESHOLD} or more suggests a large-vessel occlusion. The
+          route updates as you tap.
+        </Text>
+        <SaveIndicator state={save} />
+      </div>
+
       {save.kind === 'error' && (
         <InlineError
-          className="mb-4"
-          error={`RACE not saved: ${save.message} Your entries are kept on this tablet.`}
-          action={
-            <Button size="sm" variant="danger-outline" onClick={() => void flush()}>
-              Retry
-            </Button>
-          }
+          error={`RACE not saved: ${save.message} Your entries stay on this tablet.`}
+          action={<Button size="sm" label="Try again" onClick={() => void flush()} />}
         />
       )}
 
-      <ol className="space-y-3">
+      <ol className="flex flex-col">
         {items.map((spec, i) => {
           const touched = draft.touched.includes(spec.key)
-          const options = Array.from({ length: spec.max + 1 }, (_, v) => ({ value: v, label: String(v) }))
           return (
-            <li
-              key={spec.key}
-              className={cx(
-                'rounded-card border p-4 transition-colors',
-                touched ? 'border-line bg-canvas' : 'border-dashed border-line-strong bg-surface',
-              )}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="text-base font-medium text-ink">
-                    <span className="num mr-1 text-ink-muted">{i + 1}.</span>
-                    {spec.title}
-                  </div>
-                  <div className="mt-0.5 text-xs text-ink-soft">
-                    {spec.legend.map((l, v) => `${v}: ${l}`).join(' · ')}
-                  </div>
+            <li key={spec.key} className="flex flex-col gap-3 border-b border-border py-4 first:pt-0">
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <Text weight="semibold">
+                    {i + 1}. {spec.title}
+                  </Text>
+                  <Text type="supporting" color="secondary">
+                    {spec.legend.map((l, v) => `${v} ${l}`).join(', ')}
+                  </Text>
                 </div>
-                <Segmented
-                  label={spec.title}
-                  size="lg"
-                  value={touched ? draft.items[spec.key] : undefined}
-                  options={options}
-                  onChange={(v) => setItem(spec.key, v)}
-                />
+                <div className={cx(spec.max === 2 ? 'w-60' : 'w-40', 'max-w-full shrink-0')}>
+                  <SegmentedControl
+                    label={spec.title}
+                    size="lg"
+                    layout="fill"
+                    value={touched ? String(draft.items[spec.key]) : ''}
+                    onChange={(v) => setItem(spec.key, Number(v))}
+                  >
+                    {Array.from({ length: spec.max + 1 }, (_, v) => (
+                      <SegmentedControlItem key={v} value={String(v)} label={String(v)} />
+                    ))}
+                  </SegmentedControl>
+                </div>
               </div>
               {spec.key === 'aphasia_or_agnosia' && (
-                <div className="mt-3 border-t border-line pt-3">
+                <div className="flex flex-col gap-2 rounded-md bg-muted p-3">
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <span className="text-sm text-ink-soft">Hemiparesis side</span>
-                    <Segmented<'left' | 'right'>
-                      label="Hemiparesis side"
-                      size="lg"
-                      value={draft.items.hemiparesis_side ?? undefined}
-                      options={[
-                        { value: 'left', label: 'Left' },
-                        { value: 'right', label: 'Right' },
-                      ]}
-                      onChange={setSide}
-                    />
+                    <Text>Which side is weak?</Text>
+                    <div className="w-60 max-w-full">
+                      <SegmentedControl
+                        label="Weak side"
+                        size="lg"
+                        layout="fill"
+                        value={draft.items.hemiparesis_side ?? ''}
+                        onChange={(v) => setSide(v as 'left' | 'right')}
+                      >
+                        <SegmentedControlItem value="left" label="Left" />
+                        <SegmentedControlItem value="right" label="Right" />
+                      </SegmentedControl>
+                    </div>
                   </div>
-                  <p className="mt-2 text-xs text-ink-soft">{spec.hint}</p>
+                  <Text type="supporting" color="secondary">
+                    {spec.hint}
+                  </Text>
                 </div>
               )}
             </li>
@@ -272,101 +271,87 @@ export function RaceForm({ c, lkwOverride, onLkwOverride }: RaceFormProps) {
         })}
       </ol>
 
-      {/* score */}
-      <div
-        className={cx(
-          'mt-4 flex flex-wrap items-center gap-5 rounded-card border p-4',
-          lvo ? 'border-critical/40 bg-critical-tint' : 'border-line bg-surface',
-        )}
-      >
-        <RaceGauge score={score} size={120} threshold={LVO_THRESHOLD} showLabel={false} />
-        <div className="min-w-0 flex-1">
+      <div className={cx('flex flex-wrap items-center gap-5 rounded-lg p-4', lvo ? 'bg-error-muted' : 'bg-muted')} aria-live="polite">
+        <RaceGauge score={score} size={112} threshold={LVO_THRESHOLD} showLabel={false} />
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
           {lvo ? (
             <>
-              <Chip tone="critical" variant="solid" size="md">
-                KRITISCH
-              </Chip>
-              <div className="mt-2 font-mono text-lg font-bold text-ink">LVO-Verdacht · RACE ≥ {LVO_THRESHOLD}</div>
-              <div className="text-sm text-ink-soft">High probability of a large-vessel occlusion</div>
+              <Text type="large" weight="semibold" color="inherit" className="text-on-error-muted">
+                Suspected large-vessel occlusion
+              </Text>
+              <Text color="inherit" className="text-on-error-muted">
+                RACE {score} is {LVO_THRESHOLD} or more. A thrombectomy centre is preferred if it is not too far.
+              </Text>
             </>
           ) : score !== null ? (
             <>
-              <Chip tone="neutral" size="md">
-                RACE &lt; {LVO_THRESHOLD}
-              </Chip>
-              <div className="mt-2 font-mono text-lg font-bold text-ink">No LVO signs so far</div>
-              <div className="text-sm text-ink-soft">Nearest stroke unit is usually fastest for lysis</div>
+              <Text type="large" weight="semibold">
+                No large-vessel signs so far
+              </Text>
+              <Text color="secondary">The nearest stroke unit is usually fastest for thrombolysis.</Text>
             </>
           ) : (
             <>
-              <Chip tone="neutral" size="md">
-                Not assessed
-              </Chip>
-              <div className="mt-2 text-sm text-ink-soft">Tap a score for each item. The routing updates live.</div>
+              <Text type="large" weight="semibold">
+                Not scored yet
+              </Text>
+              <Text color="secondary">Tap a score for each item.</Text>
             </>
           )}
-          <div className="num mt-2 text-xs text-ink-muted">{scored} / 5 items scored</div>
+          <Text type="supporting" color={lvo ? 'inherit' : 'secondary'} className={lvo ? 'text-on-error-muted' : undefined}>
+            {scored} of 5 items scored
+          </Text>
         </div>
       </div>
 
-      {/* anticoagulants */}
-      <div className="mt-4 rounded-card border border-line bg-canvas p-4">
+      <Group label="Blood thinners">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div className="text-base font-medium text-ink">Anticoagulants</div>
-            <div className="text-xs text-ink-soft">Blood thinners (DOAC, warfarin, heparin) usually rule out lysis</div>
+          <Text color="secondary">DOAC, warfarin or heparin usually rule out thrombolysis.</Text>
+          <div className="w-72 max-w-full">
+            <SegmentedControl label="Blood thinners" size="lg" layout="fill" value={draft.anticoag} onChange={(v) => update({ ...draft, anticoag: v as Anticoag })}>
+              <SegmentedControlItem value="yes" label="Yes" />
+              <SegmentedControlItem value="no" label="No" />
+              <SegmentedControlItem value="unknown" label="Unknown" />
+            </SegmentedControl>
           </div>
-          <Segmented<Anticoag>
-            label="Anticoagulants"
-            size="lg"
-            value={draft.anticoag}
-            options={[
-              { value: 'yes', label: 'Yes', tone: 'warn' },
-              { value: 'no', label: 'No' },
-              { value: 'unknown', label: 'Unknown', tone: 'neutral' },
-            ]}
-            onChange={(v) => update({ ...draft, anticoag: v })}
-          />
         </div>
         {anticoagNotResettable && (
-          <p className="mt-2 text-xs text-warn-strong">
-            The case keeps the last known answer ({c.anticoagulants ? 'Yes' : 'No'}). It can be corrected to Yes or No,
-            but not reset to unknown.
-          </p>
+          <Text type="supporting" color="inherit" className="text-on-warning-muted">
+            The case keeps the last answer ({c.anticoagulants ? 'Yes' : 'No'}). It can be corrected to Yes or No, but not back to
+            Unknown.
+          </Text>
         )}
-      </div>
+      </Group>
 
-      <div className="mt-4">
-        <LkwOverride serverLkw={c.lkw_iso} override={draft.lkw} pending={scored === 0} onChange={setLkw} />
-      </div>
-    </Card>
+      <LkwOverride serverLkw={c.lkw_iso} override={draft.lkw} pending={scored === 0} onChange={setLkw} />
+    </div>
   )
 }
 
 function SaveIndicator({ state }: { state: SaveState }) {
-  switch (state.kind) {
-    case 'idle':
-      return null
-    case 'waiting-race':
-      return <Chip tone="neutral">Score one RACE item to send</Chip>
-    case 'dirty':
-    case 'saving':
-      return (
-        <Chip tone="primary" dot>
-          Re-deciding…
-        </Chip>
-      )
-    case 'saved':
-      return (
-        <Chip tone="secure" dot>
-          Saved {fmtClock(state.at)}
-        </Chip>
-      )
-    case 'error':
-      return (
-        <Chip tone="critical" title={state.message}>
-          Not saved
-        </Chip>
-      )
+  if (state.kind === 'idle') return null
+  if (state.kind === 'dirty' || state.kind === 'saving') {
+    return (
+      <span className="inline-flex items-center gap-1.5">
+        <Spinner size="sm" aria-label="Updating" />
+        <Text type="supporting" color="secondary">
+          Updating the route
+        </Text>
+      </span>
+    )
   }
+  const [variant, text] =
+    state.kind === 'saved'
+      ? (['success', `Saved ${fmtClock(state.at)}`] as const)
+      : state.kind === 'error'
+        ? (['error', 'Not saved'] as const)
+        : (['neutral', 'Score one item to send'] as const)
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <StatusDot variant={variant} label={text} />
+      <Text type="supporting" color="secondary" hasTabularNumbers>
+        {text}
+      </Text>
+    </span>
+  )
 }

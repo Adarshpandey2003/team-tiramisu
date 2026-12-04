@@ -1,13 +1,16 @@
+import { Button } from '@astryxdesign/core/Button'
+import { Icon } from '@astryxdesign/core/Icon'
+import { Text } from '@astryxdesign/core/Text'
+import { Activity, Check, DoorOpen, Syringe } from 'lucide-react'
 import type { StatusEvent } from '../../api/types'
-import { Button } from '../Button'
-import { fmtTime } from '../../lib/format'
+import { fmtTime, toMs } from '../../lib/format'
 
 export type HospitalStatusEvent = Extract<StatusEvent, 'arrived' | 'needle' | 'groin'>
 
-const HOSPITAL_EVENTS: { event: HospitalStatusEvent; label: string; done: string }[] = [
-  { event: 'arrived', label: 'Patient arrived', done: 'Arrived' },
-  { event: 'needle', label: 'Needle (lysis)', done: 'Needle' },
-  { event: 'groin', label: 'Groin puncture', done: 'Groin' },
+const HOSPITAL_EVENTS: { event: HospitalStatusEvent; label: string; done: string; icon: typeof DoorOpen; logs: string }[] = [
+  { event: 'arrived', label: 'Patient arrived', done: 'Arrived', icon: DoorOpen, logs: 'the door time' },
+  { event: 'needle', label: 'Lysis started', done: 'Lysis', icon: Syringe, logs: 'the needle time' },
+  { event: 'groin', label: 'Thrombectomy started', done: 'Thrombectomy', icon: Activity, logs: 'the groin-puncture time' },
 ]
 
 export interface StatusButtonsProps {
@@ -19,37 +22,51 @@ export interface StatusButtonsProps {
   canGroin: boolean
 }
 
-/** Door / needle / groin milestones, posted to POST /api/cases/{id}/status and hashed onto the ledger. */
+const minutesBetween = (from: string, to: string) => Math.round((toMs(to) - toMs(from)) / 60000)
+
+/** Door, needle and groin times: posted to the case and recorded on the ledger. The next step is the dark button. */
 export function StatusButtons({ status, pendingEvent, error, onEvent, canGroin }: StatusButtonsProps) {
-  const arrived = Boolean(status.arrived)
+  const events = HOSPITAL_EVENTS.filter((e) => canGroin || e.event !== 'groin')
+  const nextIdx = status.arrived ? events.findIndex((e) => !status[e.event]) : 0
+  const kpis = [
+    status.arrived && status.needle && `Door to needle ${minutesBetween(status.arrived, status.needle)} min`,
+    status.arrived && status.groin && `Door to groin ${minutesBetween(status.arrived, status.groin)} min`,
+  ].filter(Boolean)
+
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="text-sm text-ink-soft">Log clinical milestones:</span>
-        <div className="flex flex-wrap gap-2">
-          {HOSPITAL_EVENTS.filter((e) => canGroin || e.event !== 'groin').map(({ event, label, done }) => {
-            const at = status[event]
-            const next = event === 'arrived' ? !arrived : arrived && !at
-            return (
-              <Button
-                key={event}
-                variant={at ? 'secure' : next ? 'primary' : 'secondary'}
-                loading={pendingEvent === event}
-                disabled={Boolean(at) || (pendingEvent !== null && pendingEvent !== event)}
-                onClick={() => onEvent(event)}
-                title={at ? `${done} logged at ${fmtTime(at)}` : undefined}
-              >
-                {at ? `✓ ${done} ${fmtTime(at)}` : label}
-              </Button>
-            )
-          })}
-        </div>
-      </div>
-      {!arrived && <p className="text-xs text-ink-muted">Needle and groin can also be logged directly if arrival was missed.</p>}
+    <div className="flex flex-col gap-2">
       {error && (
-        <p role="alert" className="rounded-card border border-critical/30 bg-critical-tint px-3 py-2 text-sm text-critical">
-          {error}
-        </p>
+        <div role="alert">
+          <Text type="supporting" color="inherit" className="text-error">
+            Not logged: {error}
+          </Text>
+        </div>
+      )}
+      {/* Equal widths where the labels fit; a button wraps to the next line instead of cutting its label. */}
+      <div className="flex flex-wrap gap-3" role="group" aria-label="Log a milestone">
+        {events.map(({ event, label, done, icon, logs }, i) => {
+          const at = status[event]
+          return (
+            <div key={event} className="min-w-fit flex-1">
+              <Button
+                size="lg"
+                width="100%"
+                variant={at ? 'ghost' : i === nextIdx ? 'primary' : 'secondary'}
+                icon={<Icon icon={at ? Check : icon} size="sm" />}
+                label={at ? `${done} ${fmtTime(at)}` : label}
+                tooltip={at ? undefined : `Logs ${logs} now`}
+                isLoading={pendingEvent === event}
+                isDisabled={Boolean(at) || (pendingEvent !== null && pendingEvent !== event)}
+                onClick={() => onEvent(event)}
+              />
+            </div>
+          )
+        })}
+      </div>
+      {kpis.length > 0 && (
+        <Text type="supporting" color="secondary" hasTabularNumbers>
+          {kpis.join('. ')}.
+        </Text>
       )}
     </div>
   )

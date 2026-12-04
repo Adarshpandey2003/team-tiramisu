@@ -1,16 +1,17 @@
-import type { ReactNode } from 'react'
+import { Badge } from '@astryxdesign/core/Badge'
+import { Icon } from '@astryxdesign/core/Icon'
+import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList'
+import { Text } from '@astryxdesign/core/Text'
+import { ShieldCheck } from 'lucide-react'
 import type { Unit } from '../../api/client'
 import type { Hospital, PrealertPayload, RelayRecord } from '../../api/types'
-import { Card } from '../Card'
-import { Chip } from '../Chip'
-import { Eyebrow } from '../Eyebrow'
+import { fmtRelative, fmtStrategy, fmtTime, STRATEGY_PLAIN } from '../../lib/format'
 import { LkwClock } from '../LkwClock'
 import { RaceGauge } from '../RaceGauge'
-import { cx, fmtRelative, fmtStrategy, fmtTime, truncateMiddle } from '../../lib/format'
+import { PaneSection } from '../ui/Pane'
 import { headline, prepChecklist } from './checklist'
 import { EtaCountdown } from './EtaCountdown'
 import { PrepChecklist } from './PrepChecklist'
-import { StatusButtons, type HospitalStatusEvent } from './StatusButtons'
 import type { CaseLocalState, ChecklistKey } from './useCaseLocalState'
 
 export interface AlertDetailProps {
@@ -21,141 +22,69 @@ export interface AlertDetailProps {
   local: CaseLocalState
   now: number
   onToggleCheck: (key: ChecklistKey) => void
-  onStatus: (event: HospitalStatusEvent) => void
-  pendingEvent: HospitalStatusEvent | null
-  statusError: string | null
 }
 
-function Field({ label, children, tone }: { label: string; children: ReactNode; tone?: 'primary' | 'warn' }) {
+/** One opened pre-alert: when the patient arrives, how severe it looks, what is known, and what to prepare. */
+export function AlertDetail({ record, payload: p, hospital, unit, local, now, onToggleCheck }: AlertDetailProps) {
   return (
-    <div
-      className={cx(
-        'rounded-card border px-4 py-3',
-        tone === 'primary'
-          ? 'border-primary/30 bg-primary-tint'
-          : tone === 'warn'
-            ? 'border-warn/30 bg-warn-tint'
-            : 'border-line bg-surface',
-      )}
-    >
-      <div
-        className={cx(
-          'text-xs',
-          tone === 'primary' ? 'text-primary' : tone === 'warn' ? 'text-warn-strong' : 'text-ink-soft',
-        )}
-      >
-        {label}
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-start justify-between gap-x-10 gap-y-6">
+        <EtaCountdown etaIso={p.eta_iso} arrivedAt={local.status.arrived} now={now} size="hero" />
+        <RaceGauge score={p.race} size={128} />
       </div>
-      <div
-        className={cx(
-          'num mt-1 text-lg font-semibold',
-          tone === 'primary' ? 'text-primary' : tone === 'warn' ? 'text-warn-strong' : 'text-ink',
-        )}
-      >
-        {children}
-      </div>
-    </div>
-  )
-}
 
-const yesNo = (v: boolean | null) => (v === null ? 'Unknown' : v ? 'Yes' : 'No')
+      <Text as="p" type="large" weight="medium">
+        {headline(p, hospital)}
+      </Text>
 
-/** Full view of one decrypted pre-alert: ETA, RACE, minimised triage payload, preparation, milestones. */
-export function AlertDetail({
-  record,
-  payload: p,
-  hospital,
-  unit,
-  local,
-  now,
-  onToggleCheck,
-  onStatus,
-  pendingEvent,
-  statusError,
-}: AlertDetailProps) {
-  const items = prepChecklist(p, hospital, now)
-  const statusTimes = local.status
-  return (
-    <Card padding="lg" className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-6">
-        <div className="min-w-0">
-          <div className="eyebrow">Estimated time of arrival</div>
-          <EtaCountdown etaIso={p.eta_iso} arrivedAt={statusTimes.arrived} now={now} size="xl" className="mt-2" />
-          <div className="mt-3 flex flex-wrap gap-2">
-            {p.lvo_suspected ? (
-              <Chip tone="critical" variant="solid" dot>
-                LVO-Verdacht
-              </Chip>
+      <div className="grid gap-x-10 gap-y-6 md:grid-cols-2">
+        <LkwClock lkwIso={p.last_known_well} size="md" now={now} />
+        <MetadataList label={{ position: 'start', width: 120 }}>
+          <MetadataListItem label="Blood thinners">
+            {p.anticoagulants === true ? (
+              <Badge variant="error" label="Yes: check before lysis" />
+            ) : p.anticoagulants === null ? (
+              <Badge variant="warning" label="Unknown: ask on arrival" />
             ) : (
-              <Chip tone="neutral">No LVO signs</Chip>
+              <Text>No</Text>
             )}
-            {statusTimes.transporting && <Chip tone="primary">Transporting since {fmtTime(statusTimes.transporting)}</Chip>}
-            {statusTimes.closed && <Chip tone="neutral">Case closed</Chip>}
-          </div>
-        </div>
-        <div className="flex flex-col items-center gap-2">
-          <RaceGauge score={p.race} size={132} />
-          <p className="max-w-60 text-center text-xs text-ink-soft">{headline(p, hospital)}</p>
-        </div>
+          </MetadataListItem>
+          <MetadataListItem label="Age">
+            <Text hasTabularNumbers>{p.age_band ? `${p.age_band} years` : 'Unknown'}</Text>
+          </MetadataListItem>
+          <MetadataListItem label="Route">
+            <Text>
+              {STRATEGY_PLAIN[p.strategy] ?? fmtStrategy(p.strategy)}{' '}
+              <Text color="secondary">({fmtStrategy(p.strategy).toLowerCase()})</Text>
+            </Text>
+          </MetadataListItem>
+          <MetadataListItem label="Ambulance">
+            <Text>
+              {p.unit_id ?? 'Not named'}
+              {unit && <Text color="secondary">, {unit.name.split(' (')[0]}</Text>}
+            </Text>
+          </MetadataListItem>
+        </MetadataList>
       </div>
 
-      <div className="border-t border-line pt-5">
-        <Eyebrow>Clinical triage payload</Eyebrow>
-        <div className="mt-3 grid gap-3 sm:grid-cols-3">
-          <div className="rounded-card border border-line bg-surface px-4 py-3 sm:col-span-3">
-            <LkwClock lkwIso={p.last_known_well} size="md" now={now} />
-          </div>
-          <Field label="Anticoagulants" tone={p.anticoagulants !== false ? 'warn' : undefined}>
-            {yesNo(p.anticoagulants)}
-          </Field>
-          <Field label="Age band">{p.age_band ?? 'Unknown'}</Field>
-          <Field label="Strategy" tone="primary">
-            {fmtStrategy(p.strategy)}
-          </Field>
-          <div className="sm:col-span-3">
-            <Field label="Dispatched unit">
-              {p.unit_id ?? '–'}
-              {unit && <span className="ml-2 font-sans text-sm font-normal text-ink-soft">{unit.name}</span>}
-            </Field>
-          </div>
-        </div>
-      </div>
-
-      <div className="flex items-start gap-3 rounded-card border border-secure/30 bg-secure-tint px-4 py-3 text-sm text-secure-strong">
-        <span aria-hidden className="mt-px">
-          🛡
+      <div className="flex items-start gap-3 rounded-lg bg-success-muted px-4 py-3 text-on-success-muted">
+        <span className="pt-0.5">
+          <Icon icon={ShieldCheck} size="sm" color="inherit" />
         </span>
-        <div>
-          <p className="font-medium">Minimised payload: no name, no address, no exact position.</p>
-          <p className="mt-0.5 text-xs text-secure">
-            Decrypted in this browser · sealed {fmtRelative(record.created_at, now)} · relay row expires{' '}
-            {fmtRelative(record.expires_at, now)}
-            {record.digest && (
-              <>
-                {' '}
-                · ledger digest <span className="num">{truncateMiddle(record.digest, 8, 4)}</span>
-              </>
-            )}
-          </p>
+        <div className="flex flex-col gap-0.5">
+          <Text weight="semibold" color="inherit">
+            Opened in this browser with your key
+          </Text>
+          <Text type="supporting" color="inherit">
+            No name, no address, no exact location: only what the stroke team needs. Sealed at {fmtTime(record.created_at)}; the
+            server deletes its sealed copy {fmtRelative(record.expires_at, now)}.
+          </Text>
         </div>
       </div>
 
-      <div>
-        <Eyebrow>Stroke team preparation</Eyebrow>
-        <div className="mt-3">
-          <PrepChecklist items={items} checked={local.checklist} onToggle={onToggleCheck} />
-        </div>
-      </div>
-
-      <div className="border-t border-line pt-5">
-        <StatusButtons
-          status={statusTimes}
-          pendingEvent={pendingEvent}
-          error={statusError}
-          onEvent={onStatus}
-          canGroin={hospital?.thrombectomy !== false}
-        />
-      </div>
-    </Card>
+      <PaneSection title="Get ready">
+        <PrepChecklist items={prepChecklist(p, hospital, now)} checked={local.checklist} onToggle={onToggleCheck} />
+      </PaneSection>
+    </div>
   )
 }

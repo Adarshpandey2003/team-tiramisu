@@ -25,6 +25,8 @@ export interface ApiHealth {
   llm_provider: string
   routing_provider: string
   relay_store: string
+  /** Only the dev mock sets this (npm run dev:mock): demo hospital keys can be fetched. */
+  demo?: boolean
 }
 
 export interface Unit {
@@ -229,6 +231,10 @@ export const listPrealerts = (hospitalId?: string | null, signal?: AbortSignal) 
 export const getPubkeys = (signal?: AbortSignal) => request<PubkeyMap>('GET', '/api/prealerts/pubkeys', { signal })
 
 export const getLedger = (signal?: AbortSignal) => request<LedgerEntry[]>('GET', '/api/prealerts/ledger', { signal })
+
+/** Dev mock only (health.demo): the demo secret key of a hospital. A real backend never serves secret keys. */
+export const getDemoKey = (hospitalId: string) =>
+  request<{ hospital_id: string; secret_key_b64: string }>('GET', `/api/dev/demo-key/${enc(hospitalId)}`)
 
 // ---------- react-query keys (shared so invalidation works across pages) ----------
 

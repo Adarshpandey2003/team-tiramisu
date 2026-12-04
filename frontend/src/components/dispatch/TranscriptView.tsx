@@ -1,8 +1,10 @@
+import { Text } from '@astryxdesign/core/Text'
+import { Phone } from '@lucasmarkes/hairline/react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import type { TranscriptSegment } from '../../hooks/useSpeech'
 import { cx } from '../../lib/format'
 import { SPEAKER_LABEL_DE, type Speaker } from '../../stt'
-import { EmptyState } from '../EmptyState'
+import { FigureState } from '../ui/Pane'
 
 export interface Highlight {
   text: string
@@ -12,7 +14,7 @@ export interface Highlight {
 export interface TranscriptViewProps {
   segments: TranscriptSegment[]
   interim: { text: string; speaker?: Speaker; atMs: number } | null
-  /** Phrases the model extracted (age, LKW, location): marked inside the transcript. */
+  /** Phrases the model extracted (age, last known well, location): marked like a highlighter pen. */
   highlights?: Highlight[]
   emptyTitle?: string
   emptyHint?: string
@@ -26,7 +28,7 @@ const fmtOffset = (ms: number) => {
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-/** Returns a function that wraps every highlight phrase in `text` with a coloured <mark>. */
+/** Returns a function that wraps every highlight phrase in `text` with a <mark>. */
 function makeHighlighter(highlights: Highlight[] | undefined): (text: string) => ReactNode {
   const terms = (highlights ?? [])
     .map((h) => ({ ...h, text: h.text.trim() }))
@@ -43,8 +45,8 @@ function makeHighlighter(highlights: Highlight[] | undefined): (text: string) =>
         <mark
           key={i}
           className={cx(
-            'rounded-sm px-0.5',
-            toneOf(p) === 'critical' ? 'bg-critical-tint text-critical' : 'bg-primary-tint text-primary',
+            'rounded-xs bg-warning-muted px-0.5 text-on-warning-muted',
+            toneOf(p) === 'critical' && 'font-medium underline decoration-1 underline-offset-2',
           )}
         >
           {p}
@@ -56,16 +58,25 @@ function makeHighlighter(highlights: Highlight[] | undefined): (text: string) =>
   }
 }
 
-function SpeakerLabel({ speaker }: { speaker?: Speaker }) {
-  if (!speaker) return null
+function Line({ atMs, speaker, interim, children }: { atMs: number; speaker?: Speaker; interim?: boolean; children: ReactNode }) {
   return (
-    <span className={cx('font-semibold', speaker === 'caller' ? 'text-primary' : 'text-ink')}>
-      {SPEAKER_LABEL_DE[speaker]}:{' '}
-    </span>
+    <li className="grid grid-cols-[3rem_minmax(0,1fr)] gap-3">
+      <Text type="supporting" color="secondary" hasTabularNumbers>
+        {fmtOffset(atMs)}
+      </Text>
+      <p lang="de" className={cx('leading-relaxed', interim ? 'text-secondary italic' : 'text-primary')}>
+        {speaker && (
+          <span className={cx('font-semibold', speaker === 'caller' ? 'text-primary' : 'text-secondary')}>
+            {SPEAKER_LABEL_DE[speaker]}:{' '}
+          </span>
+        )}
+        {children}
+      </p>
+    </li>
   )
 }
 
-/** Live call transcript: final segments with call-time offsets, the current interim hypothesis in grey italics. */
+/** Live call transcript: final lines with call-time offsets, the current guess in grey italics. */
 export function TranscriptView({ segments, interim, highlights, emptyTitle, emptyHint, className }: TranscriptViewProps) {
   const highlight = makeHighlighter(highlights)
   const scroller = useRef<HTMLDivElement>(null)
@@ -79,11 +90,11 @@ export function TranscriptView({ segments, interim, highlights, emptyTitle, empt
 
   if (!segments.length && !interim) {
     return (
-      <div className={cx('p-4', className)}>
-        <EmptyState
-          icon="☎"
-          title={emptyTitle ?? 'No call yet'}
-          hint={emptyHint ?? 'Start the microphone or a scripted replay. The transcript appears here live.'}
+      <div className={cx('flex items-center justify-center p-6', className)}>
+        <FigureState
+          figure={Phone}
+          title={emptyTitle ?? 'Waiting for a call'}
+          description={emptyHint ?? 'Start the microphone or a demo call. The words appear here as they are spoken.'}
         />
       </div>
     )
@@ -96,28 +107,21 @@ export function TranscriptView({ segments, interim, highlights, emptyTitle, empt
         const el = e.currentTarget
         stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40
       }}
-      className={cx('overflow-y-auto px-4 py-3', className)}
+      className={cx('overflow-y-auto px-5 py-4', className)}
+      role="log"
       aria-live="polite"
       aria-label="Call transcript"
     >
-      <ol className="space-y-3">
+      <ol className="flex flex-col gap-3">
         {segments.map((s) => (
-          <li key={s.id} className="flex gap-3 leading-relaxed">
-            <span className="num w-10 shrink-0 pt-0.5 text-xs text-ink-muted">{fmtOffset(s.atMs)}</span>
-            <p className="min-w-0 text-[15px] text-ink">
-              <SpeakerLabel speaker={s.speaker} />
-              {highlight(s.text)}
-            </p>
-          </li>
+          <Line key={s.id} atMs={s.atMs} speaker={s.speaker}>
+            {highlight(s.text)}
+          </Line>
         ))}
         {interim && (
-          <li className="flex gap-3 leading-relaxed">
-            <span className="num w-10 shrink-0 pt-0.5 text-xs text-ink-muted">{fmtOffset(interim.atMs)}</span>
-            <p className="min-w-0 text-[15px] italic text-ink-muted">
-              <SpeakerLabel speaker={interim.speaker} />
-              {interim.text}…
-            </p>
-          </li>
+          <Line atMs={interim.atMs} speaker={interim.speaker} interim>
+            {interim.text}…
+          </Line>
         )}
       </ol>
     </div>

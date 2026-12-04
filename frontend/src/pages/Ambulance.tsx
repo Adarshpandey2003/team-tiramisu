@@ -1,41 +1,33 @@
-// Ambulance (paramedic tablet, landscape): receive the case over the WebSocket, score RACE, see the live
+// Ambulance crew (tablet, landscape): receive the case over the WebSocket, score RACE, see the live
 // deterministic routing decision with its "why", tick off the protocol and send the sealed pre-alert.
+import { Badge } from '@astryxdesign/core/Badge'
+import { Banner } from '@astryxdesign/core/Banner'
+import { Button } from '@astryxdesign/core/Button'
+import { Icon } from '@astryxdesign/core/Icon'
+import { Spinner } from '@astryxdesign/core/Spinner'
+import { Tab, TabList } from '@astryxdesign/core/TabList'
+import { Text } from '@astryxdesign/core/Text'
+import { Dish } from '@lucasmarkes/hairline/react'
+import { ExternalLink } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import type { Case, Hospital } from '../api/types'
-import { TopBarSlot } from '../components/AppShell'
-import { Button } from '../components/Button'
-import { Card } from '../components/Card'
-import { Chip } from '../components/Chip'
-import { EmptyState } from '../components/EmptyState'
 import { LkwClock } from '../components/LkwClock'
-import { StatusDot } from '../components/StatusDot'
 import { StrategyCompare } from '../components/StrategyCompare'
 import { CaseHeader } from '../components/ambulance/CaseHeader'
-import { CasePicker } from '../components/ambulance/CasePicker'
 import { InlineError } from '../components/ambulance/InlineError'
 import { MeasuresChecklist } from '../components/ambulance/MeasuresChecklist'
 import { RaceForm } from '../components/ambulance/RaceForm'
-import { RecommendationCard } from '../components/ambulance/RecommendationCard'
 import { RouteMap } from '../components/ambulance/RouteMap'
 import { SendPreAlert } from '../components/ambulance/SendPreAlert'
 import { StatusBar } from '../components/ambulance/StatusBar'
 import { useUnitCases } from '../components/ambulance/useUnitCases'
+import { LiveState } from '../components/dispatch/ActiveCases'
+import { FigureState, Pane, PaneSection } from '../components/ui/Pane'
 import { useHospitalMap, useHospitals, useUnits } from '../hooks/useHospitals'
-import type { SocketInfo } from '../hooks/useSocket'
+import { fmtStatus, fmtTime } from '../lib/format'
 
 const shortUnitName = (name: string) => name.split(' (')[0]
-
-function SocketBadge({ socket }: { socket: SocketInfo }) {
-  const open = socket.state === 'open'
-  return (
-    <StatusDot
-      state={open ? 'ok' : socket.state === 'idle' ? 'idle' : 'warn'}
-      label={open ? 'Live' : socket.state === 'connecting' ? 'Connecting' : 'Reconnecting'}
-      pulse={!open}
-    />
-  )
-}
 
 export default function AmbulancePage() {
   const { unitId = '' } = useParams()
@@ -49,90 +41,79 @@ export default function AmbulancePage() {
   const selected = cases.find((c) => c.id === pickedId) ?? cases[0] ?? null
 
   return (
-    <div className="flex h-full flex-col bg-surface">
-      <TopBarSlot>
-        <Chip tone="neutral" size="md">
-          {unitName}
-        </Chip>
-        {selected && (
-          <>
-            <Chip tone="neutral" size="md" className="num">
-              {selected.id}
-            </Chip>
-            <span className="hidden items-baseline gap-2 xl:flex">
-              <span className="eyebrow">LKW</span>
-              <LkwClock lkwIso={selected.lkw_iso} size="sm" bare />
-            </span>
-          </>
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-6 gap-y-1 border-b border-border bg-surface px-5">
+        {cases.length > 1 ? (
+          <TabList role="tablist" value={selected?.id ?? ''} onChange={setPickedId}>
+            {cases.map((c) => (
+              <Tab
+                key={c.id}
+                value={c.id}
+                label={`${c.location.text?.split(',')[0] || c.id}, ${fmtTime(c.timestamps.dispatched ?? c.timestamps.call)}`}
+                panelId="tib-amb-case"
+              />
+            ))}
+          </TabList>
+        ) : (
+          <span className="inline-flex items-center gap-2 py-2">
+            <Text weight="semibold">{selected ? `Case ${selected.id}` : 'No case'}</Text>
+            {selected && <Badge variant={selected.status === 'arrived' ? 'success' : 'info'} label={fmtStatus(selected.status)} />}
+          </span>
         )}
-        <SocketBadge socket={socket} />
-      </TopBarSlot>
+        <div className="flex flex-wrap items-center gap-x-5 py-2">
+          {selected && (
+            <span className="inline-flex items-baseline gap-2">
+              <Text type="supporting" color="secondary">
+                Since last known well
+              </Text>
+              {selected.lkw_iso ? (
+                <LkwClock lkwIso={selected.lkw_iso} size="sm" bare />
+              ) : (
+                <Text type="supporting" weight="semibold">
+                  unknown
+                </Text>
+              )}
+            </span>
+          )}
+          <LiveState live={socket.state === 'open'} state={socket.state} />
+        </div>
+      </div>
 
-      <div className="min-h-0 flex-1 overflow-auto">
-        <div className="mx-auto max-w-[1600px] space-y-4 p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <div className="eyebrow">Ambulance unit</div>
-              <h1 className="text-xl font-bold text-ink">{unitName}</h1>
-            </div>
-            {unknownUnit && <Chip tone="warn">Unknown unit id</Chip>}
-          </div>
-
+      {(unknownUnit || gone.length > 0 || error) && (
+        <div className="flex flex-col gap-2 border-b border-border bg-surface px-5 py-3">
+          {unknownUnit && <Banner status="warning" title={`${unitId} is not a known unit`} description="Check the unit id in the address." />}
           {gone.map((g) => (
             <InlineError
               key={g.id}
               tone="warn"
-              error={
-                g.reason === 'erased'
-                  ? `Case ${g.id} was erased (GDPR deletion). Its pre-alert is gone everywhere.`
-                  : `Case ${g.id} was reassigned to another unit by dispatch.`
-              }
-              action={
-                <Button size="sm" variant="ghost" onClick={() => dismissGone(g.id)}>
-                  Dismiss
-                </Button>
-              }
+              error={g.reason === 'erased' ? `Case ${g.id} was erased (GDPR). Its pre-alert is gone everywhere.` : `Case ${g.id} was given to another unit by the call desk.`}
+              action={<Button size="sm" variant="ghost" label="Dismiss" onClick={() => dismissGone(g.id)} />}
             />
           ))}
+          {error && <InlineError error={error} action={<Button size="sm" label="Try again" onClick={refetch} />} />}
+        </div>
+      )}
 
-          {error && (
-            <InlineError
-              error={error}
-              action={
-                <Button size="sm" variant="danger-outline" onClick={refetch}>
-                  Retry
-                </Button>
-              }
-            />
-          )}
-
-          {cases.length > 1 && <CasePicker cases={cases} selectedId={selected?.id ?? null} onSelect={setPickedId} />}
-
-          {selected ? (
-            <CaseWorkspace key={selected.id} c={selected} />
-          ) : isPending ? (
-            <EmptyState icon="⏳" title="Loading assigned cases…" />
+      {selected ? (
+        <CaseWorkspace key={selected.id} c={selected} />
+      ) : (
+        <div className="flex min-h-0 flex-1 items-center justify-center bg-surface p-6">
+          {isPending ? (
+            <span className="inline-flex items-center gap-2">
+              <Spinner size="sm" aria-label="Loading" />
+              <Text color="secondary">Loading assigned cases</Text>
+            </span>
           ) : (
-            <EmptyState
-              className="min-h-[50vh]"
-              icon="🚑"
-              title="Waiting for dispatch…"
-              hint={
-                <>
-                  <span className="font-medium text-ink">{unitName}</span> receives its case here the moment dispatch
-                  assigns it.{' '}
-                  {error ? 'The backend is not reachable right now; this page reconnects automatically.' : null}
-                </>
-              }
-              action={
-                <Link to="/dispatch" className="font-mono text-xs text-primary hover:underline">
-                  Open dispatch →
-                </Link>
-              }
+            <FigureState
+              figure={Dish}
+              play={socket.state === 'open'}
+              title="Waiting for a case"
+              description={`${unitName} gets its case here the moment the call desk sends it.${error ? ' The backend is not reachable right now; this page reconnects by itself.' : ''}`}
+              actions={<Button variant="ghost" label="Open the call desk in a new tab" href="/dispatch" target="_blank" endContent={<Icon icon={ExternalLink} size="sm" />} />}
             />
           )}
         </div>
-      </div>
+      )}
 
       {selected && <StatusBar c={selected} />}
     </div>
@@ -149,51 +130,40 @@ function CaseWorkspace({ c }: { c: Case }) {
   const preliminary = c.race_score === null
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-2">
-      <div className="min-w-0 space-y-4">
-        <CaseHeader c={c} lkwIso={lkwShown} />
-        <RaceForm c={c} lkwOverride={lkwOverride} onLkwOverride={setLkwOverride} />
-      </div>
+    <div id="tib-amb-case" className="grid min-h-0 flex-1 auto-rows-max grid-cols-1 overflow-y-auto lg:auto-rows-auto lg:grid-cols-2 lg:overflow-hidden">
+      <Pane title="Patient" className="border-b border-border lg:border-r lg:border-b-0">
+        <div className="flex flex-col gap-6">
+          <CaseHeader c={c} lkwIso={lkwShown} />
+          <PaneSection title="RACE score">
+            <RaceForm c={c} lkwOverride={lkwOverride} onLkwOverride={setLkwOverride} />
+          </PaneSection>
+          <PaneSection title="Protocol">
+            <MeasuresChecklist />
+          </PaneSection>
+        </div>
+      </Pane>
 
-      <div className="min-w-0 space-y-4">
-        <Card
-          index={3}
-          eyebrow="Routing decision"
-          actions={
-            preliminary ? (
-              <Chip tone="warn">Preliminary · from dispatch</Chip>
-            ) : (
-              <Chip tone="primary" dot>
-                Live · RACE {c.race_score}
-              </Chip>
-            )
-          }
-          padding="lg"
-        >
-          {hospitalsQuery.isError && (
-            <InlineError className="mb-3" tone="warn" error="Hospital list unavailable: names show as ids." />
-          )}
+      <Pane
+        title="Where to go"
+        actions={preliminary ? <Badge variant="warning" label="Preliminary: score RACE to confirm" /> : <Badge label={`Updated with RACE ${c.race_score}`} />}
+      >
+        <div className="flex flex-col gap-6">
+          {hospitalsQuery.isError && <InlineError tone="warn" error="Hospital list unavailable: names show as codes." />}
           {c.decision ? (
-            <div className="space-y-4">
-              <RecommendationCard decision={c.decision} hospitals={hmap} />
-              <StrategyCompare decision={c.decision} hospitals={hmap} hideSaved />
+            <>
+              <StrategyCompare decision={c.decision} hospitals={hmap} />
               <RouteMap c={c} hospitals={hmap} />
-            </div>
+            </>
           ) : (
-            <EmptyState
-              icon="⇄"
-              title="No routing decision yet"
-              hint="The backend could not compute a route for this case yet. Enter RACE to trigger a new decision."
-            />
+            <Text as="p" color="secondary">
+              No routing decision yet. Score a RACE item to calculate one.
+            </Text>
           )}
-        </Card>
-
-        <Card index={4} eyebrow="Pre-alert" title="Encrypted hospital pre-alert" padding="lg">
-          <SendPreAlert c={c} hospitals={hospitals} hmap={hmap} />
-        </Card>
-
-        <MeasuresChecklist index={5} />
-      </div>
+          <PaneSection title="Pre-alert to the hospital">
+            <SendPreAlert c={c} hospitals={hospitals} hmap={hmap} />
+          </PaneSection>
+        </div>
+      </Pane>
     </div>
   )
 }

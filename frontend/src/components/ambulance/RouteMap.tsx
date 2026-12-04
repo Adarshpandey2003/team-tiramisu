@@ -1,9 +1,11 @@
+import { Text } from '@astryxdesign/core/Text'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { decide } from '../../api/client'
 import type { Case, Decision, Hospital } from '../../api/types'
 import { MapLegend, MapView } from '../MapView'
 import { fmtKm, fmtMinutes, minutesSince } from '../../lib/format'
+import { Group } from '../ui/Pane'
 import { boundsOf, routesFromDecision, type LatLng } from '../../lib/geo'
 
 /** Sum of `properties.distance_km` over a strategy's GeoJSON legs (null when the backend gave none). */
@@ -87,19 +89,18 @@ export function RouteMap({ c, hospitals }: { c: Case; hospitals: Record<string, 
   const hasRoad = !!rec?.geometry
 
   return (
-    <div className="overflow-hidden rounded-card border border-line">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface px-4 py-2.5">
-        <span className="min-w-0 truncate font-mono text-xs text-ink-soft">
-          Route: {c.location.text || 'Incident'} → {recTarget ?? '–'}
-        </span>
-        <span className="num text-xs font-semibold text-primary">
-          {km !== null && <>{fmtKm(km)} · </>}
-          {rec ? fmtMinutes(rec.drive_to_first_min) : '–'}
-        </span>
-      </div>
-      <div className="relative h-80">
+    <Group
+      label="Route"
+      aside={
+        <Text type="supporting" weight="semibold" hasTabularNumbers>
+          {km !== null && `${fmtKm(km)}, `}
+          {rec ? fmtMinutes(rec.drive_to_first_min) : ''}
+        </Text>
+      }
+    >
+      <div className="relative h-72 overflow-hidden rounded-lg border border-border">
         <MapView
-          className="rounded-none border-0"
+          label={`Route from the incident to ${recTarget ?? 'the hospital'}`}
           incident={incident}
           incidentLabel={c.location.text || 'Incident'}
           routes={routes}
@@ -107,13 +108,18 @@ export function RouteMap({ c, hospitals }: { c: Case; hospitals: Record<string, 
           fitBounds={fit}
           scrollWheelZoom={false}
         />
-        <MapLegend />
         {(geo.isFetching || (!hasRoad && decision)) && (
-          <div className="pointer-events-none absolute top-2 right-2 z-500 rounded-card border border-line bg-canvas/95 px-2 py-1 font-mono text-[10px] text-ink-soft">
-            {geo.isFetching ? 'Loading road geometry…' : 'Straight-line preview (road geometry unavailable)'}
+          <div className="pointer-events-none absolute top-2 right-2 z-500 rounded-md border border-border bg-surface/95 px-2 py-1">
+            <Text type="supporting" color="secondary">
+              {geo.isFetching ? 'Loading the road route' : 'Straight lines: road route unavailable'}
+            </Text>
           </div>
         )}
       </div>
-    </div>
+      <MapLegend inline incident />
+      <Text type="supporting" color="secondary">
+        From {c.location.text || 'the incident'} to {recTarget ?? 'the hospital'}
+      </Text>
+    </Group>
   )
 }

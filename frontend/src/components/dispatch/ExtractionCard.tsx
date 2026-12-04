@@ -1,231 +1,173 @@
+import { Badge } from '@astryxdesign/core/Badge'
+import { Banner } from '@astryxdesign/core/Banner'
+import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList'
+import { Spinner } from '@astryxdesign/core/Spinner'
+import { Text } from '@astryxdesign/core/Text'
 import type { ReactNode } from 'react'
 import type { ExtractResponse, StrokeSigns } from '../../api/types'
 import { cx, fmtRelative, fmtTime } from '../../lib/format'
-import { Card } from '../Card'
-import { Chip } from '../Chip'
-import { EmptyState } from '../EmptyState'
 import { ModelBadge } from '../ModelBadge'
+import { Group } from '../ui/Pane'
 
 const SIGNS: { key: keyof StrokeSigns; label: string }[] = [
-  { key: 'face', label: 'Face' },
-  { key: 'arm', label: 'Arm' },
-  { key: 'leg', label: 'Leg' },
-  { key: 'speech', label: 'Speech' },
-  { key: 'gaze', label: 'Gaze' },
-  { key: 'vision', label: 'Vision' },
-  { key: 'neglect', label: 'Neglect' },
+  { key: 'face', label: 'Face drooping' },
+  { key: 'arm', label: 'Arm weakness' },
+  { key: 'speech', label: 'Speech problems' },
+  { key: 'leg', label: 'Leg weakness' },
+  { key: 'gaze', label: 'Eyes turned to one side' },
+  { key: 'vision', label: 'Vision loss' },
+  { key: 'neglect', label: 'Ignores one side' },
 ]
 
 const MIMIC_LABEL: Record<string, string> = {
-  hypoglycaemia: 'Hypoglycaemia? check glucose',
+  hypoglycaemia: 'Low blood sugar: check glucose',
   seizure: 'Seizure',
   migraine: 'Migraine',
   intoxication: 'Intoxication',
-  head_trauma: 'Head trauma',
-  syncope: 'Syncope',
+  head_trauma: 'Head injury',
+  syncope: 'Fainting',
 }
 const mimicLabel = (tag: string) => MIMIC_LABEL[tag] ?? tag.replace(/_/g, ' ')
 
 function SignTile({ label, value }: { label: string; value: boolean | null }) {
-  const tone =
-    value === true
-      ? 'border-critical/30 bg-critical-tint text-ink'
-      : value === false
-        ? 'border-secure/25 bg-secure-tint/60 text-ink-soft'
-        : 'border-line bg-canvas text-ink-soft'
-  const tag = value === true ? 'YES' : value === false ? 'NO' : 'UNK'
-  const tagTone = value === true ? 'text-critical' : value === false ? 'text-secure' : 'text-ink-muted'
   return (
-    <div className={cx('flex h-10 items-center justify-between rounded-card border px-3 text-sm', tone)}>
-      <span>{label}</span>
-      <span className={cx('font-mono text-[11px] font-semibold tracking-wider', tagTone)}>{tag}</span>
+    <div
+      className={cx(
+        'flex min-h-11 items-center justify-between gap-2 rounded-md px-3 py-2',
+        value === true ? 'bg-error-muted text-on-error-muted' : value === false ? 'bg-muted' : 'border border-dashed border-border-strong',
+      )}
+    >
+      <Text type="supporting" color="inherit" weight={value === true ? 'medium' : 'normal'}>
+        {label}
+      </Text>
+      <Text type="supporting" color={value === true ? 'inherit' : 'secondary'} weight={value === true ? 'semibold' : 'normal'}>
+        {value === true ? 'Yes' : value === false ? 'No' : 'Unknown'}
+      </Text>
     </div>
   )
 }
 
-function Field({
-  label,
-  accent = 'primary',
-  aside,
-  children,
-}: {
-  label: string
-  accent?: 'primary' | 'critical' | 'warn' | 'secure' | 'neutral'
-  aside?: ReactNode
-  children: ReactNode
-}) {
-  const border = {
-    primary: 'border-l-primary',
-    critical: 'border-l-critical',
-    warn: 'border-l-warn',
-    secure: 'border-l-secure',
-    neutral: 'border-l-line-strong',
-  }[accent]
-  return (
-    <div className={cx('rounded-card border border-l-4 border-line bg-canvas px-3 py-2', border)}>
-      <div className="flex items-start justify-between gap-2">
-        <div className="eyebrow text-ink-muted">{label}</div>
-        {aside}
-      </div>
-      <div className="mt-0.5 min-w-0">{children}</div>
-    </div>
-  )
-}
+const Missing = ({ label = 'Not mentioned yet' }: { label?: string }) => <Badge variant="warning" label={label} />
 
 export interface ExtractionCardProps {
   result: ExtractResponse | null
-  loading?: boolean
-  pending?: boolean
   error?: string | null
   updatedAt?: number | null
   now?: number
-  index?: number
-  className?: string
 }
 
-/** What the LLM extracted from the call (the LLM only extracts; nothing here is a clinical decision). */
-export function ExtractionCard({ result, loading, pending, error, updatedAt, now, index = 2, className }: ExtractionCardProps) {
+/** Header status for the extraction: reading, or waiting for more words. */
+export function ExtractionStatus({ loading, pending }: { loading?: boolean; pending?: boolean }) {
+  if (!loading && !pending) return null
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      {loading && <Spinner size="sm" aria-label="Reading the call" />}
+      <Text type="supporting" color="secondary">
+        {loading ? 'Reading the call' : 'Waiting for more words'}
+      </Text>
+    </span>
+  )
+}
+
+/** What the language model picked up from the call. It only extracts; it never decides anything clinical. */
+export function ExtractionCard({ result, error, updatedAt, now }: ExtractionCardProps) {
   const ex = result?.extraction
-  const status = loading ? (
-    <Chip tone="primary" dot>
-      updating…
-    </Chip>
-  ) : pending ? (
-    <Chip tone="neutral" dot>
-      waiting…
-    </Chip>
-  ) : null
+  const signs = ex?.stroke_signs
+
+  let lkw: ReactNode = <Missing />
+  if (result?.lkw_iso) {
+    lkw = (
+      <span className="flex flex-col gap-0.5">
+        <Text weight="semibold" hasTabularNumbers>
+          {fmtTime(result.lkw_iso)}, {fmtRelative(result.lkw_iso, now)}
+        </Text>
+        {ex?.last_known_well && (
+          <Text type="supporting" color="secondary">
+            Caller said: <span lang="de">„{ex.last_known_well}“</span>
+          </Text>
+        )}
+      </span>
+    )
+  } else if (ex?.last_known_well) {
+    lkw = (
+      <span className="flex flex-col gap-1">
+        <Missing label="No clock time yet" />
+        <Text type="supporting" color="secondary">
+          Caller said: <span lang="de">„{ex.last_known_well}“</span>
+        </Text>
+      </span>
+    )
+  }
 
   return (
-    <Card
-      index={index}
-      eyebrow="Extracted fields"
-      className={className}
-      actions={
-        <>
-          {status}
-          {result?.fast_positive && (
-            <Chip tone="critical" variant="solid" title="At least one FAST sign (face, arm, speech) is positive">
-              FAST positive
-            </Chip>
-          )}
-        </>
-      }
-    >
+    <div className="flex flex-col gap-6">
       {error && (
-        <p role="alert" className="mb-3 rounded-card border border-critical/30 bg-critical-tint px-3 py-2 text-xs text-critical">
-          Extraction failed: {error}. {result ? 'Showing the last result.' : 'Retrying on the next transcript update.'}
-        </p>
-      )}
-
-      {!ex ? (
-        <EmptyState
-          icon="⌁"
-          title={loading ? 'Extracting…' : 'Nothing extracted yet'}
-          hint="Stroke signs, last known well, age, anticoagulants and location appear a few seconds after the caller speaks."
+        <Banner
+          status="error"
+          title="Could not read the call"
+          description={`${error}. ${result ? 'Showing the last result.' : 'Trying again with the next words.'}`}
         />
-      ) : (
-        <div className={cx('space-y-3 transition-opacity', loading && 'opacity-80')}>
-          <div>
-            <div className="eyebrow mb-2 text-ink-muted">FAST &amp; cortical signs</div>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {SIGNS.map((s) => (
-                <SignTile key={s.key} label={s.label} value={ex.stroke_signs[s.key]} />
-              ))}
-            </div>
-          </div>
-
-          <div className="space-y-2 border-t border-line pt-3">
-            <Field
-              label="Last known well"
-              accent={result?.lkw_iso ? 'critical' : 'warn'}
-              aside={
-                <span className="flex gap-1">
-                  {ex.wake_up_stroke && <Chip tone="warn">wake-up</Chip>}
-                  {ex.onset_witnessed === true && <Chip tone="neutral">witnessed</Chip>}
-                  {ex.onset_witnessed === false && !ex.wake_up_stroke && <Chip tone="warn">unwitnessed</Chip>}
-                </span>
-              }
-            >
-              {result?.lkw_iso ? (
-                <div className="flex flex-wrap items-baseline gap-x-2">
-                  <span className="num text-lg font-semibold text-ink">{fmtTime(result.lkw_iso)}</span>
-                  <span className="num text-xs text-ink-soft">{fmtRelative(result.lkw_iso, now)}</span>
-                </div>
-              ) : (
-                <div className="font-mono text-sm font-semibold text-warn-strong">unknown, ask</div>
-              )}
-              {ex.last_known_well && (
-                <div className="truncate text-xs text-ink-muted" title={ex.last_known_well}>
-                  „{ex.last_known_well}“
-                </div>
-              )}
-            </Field>
-
-            <div className="grid grid-cols-2 gap-2">
-              <Field label="Age" accent={ex.age == null ? 'warn' : 'primary'}>
-                {ex.age == null ? (
-                  <span className="font-mono text-sm font-semibold text-warn-strong">unknown</span>
-                ) : (
-                  <span className="num text-lg font-semibold text-ink">{ex.age}</span>
-                )}
-              </Field>
-              <Field
-                label="Anticoagulants"
-                accent={ex.anticoagulants === true ? 'critical' : ex.anticoagulants === false ? 'secure' : 'warn'}
-              >
-                <span
-                  className={cx(
-                    'font-mono text-sm font-semibold',
-                    ex.anticoagulants === true
-                      ? 'text-critical'
-                      : ex.anticoagulants === false
-                        ? 'text-secure'
-                        : 'text-warn-strong',
-                  )}
-                >
-                  {ex.anticoagulants === true ? 'yes' : ex.anticoagulants === false ? 'no' : 'unknown'}
-                </span>
-              </Field>
-            </div>
-
-            <Field label="Location (from call)" accent={ex.location_text ? 'primary' : 'warn'}>
-              {ex.location_text ? (
-                <span className="text-[15px] text-ink">{ex.location_text}</span>
-              ) : (
-                <span className="font-mono text-sm font-semibold text-warn-strong">not mentioned yet</span>
-              )}
-            </Field>
-
-            <div
-              className={cx(
-                'flex flex-wrap items-center justify-between gap-2 rounded-card border px-3 py-2 text-sm',
-                ex.stroke_mimic_hints.length ? 'border-warn/30 bg-warn-tint' : 'border-secure/25 bg-secure-tint',
-              )}
-            >
-              <span className={ex.stroke_mimic_hints.length ? 'text-warn-strong' : 'text-secure'}>Stroke mimic hints</span>
-              {ex.stroke_mimic_hints.length ? (
-                <span className="flex flex-wrap gap-1">
-                  {ex.stroke_mimic_hints.map((m) => (
-                    <Chip key={m} tone="warn">
-                      {mimicLabel(m)}
-                    </Chip>
-                  ))}
-                </span>
-              ) : (
-                <span className="font-mono text-xs text-secure">none mentioned</span>
-              )}
-            </div>
-          </div>
-        </div>
       )}
+
+      <Group label="Stroke signs" aside={result?.fast_positive ? <Badge variant="error" label="FAST positive" /> : undefined}>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {SIGNS.map((s) => (
+            <SignTile key={s.key} label={s.label} value={signs?.[s.key] ?? null} />
+          ))}
+        </div>
+      </Group>
+
+      <Group label="Details">
+        <MetadataList label={{ position: 'start', width: 150 }}>
+          <MetadataListItem label="Last known well">
+            <span className="flex flex-wrap items-center gap-1.5">
+              {lkw}
+              {ex?.wake_up_stroke && <Badge variant="warning" label="Woke up with symptoms" />}
+              {ex?.onset_witnessed === true && <Badge label="Witnessed" />}
+              {ex?.onset_witnessed === false && !ex.wake_up_stroke && <Badge variant="warning" label="Not witnessed" />}
+            </span>
+          </MetadataListItem>
+          <MetadataListItem label="Age">
+            {ex?.age == null ? <Missing /> : <Text hasTabularNumbers>{ex.age}</Text>}
+          </MetadataListItem>
+          <MetadataListItem label="Blood thinners">
+            {ex?.anticoagulants == null ? (
+              <Missing />
+            ) : ex.anticoagulants ? (
+              <Text weight="semibold" className="text-error" color="inherit">
+                Yes: no thrombolysis
+              </Text>
+            ) : (
+              <Text>No</Text>
+            )}
+          </MetadataListItem>
+          <MetadataListItem label="Address from call">
+            {ex?.location_text ? <Text>{ex.location_text}</Text> : <Missing />}
+          </MetadataListItem>
+          <MetadataListItem label="Other possible cause">
+            {ex?.stroke_mimic_hints.length ? (
+              <span className="flex flex-wrap gap-1.5">
+                {ex.stroke_mimic_hints.map((m) => (
+                  <Badge key={m} variant="warning" label={mimicLabel(m)} />
+                ))}
+              </span>
+            ) : (
+              <Text color="secondary">{ex ? 'Nothing mentioned' : 'Not mentioned yet'}</Text>
+            )}
+          </MetadataListItem>
+        </MetadataList>
+      </Group>
 
       {result && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
           <ModelBadge health={result} showLatency />
-          {updatedAt && <span className="num text-[11px] text-ink-muted">updated {fmtRelative(updatedAt, now)}</span>}
+          {updatedAt && (
+            <Text type="supporting" color="secondary">
+              Updated {fmtRelative(updatedAt, now)}
+            </Text>
+          )}
         </div>
       )}
-    </Card>
+    </div>
   )
 }

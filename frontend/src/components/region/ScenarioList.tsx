@@ -1,6 +1,11 @@
+import { Banner } from '@astryxdesign/core/Banner'
+import { Button } from '@astryxdesign/core/Button'
+import { List, ListItem } from '@astryxdesign/core/List'
+import { Skeleton } from '@astryxdesign/core/Skeleton'
+import { Text } from '@astryxdesign/core/Text'
 import type { Scenario } from '../../api/client'
 import { useScenarios } from '../../hooks/useHospitals'
-import { cx, fmtMinutes } from '../../lib/format'
+import { fmtMinutes } from '../../lib/format'
 import { errorText } from './errorText'
 
 export interface ScenarioListProps {
@@ -8,63 +13,48 @@ export interface ScenarioListProps {
   onSelect: (s: Scenario) => void
 }
 
-/** Demo presets from GET /api/region/scenarios. Clicking one sets RACE/LKW/anticoagulants and the incident point. */
+/** Demo places from GET /api/region/scenarios. Picking one sets the patient and drops the pin there. */
 export function ScenarioList({ activeId, onSelect }: ScenarioListProps) {
   const { data, isPending, isError, error, refetch } = useScenarios()
 
   if (isPending) {
     return (
-      <div className="space-y-2" aria-busy>
+      <div className="flex flex-col gap-2" aria-busy>
         {[0, 1, 2].map((i) => (
-          <div key={i} className="h-11 animate-pulse rounded-card bg-surface" />
+          <Skeleton key={i} height={52} index={i} />
         ))}
       </div>
     )
   }
   if (isError) {
     return (
-      <div className="rounded-card border border-dashed border-line p-3 text-xs text-ink-soft">
-        Presets unavailable: {errorText(error)}.{' '}
-        <button type="button" className="font-semibold text-primary hover:underline" onClick={() => refetch()}>
-          Retry
-        </button>
-      </div>
+      <Banner
+        status="warning"
+        title="Example places unavailable"
+        description={errorText(error)}
+        endContent={<Button size="sm" label="Try again" onClick={() => void refetch()} />}
+      />
     )
   }
   if (!data.length) {
-    return <p className="text-xs text-ink-soft">No presets configured. Click anywhere on the map instead.</p>
+    return <Text color="secondary">No example places. Click anywhere on the map instead.</Text>
   }
 
   return (
-    <ul className="space-y-2">
-      {data.map((s) => {
-        const active = s.id === activeId
-        return (
-          <li key={s.id}>
-            <button
-              type="button"
-              onClick={() => onSelect(s)}
-              aria-pressed={active}
-              className={cx(
-                'w-full rounded-card border px-3 py-2.5 text-left transition-colors',
-                active ? 'border-primary bg-primary-tint' : 'border-line bg-canvas hover:border-line-strong hover:bg-surface',
-              )}
-            >
-              <span className="flex items-center justify-between gap-2">
-                <span className={cx('truncate font-mono text-[13px] font-semibold', active ? 'text-primary' : 'text-ink')}>
-                  {s.name}
-                </span>
-                {active && <span aria-hidden className="size-2 shrink-0 rounded-full bg-primary" />}
-              </span>
-              <span className="num mt-0.5 block text-[11px] text-ink-soft">
-                RACE {s.race} · LKW {fmtMinutes(s.lkw_minutes_ago)}
-                {s.anticoagulants ? ' · anticoagulated' : ''}
-              </span>
-              {active && <span className="mt-1.5 block text-xs leading-snug text-ink-soft">{s.description}</span>}
-            </button>
-          </li>
-        )
-      })}
-    </ul>
+    <List hasDividers density="balanced" edge="outset">
+      {data.map((s) => (
+        <ListItem
+          key={s.id}
+          isSelected={s.id === activeId}
+          onClick={() => onSelect(s)}
+          label={<Text weight="semibold">{s.name}</Text>}
+          description={
+            <Text type="supporting" color="secondary" hasTabularNumbers>
+              RACE {s.race}, {fmtMinutes(s.lkw_minutes_ago)} since last known well{s.anticoagulants ? ', blood thinners' : ''}
+            </Text>
+          }
+        />
+      ))}
+    </List>
   )
 }

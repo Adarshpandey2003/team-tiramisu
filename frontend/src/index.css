@@ -1,44 +1,16 @@
-/* Time Is Brain — design tokens + base styles (Tailwind v4).
-   Fonts are self-hosted via @fontsource-variable (imported in main.tsx), no Google Fonts CDN. */
-@import 'leaflet/dist/leaflet.css';
-@import 'tailwindcss';
+/* Time Is Brain: Astryx (tib theme) + Tailwind v4 bridge.
+   This file must load first: its @layer line fixes the cascade order, so Tailwind utilities on className
+   override component defaults, and Astryx sits above Tailwind preflight.
+   Fonts are self-hosted (theme fonts.css + @fontsource), never a font CDN. */
+@layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
 
-@theme {
-  /* typography */
-  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono Variable', ui-monospace, Consolas, monospace;
-
-  /* ink / text */
-  --color-ink: #0f172a;
-  --color-ink-soft: #475569;
-  --color-ink-muted: #94a3b8;
-
-  /* surfaces + lines */
-  --color-canvas: #ffffff;
-  --color-surface: #f8fafc;
-  --color-line: #e2e8f0;
-  --color-line-strong: #cbd5e1;
-
-  /* semantic accents (base + tinted panel + strong for hover) */
-  --color-primary: #2563eb;
-  --color-primary-strong: #1d4ed8;
-  --color-primary-tint: #eff6ff;
-  --color-critical: #dc2626;
-  --color-critical-strong: #b91c1c;
-  --color-critical-tint: #fef2f2;
-  --color-secure: #15803d;
-  --color-secure-strong: #166534;
-  --color-secure-tint: #f0fdf4;
-  --color-warn: #d97706;
-  --color-warn-strong: #b45309;
-  --color-warn-tint: #fffbeb;
-
-  /* routing strategies on maps / charts */
-  --color-drip: #64748b;
-  --color-mother: #2563eb;
-
-  --radius-card: 8px;
-}
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
+@import '@astryxdesign/core/reset.css';
+@import '@astryxdesign/core/astryx.css';
+@import '@astryxdesign/core/tailwind-theme.css';
+@import 'leaflet/dist/leaflet.css' layer(components);
+@import 'tailwindcss/utilities.css' layer(utilities);
 
 @layer base {
   html,
@@ -48,101 +20,133 @@
   }
 
   body {
-    margin: 0;
-    background: var(--color-canvas);
-    color: var(--color-ink);
-    font-family: var(--font-sans);
-    font-size: 14px;
-    line-height: 1.45;
+    background: var(--color-background-body);
+    color: var(--color-text-primary);
+    font-family: var(--font-family-body);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
+}
 
-  h1,
-  h2,
-  h3,
-  h4 {
-    font-family: var(--font-mono);
-    letter-spacing: -0.01em;
+@layer components {
+  /* ---------- Leaflet, in theme colours ---------- */
+  .leaflet-container {
+    font-family: var(--font-family-body);
+    background: var(--color-background-muted);
   }
 
-  :focus-visible {
-    outline: 2px solid var(--color-primary);
-    outline-offset: 2px;
+  .leaflet-control-attribution {
+    font-size: var(--font-size-2xs);
   }
 
-  button:not(:disabled),
-  [role='button']:not([aria-disabled='true']) {
-    cursor: pointer;
+  .leaflet-tooltip.tib-tooltip {
+    font-family: var(--font-family-body);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-primary);
+    background: var(--color-background-popover);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-inner);
+    box-shadow: var(--shadow-low);
+    padding: var(--spacing-0-5) var(--spacing-1-5);
   }
-}
 
-/* Numbers: mono + tabular figures so clocks and minute columns never jitter. */
-@utility num {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: 'tnum' 1, 'zero' 0;
-}
-
-@utility tabular {
-  font-variant-numeric: tabular-nums;
-}
-
-/* "· 02 · ROUTING DECISION" section labels */
-@utility eyebrow {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 16px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  color: var(--color-ink-soft);
-}
-
-/* ---------- Leaflet tweaks ---------- */
-.leaflet-container {
-  font-family: var(--font-sans);
-  background: var(--color-surface);
-}
-
-.leaflet-tooltip.tib-tooltip {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  border: 1px solid var(--color-line);
-  border-radius: 6px;
-  box-shadow: none;
-  color: var(--color-ink);
-  padding: 2px 6px;
-}
-
-/* OSM fallback tiles, toned down to match the light Positron-style basemap */
-.tib-tiles-grey {
-  filter: grayscale(1) contrast(0.85) brightness(1.08);
-}
-
-/* divIcon wrappers: let our own markup define the look */
-.tib-marker {
-  background: transparent;
-  border: none;
-}
-
-@keyframes tib-pulse {
-  0% {
-    transform: scale(0.6);
-    opacity: 0.7;
+  .leaflet-tooltip.tib-tooltip::before {
+    display: none;
   }
-  100% {
-    transform: scale(2.4);
-    opacity: 0;
+
+  .tib-marker {
+    background: transparent;
+    border: none;
   }
-}
 
-.tib-pulse {
-  animation: tib-pulse 1.6s ease-out infinite;
-}
+  /* OSM fallback tiles, toned down to sit quietly under the data */
+  .tib-tiles-grey {
+    filter: grayscale(1) contrast(0.85) brightness(1.06);
+  }
 
-@media (prefers-reduced-motion: reduce) {
-  .tib-pulse {
-    animation: none;
+  .tib-tiles-grey-dark {
+    filter: grayscale(1) invert(1) contrast(0.85) brightness(0.9);
+  }
+
+  /* Map pins: incident (red), thrombectomy centre (blue square), stroke unit (ring), other (dot) */
+  .tib-pin {
+    display: block;
+    box-sizing: border-box;
+  }
+
+  .tib-pin-incident {
+    width: 22px;
+    height: 22px;
+    border-radius: 9999px;
+    background: var(--color-error);
+    border: 4px solid var(--color-background-surface);
+    box-shadow:
+      0 0 0 1px var(--color-error),
+      0 0 0 8px color-mix(in oklab, var(--color-error) 20%, transparent);
+  }
+
+  .tib-pin-tc {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    background: var(--color-text-blue);
+    border: 2px solid var(--color-background-surface);
+    box-shadow: 0 0 0 1px var(--color-text-blue);
+  }
+
+  .tib-pin-su {
+    width: 12px;
+    height: 12px;
+    border-radius: 9999px;
+    background: var(--color-background-surface);
+    border: 2.5px solid var(--color-text-primary);
+  }
+
+  .tib-pin-other {
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+    background: var(--color-text-secondary);
+  }
+
+  .tib-pin-unit {
+    width: 16px;
+    height: 16px;
+    border-radius: 9999px;
+    background: var(--color-text-primary);
+    border: 3px solid var(--color-background-surface);
+    box-shadow: 0 0 0 1px var(--color-text-primary);
+  }
+
+  .tib-pin-hl {
+    outline: 2px solid var(--color-text-primary);
+    outline-offset: 3px;
+  }
+
+  /* Route lines: Leaflet writes stroke as an attribute, so a class rule wins */
+  .leaflet-pane path.tib-route-mother {
+    stroke: var(--color-text-blue);
+  }
+
+  .leaflet-pane path.tib-route-drip {
+    stroke: var(--color-text-gray);
+  }
+
+  /* Hairline figures sit on the panel colour they are drawn on */
+  .tib-figure {
+    --hairline-plate: var(--color-background-muted);
+    --hairline-hi: var(--color-text-primary);
+    --hairline-edge: var(--color-text-secondary);
+    --hairline-mid: var(--color-border-emphasized);
+    --hairline-lo: var(--color-border);
+  }
+
+  /* Ten digits in one row (RACE 0–9): the default segment padding would clip the widest digit. */
+  .tib-dense-segments [role='radiogroup'] button {
+    padding-inline: 0;
+  }
+
+  .tib-figure-surface {
+    --hairline-plate: var(--color-background-surface);
   }
 }

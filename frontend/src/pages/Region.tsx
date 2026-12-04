@@ -1,27 +1,31 @@
-// Region view for the judges: heatmap of the best prehospital strategy over Saxony-Anhalt + click-anywhere decision.
+// Region view: where in Saxony-Anhalt going direct to a thrombectomy centre beats the nearest stroke unit, for a
+// patient you set up yourself; drop a pin anywhere to see the full comparison. Fixed rules, no AI.
+import { Banner } from '@astryxdesign/core/Banner'
+import { Button } from '@astryxdesign/core/Button'
+import { Icon } from '@astryxdesign/core/Icon'
+import { Spinner } from '@astryxdesign/core/Spinner'
+import { Text } from '@astryxdesign/core/Text'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { MousePointerClick, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { decide, getRegionGrid, queryKeys, type RegionGridQuery, type Scenario } from '../api/client'
-import { TopBarSlot } from '../components/AppShell'
-import { Button } from '../components/Button'
-import { Card } from '../components/Card'
-import { Chip } from '../components/Chip'
-import { Eyebrow } from '../components/Eyebrow'
 import { MapLegend, MapView } from '../components/MapView'
 import { StrategyCompare } from '../components/StrategyCompare'
 import { GridLayer } from '../components/region/GridLayer'
 import { GridLegend } from '../components/region/GridLegend'
 import { gridScale, summarizeGrid } from '../components/region/gridStyle'
-import { GridHeader, SavedBanner } from '../components/region/MapOverlays'
 import { RegionControls, type RegionParams } from '../components/region/RegionControls'
 import { ScenarioList } from '../components/region/ScenarioList'
 import { errorText as errMsg } from '../components/region/errorText'
 import { useDebounced } from '../components/region/useDebounced'
-import { useHospitalMap, useHospitals } from '../hooks/useHospitals'
+import { Pane, PaneSection } from '../components/ui/Pane'
+import { useHospitalMap, useScenarios } from '../hooks/useHospitals'
 import { boundsOf, fmtLatLng, routesFromDecision, type LatLng } from '../lib/geo'
 
 const DEFAULT_PARAMS: RegionParams = { race: 7, lkw: 60, anticoagulants: false }
-
+/** Width the pin panel covers on the map: it floats from lg (400 px) and xl (440 px), plus its 16 px margin. */
+const panelInset = () => (window.innerWidth >= 1280 ? 456 : window.innerWidth >= 1024 ? 416 : 0)
+const overlay = 'rounded-lg border border-border bg-surface [box-shadow:var(--shadow-med)]'
 
 export default function RegionPage() {
   const [params, setParams] = useState<RegionParams>(DEFAULT_PARAMS)
@@ -32,9 +36,8 @@ export default function RegionPage() {
   // the slider moves in 5-min steps; only hit the backend once it settles
   const q = useDebounced(params, 250)
 
-  const hospitalsQuery = useHospitals()
-  const hospitals = hospitalsQuery.data ?? []
   const hmap = useHospitalMap()
+  const scenarios = useScenarios()
 
   const gridQ: RegionGridQuery = { race: q.race, lkw_minutes_ago: q.lkw, anticoagulants: q.anticoagulants }
   const grid = useQuery({
@@ -79,8 +82,8 @@ export default function RegionPage() {
     : withRoads.data
       ? null
       : withRoads.isError
-        ? 'Road geometry unavailable: straight lines shown (times are unaffected).'
-        : 'Loading road geometry…'
+        ? 'Road route unavailable: straight lines shown. The times are not affected.'
+        : 'Loading the road route'
   const routes = useMemo(() => routesFromDecision(shownDecision, hmap, point), [shownDecision, hmap, point])
   const fitBounds = useMemo(
     () => (focusRoutes && point && shownDecision ? boundsOf([point, ...routes.flatMap((r) => r.lines.flat())], 0.12) : null),
@@ -103,124 +106,120 @@ export default function RegionPage() {
     setScenarioId(null)
     setFocusRoutes(false)
   }
+  const clearPin = () => {
+    setPoint(null)
+    setScenarioId(null)
+  }
 
-  const gridProvider = (grid.data as { routing_provider?: string } | undefined)?.routing_provider
+  const provider = (grid.data as { routing_provider?: string } | undefined)?.routing_provider
+  const scenarioName = scenarios.data?.find((s) => s.id === scenarioId)?.name
 
   return (
-    <div className="grid h-full grid-cols-1 lg:grid-cols-[minmax(340px,400px)_minmax(0,1fr)]">
-      <TopBarSlot>
-        <Chip tone="neutral">Region · Saxony-Anhalt</Chip>
-        {gridProvider && <Chip tone="secure">routing · {gridProvider}</Chip>}
-      </TopBarSlot>
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-6 gap-y-1 border-b border-border bg-surface px-5 py-2">
+        <span className="inline-flex min-w-0 items-center gap-2">
+          {grid.isFetching && <Spinner size="sm" aria-label="Updating the map" />}
+          <Text weight="semibold" hasTabularNumbers>
+            {grid.isPending
+              ? 'Calculating the map'
+              : summary
+                ? `RACE ${q.race}: going direct wins in ${Math.round(summary.mothershipShare * 100)} % of the region` +
+                  (summary.medianSaved !== null ? `, typically ${Math.round(summary.medianSaved)} min sooner to thrombectomy` : '')
+                : 'No map data'}
+          </Text>
+        </span>
+        <Text type="supporting" color="secondary">
+          Fixed rules, no AI{provider ? `. Drive times: ${provider}` : ''}
+        </Text>
+      </div>
 
-      {/* ---------- sidebar ---------- */}
-      <aside className="min-w-0 space-y-6 overflow-x-hidden overflow-y-auto border-b border-line p-5 lg:border-r lg:border-b-0">
-        <section>
-          <div className="mb-3 flex items-baseline justify-between gap-2">
-            <Eyebrow index={1}>Scenario</Eyebrow>
-            <span className="font-mono text-[11px] text-ink-muted">deterministic · no LLM</span>
+      {grid.isError && (
+        <div className="border-b border-border bg-surface px-5 py-3">
+          <Banner
+            status="error"
+            title="The map could not be calculated"
+            description={errMsg(grid.error)}
+            endContent={<Button size="sm" label="Try again" onClick={() => void grid.refetch()} />}
+          />
+        </div>
+      )}
+
+      <div className="grid min-h-0 flex-1 auto-rows-max grid-cols-1 overflow-y-auto lg:auto-rows-auto lg:grid-cols-[minmax(320px,380px)_minmax(0,1fr)] lg:overflow-hidden">
+        <Pane title="The patient" className="border-b border-border lg:border-r lg:border-b-0">
+          <div className="flex flex-col gap-6">
+            <Text as="p" color="secondary">
+              Set up a patient and the map shows, for every place in Saxony-Anhalt, where the ambulance should go first.
+            </Text>
+            <RegionControls value={params} onChange={changeParams} />
+            <PaneSection title="Try a real place">
+              <ScenarioList activeId={scenarioId} onSelect={selectScenario} />
+            </PaneSection>
+            <PaneSection title="What the colours mean">
+              <GridLegend scale={scale} />
+              <MapLegend inline routes={point !== null} incident={point !== null} />
+              <Text type="supporting" color="secondary">
+                Each square is about 3 km wide. Hover a square for its numbers.
+              </Text>
+            </PaneSection>
           </div>
-          <RegionControls value={params} onChange={changeParams} />
-        </section>
+        </Pane>
 
-        <section>
-          <Eyebrow index={2} className="mb-3">
-            Presets
-          </Eyebrow>
-          <ScenarioList activeId={scenarioId} onSelect={selectScenario} />
-        </section>
-
-        <Card
-          index={3}
-          eyebrow="Strategy compare"
-          title={point ? <span className="num text-sm">{fmtLatLng(point, 3)}</span> : 'Click the map'}
-          actions={
-            point && (
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => {
-                  setPoint(null)
-                  setScenarioId(null)
-                }}
-              >
-                Clear
-              </Button>
-            )
-          }
-        >
-          {point && !shownDecision && decision.isFetching ? (
-            <div className="space-y-2" aria-busy>
-              <div className="h-6 w-1/2 animate-pulse rounded-card bg-surface" />
-              <div className="h-40 animate-pulse rounded-card bg-surface" />
-            </div>
-          ) : decision.isError && point ? (
-            <div className="rounded-card border border-critical/30 bg-critical-tint p-3 text-sm text-critical">
-              Could not compute a route for this point: {errMsg(decision.error)}
-              <div className="mt-2">
-                <Button size="sm" variant="secondary" onClick={() => decision.refetch()}>
-                  Retry
-                </Button>
+        <div className="relative flex min-h-0 flex-col">
+          <div className="relative h-[60vh] min-h-80 lg:h-auto lg:flex-1">
+            <MapView
+              label="Map of Saxony-Anhalt: best first destination"
+              incident={point}
+              incidentLabel={point ? `Pin at ${fmtLatLng(point, 3)}` : undefined}
+              routes={routes}
+              highlightHospitalIds={shownDecision ? [shownDecision.recommended_hospital_id] : []}
+              onClick={clickMap}
+              fitBounds={fitBounds}
+              fitInsetRight={panelInset()}
+            >
+              <GridLayer grid={grid.data} hospitals={hmap} />
+            </MapView>
+            {!point && !grid.isPending && (
+              <div className="pointer-events-none absolute inset-x-0 bottom-8 z-500 flex justify-center px-4">
+                <span className={`${overlay} inline-flex items-center gap-2 px-4 py-2.5`}>
+                  <Icon icon={MousePointerClick} size="sm" />
+                  <Text weight="medium">Click anywhere on the map to compare both options there</Text>
+                </span>
               </div>
-            </div>
-          ) : (
-            <StrategyCompare
-              decision={shownDecision}
-              hospitals={hmap}
-              hideSaved
-              loading={decision.isFetching}
-            />
-          )}
-          {roadsNote && <p className="mt-3 font-mono text-[11px] text-ink-muted">{roadsNote}</p>}
-        </Card>
-
-        <section className="border-t border-line pt-4">
-          <Eyebrow className="mb-3">Map legend</Eyebrow>
-          <GridLegend scale={scale} />
-          <p className="mt-3 text-[11px] leading-snug text-ink-muted">
-            Each square is a ~3 km grid point. Colour = strategy the deterministic engine recommends there for the
-            settings above, using precomputed drive times. Hover a square for details.
-          </p>
-        </section>
-      </aside>
-
-      {/* ---------- map ---------- */}
-      <div className="relative min-h-[70vh] bg-surface p-3 lg:min-h-0">
-        <div className="relative h-full">
-          <MapView
-            incident={point}
-            incidentLabel={point ? `Incident · ${fmtLatLng(point, 3)}` : undefined}
-            routes={routes}
-            highlightHospitalIds={shownDecision ? [shownDecision.recommended_hospital_id] : []}
-            onClick={clickMap}
-            fitBounds={fitBounds}
-          >
-            <GridLayer grid={grid.data} hospitals={hmap} />
-          </MapView>
-          <MapLegend />
-          <div className="pointer-events-none absolute inset-x-3 top-3 z-500 flex flex-wrap items-start justify-between gap-3">
-            <GridHeader
-              race={q.race}
-              summary={summary}
-              hospitals={hospitals}
-              loading={grid.isPending}
-              fetching={grid.isFetching}
-              error={grid.isError ? errMsg(grid.error) : null}
-              onRetry={() => grid.refetch()}
-            />
-            <SavedBanner
-              decision={shownDecision}
-              hospitals={hmap}
-              loading={decision.isFetching}
-              error={decision.isError && point ? errMsg(decision.error) : null}
-            />
+            )}
           </div>
-          {!point && !grid.isPending && (
-            <div className="pointer-events-none absolute inset-x-0 bottom-8 z-500 flex justify-center">
-              <span className="rounded-full border border-line bg-canvas/95 px-3 py-1 font-mono text-[11px] text-ink-soft shadow-sm">
-                Click anywhere to place an incident
-              </span>
-            </div>
+
+          {point && (
+            <section
+              aria-label="Comparison at the pin"
+              className="z-500 flex flex-col gap-4 border-t border-border bg-surface p-5 lg:absolute lg:top-4 lg:right-4 lg:max-h-[calc(100%-2rem)] lg:w-[400px] xl:w-[440px] lg:overflow-y-auto lg:rounded-lg lg:border lg:[box-shadow:var(--shadow-med)]"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex flex-col">
+                  <Text as="h2" type="large" weight="semibold">
+                    At the pin
+                  </Text>
+                  <Text type="supporting" color="secondary" hasTabularNumbers>
+                    {scenarioName ?? fmtLatLng(point, 3)}
+                  </Text>
+                </div>
+                <Button size="sm" variant="ghost" label="Clear pin" icon={<Icon icon={X} size="sm" />} onClick={clearPin} />
+              </div>
+              {decision.isError ? (
+                <Banner
+                  status="error"
+                  title="No route for this spot"
+                  description={errMsg(decision.error)}
+                  endContent={<Button size="sm" label="Try again" onClick={() => void decision.refetch()} />}
+                />
+              ) : (
+                <StrategyCompare decision={shownDecision} hospitals={hmap} loading={decision.isFetching} />
+              )}
+              {roadsNote && (
+                <Text type="supporting" color="secondary">
+                  {roadsNote}
+                </Text>
+              )}
+            </section>
           )}
         </div>
       </div>

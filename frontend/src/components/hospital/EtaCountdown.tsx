@@ -1,58 +1,57 @@
-import { cx, fmtCountdown, fmtElapsed, fmtTime, toMs } from '../../lib/format'
+import { Badge } from '@astryxdesign/core/Badge'
+import { Text } from '@astryxdesign/core/Text'
+import { fmtCountdown, fmtTime, toMs } from '../../lib/format'
 
 export interface EtaCountdownProps {
   etaIso: string | null | undefined
   /** ISO time the patient arrived (status "arrived"), if known. */
   arrivedAt?: string | null
   now: number
-  size?: 'sm' | 'xl'
-  className?: string
+  /** `row` for the inbox, `hero` for the top of the alert. */
+  size?: 'row' | 'hero'
 }
 
-/** Countdown to the ambulance's ETA; "Arrived HH:MM" once the door event is logged, overdue in amber. */
-export function EtaCountdown({ etaIso, arrivedAt, now, size = 'sm', className }: EtaCountdownProps) {
+/** Time until the ambulance arrives: a countdown, an amber "late" badge once the ETA passes, green once it has arrived. */
+export function EtaCountdown({ etaIso, arrivedAt, now, size = 'row' }: EtaCountdownProps) {
   const eta = etaIso ? toMs(etaIso) : NaN
   const known = Number.isFinite(eta)
-  const overdue = known && now > eta
-  const big = size === 'xl'
+  const late = known && now > eta
+  const lateMin = Math.round((now - eta) / 60000)
+  const lateBadge = late && !arrivedAt ? <Badge variant="warning" label={lateMin < 1 ? 'Due now' : `${lateMin} min late`} /> : null
+  const hero = size === 'hero'
 
-  if (arrivedAt) {
-    return (
-      <div className={cx('flex flex-col', big ? 'gap-1' : 'items-end', className)}>
-        <span className={cx('num font-bold text-secure', big ? 'text-5xl leading-none sm:text-6xl' : 'text-sm')}>
-          {big ? `Arrived ${fmtTime(arrivedAt)}` : `IN ${fmtTime(arrivedAt)}`}
-        </span>
-        {big && known && <span className="text-sm text-ink-soft">ETA was {fmtTime(etaIso)}</span>}
-      </div>
-    )
-  }
+  const lead = arrivedAt ? 'Arrived' : !known ? 'Arrival time' : late ? 'Was due at' : 'Arrives in'
+  const digits = arrivedAt ? fmtTime(arrivedAt) : !known ? '--:--' : late ? fmtTime(etaIso) : fmtCountdown(eta, now)
+  const tone = arrivedAt ? 'text-success' : undefined
 
-  if (!known) {
+  if (!hero) {
     return (
-      <div className={cx('flex flex-col', !big && 'items-end', className)}>
-        <span className={cx('num font-bold text-ink-muted', big ? 'text-5xl leading-none sm:text-6xl' : 'text-sm')}>
-          ETA --:--
-        </span>
-        {big && <span className="text-sm text-ink-soft">No ETA in the pre-alert (no route to this hospital)</span>}
-      </div>
+      <span className="flex flex-col items-end gap-0.5">
+        <Text type="supporting" color="secondary" hasTabularNumbers>
+          {late && !arrivedAt ? `Due ${digits}` : lead}
+        </Text>
+        {lateBadge ?? (
+          <Text weight="semibold" hasTabularNumbers color={tone ? 'inherit' : 'primary'} className={tone}>
+            {digits}
+          </Text>
+        )}
+      </span>
     )
   }
 
   return (
-    <div className={cx('flex flex-col', big ? 'gap-1' : 'items-end', className)}>
-      <span
-        aria-label={overdue ? 'ETA reached' : `Arrival in ${fmtCountdown(eta, now)}`}
-        className={cx(
-          'num font-bold',
-          overdue ? 'text-warn' : big ? 'text-ink' : 'text-primary',
-          big ? 'text-5xl leading-none sm:text-6xl' : 'text-sm',
-        )}
-      >
-        ETA {fmtCountdown(eta, now)}
-      </span>
-      <span className={cx('text-ink-soft', big ? 'text-sm' : 'num text-[11px]')}>
-        {overdue ? `due ${fmtTime(etaIso)} · overdue ${fmtElapsed(now - eta)}` : `at ${fmtTime(etaIso)}`}
-      </span>
+    <div className="flex flex-col items-start gap-1" role="timer" aria-live="off" aria-label={`${lead} ${digits}`}>
+      <Text type="label" color="secondary">
+        {lead}
+      </Text>
+      <Text type="display-1" weight="semibold" hasTabularNumbers color={tone ? 'inherit' : 'primary'} className={tone}>
+        {digits}
+      </Text>
+      {lateBadge ?? (
+        <Text color="secondary">
+          {arrivedAt ? (known ? `Expected at ${fmtTime(etaIso)}` : 'At the door') : !known ? 'Not in the pre-alert: no route to this hospital' : `at ${fmtTime(etaIso)}`}
+        </Text>
+      )}
     </div>
   )
 }

@@ -1,12 +1,15 @@
+import { Button } from '@astryxdesign/core/Button'
+import { Text } from '@astryxdesign/core/Text'
+import { TimeInput, type ISOTimeString } from '@astryxdesign/core/TimeInput'
 import { useState } from 'react'
-import { Button } from '../Button'
-import { cx, fmtTime } from '../../lib/format'
+import { fmtTime } from '../../lib/format'
+import { Group } from '../ui/Pane'
 
 const PRESETS_MIN = [30, 60, 120]
 
 /** "HH:MM" today (or yesterday if that would be in the future) -> ISO UTC. */
 export function timeInputToIso(hhmm: string, now: number = Date.now()): string | null {
-  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm.trim())
+  const m = /^(\d{1,2}):(\d{2})/.exec(hhmm.trim())
   if (!m) return null
   const h = Number(m[1])
   const min = Number(m[2])
@@ -17,7 +20,7 @@ export function timeInputToIso(hhmm: string, now: number = Date.now()): string |
   return d.toISOString()
 }
 
-/** Paramedic correction of last-known-well (on scene the crew often learns a better LKW than dispatch had). */
+/** Crew correction of last known well: on scene the crew often learns a better time than dispatch had. */
 export function LkwOverride({
   serverLkw,
   override,
@@ -32,73 +35,49 @@ export function LkwOverride({
   pending: boolean
   onChange: (iso: string | null) => void
 }) {
-  const [text, setText] = useState('')
-  const [invalid, setInvalid] = useState(false)
+  const [time, setTime] = useState<ISOTimeString | undefined>(undefined)
   const effective = override ?? serverLkw
 
-  const apply = () => {
-    const iso = timeInputToIso(text)
-    setInvalid(iso === null)
-    if (iso) onChange(iso)
-  }
-
   return (
-    <div className="rounded-card border border-line bg-canvas p-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div>
-          <div className="text-base font-medium text-ink">Last known well</div>
-          <div className="text-xs text-ink-soft">
-            {effective ? (
-              <>
-                <span className="num font-semibold text-ink">{fmtTime(effective)}</span>
-                {override ? ' · corrected on scene' : ' · from dispatch'}
-                {override && pending && ' · sent with the first RACE item'}
-              </>
-            ) : (
-              'Unknown: ask the patient and bystanders when they were last seen well'
-            )}
-          </div>
-        </div>
-        {override && (
-          <Button variant="ghost" size="sm" onClick={() => onChange(null)}>
-            Undo correction
-          </Button>
+    <Group
+      label="Last known well"
+      aside={override ? <Button variant="ghost" size="sm" label="Undo correction" onClick={() => onChange(null)} /> : undefined}
+    >
+      <Text color="secondary">
+        {effective ? (
+          <>
+            <Text weight="semibold" hasTabularNumbers color="primary">
+              {fmtTime(effective)}
+            </Text>
+            {override ? ', corrected on scene' : ', from the call'}
+            {override && pending ? '. It is sent with the first RACE item.' : ''}
+          </>
+        ) : (
+          'Unknown. Ask the patient and bystanders when they last saw them well.'
         )}
-      </div>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <label className="sr-only" htmlFor="lkw-time">
-          Last known well time
-        </label>
-        <input
-          id="lkw-time"
-          type="time"
-          value={text}
-          onChange={(e) => {
-            setText(e.target.value)
-            setInvalid(false)
+      </Text>
+      <div className="flex flex-wrap items-end gap-2">
+        <TimeInput label="Correct the time" size="lg" value={time} onChange={setTime} width={160} />
+        <Button
+          size="lg"
+          label="Set"
+          isDisabled={!time}
+          onClick={() => {
+            const iso = time ? timeInputToIso(String(time)) : null
+            if (iso) onChange(iso)
           }}
-          className={cx(
-            'num h-12 rounded-card border bg-canvas px-3 text-lg text-ink outline-none focus:border-primary',
-            invalid ? 'border-critical' : 'border-line',
-          )}
         />
-        <Button size="lg" variant="secondary" onClick={apply} disabled={!text}>
-          Set LKW
-        </Button>
-        <span className="mx-1 h-8 w-px bg-line" aria-hidden />
+        <span className="mx-1 hidden h-10 w-px self-end bg-border sm:block" aria-hidden />
         {PRESETS_MIN.map((m) => (
           <Button
             key={m}
             size="lg"
             variant="ghost"
-            className="border-line"
+            label={`${m >= 60 ? `${m / 60} h` : `${m} min`} ago`}
             onClick={() => onChange(new Date(Date.now() - m * 60_000).toISOString())}
-          >
-            −{m >= 60 ? `${m / 60} h` : `${m} min`}
-          </Button>
+          />
         ))}
       </div>
-      {invalid && <div className="mt-1 text-xs text-critical">Enter a time as HH:MM.</div>}
-    </div>
+    </Group>
   )
 }

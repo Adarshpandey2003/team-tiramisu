@@ -8,9 +8,10 @@ import type { RegionCellProps } from '../../api/types'
 export type CellKind = 'mothership' | 'drip_and_ship' | 'same'
 
 export const CELL_COLORS: Record<CellKind, string> = {
-  mothership: '#2563EB', // --color-mother
-  drip_and_ship: '#64748B', // --color-drip
-  same: '#94A3B8', // --color-ink-muted
+  // Canvas fills need concrete colours; these read on both the light and the dark base map.
+  mothership: '#2563EB',
+  drip_and_ship: '#64748B',
+  same: '#94A3B8',
 }
 
 /** Value range per strategy over the current grid; intensities are relative to it (see the legend). */

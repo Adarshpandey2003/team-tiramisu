@@ -1,9 +1,19 @@
 // Hospital view: sealed pre-alerts decrypted in the browser with the hospital's own key; others stay locked.
 // Plaintext never leaves this tab. The server only ever sees ciphertext, public keys and salted digests.
-
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { AlertDialog } from '@astryxdesign/core/AlertDialog'
+import { Badge } from '@astryxdesign/core/Badge'
+import { Banner } from '@astryxdesign/core/Banner'
+import { Button } from '@astryxdesign/core/Button'
+import { Icon } from '@astryxdesign/core/Icon'
+import { Spinner } from '@astryxdesign/core/Spinner'
+import { StatusDot } from '@astryxdesign/core/StatusDot'
+import { Text } from '@astryxdesign/core/Text'
+import { useToast } from '@astryxdesign/core/Toast'
+import { Padlock, Relay } from '@lucasmarkes/hairline/react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Trash2 } from 'lucide-react'
+import { useCallback, useMemo, useRef, useState } from 'react'
+import { useParams } from 'react-router-dom'
 import {
   ApiError,
   deleteCase,
@@ -16,48 +26,40 @@ import {
   type LedgerEvent,
 } from '../api/client'
 import type { PrealertPayload, RelayRecord, StatusEvent, WsEvent } from '../api/types'
-import { TopBarSlot } from '../components/AppShell'
-import { Button } from '../components/Button'
-import { Chip } from '../components/Chip'
-import { EmptyState } from '../components/EmptyState'
-import { Eyebrow } from '../components/Eyebrow'
-import { StatusDot } from '../components/StatusDot'
+import { LiveState } from '../components/dispatch/ActiveCases'
 import { AlertDetail } from '../components/hospital/AlertDetail'
-import { AlertList } from '../components/hospital/AlertList'
+import { AlertList, type InboxRow } from '../components/hospital/AlertList'
+import { AuditTrail } from '../components/hospital/AuditTrail'
+import { KeyPicker } from '../components/hospital/KeyLoader'
 import { recordKey } from '../components/hospital/records'
-import { DigestChain } from '../components/hospital/DigestChain'
-import { HospitalHeader } from '../components/hospital/HospitalHeader'
-import { KeyLoader } from '../components/hospital/KeyLoader'
-import type { HospitalStatusEvent } from '../components/hospital/StatusButtons'
+import { StatusButtons, type HospitalStatusEvent } from '../components/hospital/StatusButtons'
 import { useCaseLocalState } from '../components/hospital/useCaseLocalState'
 import { useDecryptedAlerts } from '../components/hospital/useDecryptedAlerts'
-import { useHospitalKey } from '../components/hospital/useHospitalKey'
+import { useHospitalKey, type HospitalKey } from '../components/hospital/useHospitalKey'
+import { FigureState, Pane, PaneSection } from '../components/ui/Pane'
 import { useHospitalMap, useHospitals, useUnitMap } from '../hooks/useHospitals'
 import { useNow } from '../hooks/useNow'
 import { useSocket } from '../hooks/useSocket'
+import { toMs } from '../lib/format'
 
 const LEDGER_EVENT: Record<HospitalStatusEvent, LedgerEvent> = { arrived: 'arrival', needle: 'needle', groin: 'groin' }
 const STATUS_EVENTS: StatusEvent[] = ['on_scene', 'transporting', 'arrived', 'needle', 'groin', 'closed']
 const ALERTS_KEY = queryKeys.prealerts(null) // all hospitals' rows: others render locked
-const FRESH_MS = 6000
-const NOTICE_MS = 9000
+const FRESH_MS = 30_000
+const TOAST_MS = 8000
 
-interface Notice {
-  id: number
-  tone: 'primary' | 'secure' | 'warn'
-  text: string
-}
+type OpenRow = InboxRow & { view: { kind: 'open'; payload: PrealertPayload } }
 
 const errText = (e: unknown): string | null =>
   e ? (e instanceof ApiError || e instanceof Error ? e.message : 'Unexpected error') : null
 
 function describeErasure(r: DeleteResult): string {
-  const rows = `${r.erased.relay_rows} relay row${r.erased.relay_rows === 1 ? '' : 's'}`
-  const salts = `${r.erased.salts} digest salt${r.erased.salts === 1 ? '' : 's'}`
-  return `${r.case_id} erased: case record ${r.erased.case ? 'deleted' : 'already gone'}, ${rows} and ${salts} deleted. Its ledger digests can no longer be linked to anything.`
+  const rows = `${r.erased.relay_rows} sealed pre-alert${r.erased.relay_rows === 1 ? '' : 's'}`
+  const salts = `${r.erased.salts} ledger salt${r.erased.salts === 1 ? '' : 's'}`
+  return `Erased ${r.case_id}: case record${r.erased.case ? '' : ' (already gone)'}, ${rows} and ${salts} deleted. Its ledger entries can no longer be linked to anyone.`
 }
 
-/** Remount per hospital so selection, notices and key state never leak between hospitals. */
+/** Remount per hospital so selection and key state never leak between hospitals. */
 export default function HospitalRoute() {
   const { hospitalId = '' } = useParams()
   return <HospitalPage key={hospitalId} hospitalId={hospitalId} />
@@ -66,6 +68,8 @@ export default function HospitalRoute() {
 function HospitalPage({ hospitalId }: { hospitalId: string }) {
   const qc = useQueryClient()
   const now = useNow(1000)
+  const showToast = useToast()
+  const notify = useCallback((body: string) => showToast({ body, autoHideDuration: TOAST_MS }), [showToast])
 
   const hospitalsQ = useHospitals()
   const hospitalMap = useHospitalMap()
@@ -84,27 +88,13 @@ function HospitalPage({ hospitalId }: { hospitalId: string }) {
   const view = useDecryptedAlerts(alertsQ.data, hospitalId, key.pair)
   const local = useCaseLocalState(hospitalId)
 
-  // ---------- transient UI state ----------
   const [selectedCaseId, setSelectedCaseId] = useState<string | null>(null)
+  const [eraseId, setEraseId] = useState<string | null>(null)
   const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set())
-  const [notice, setNotice] = useState<Notice | null>(null)
-  const noticeSeq = useRef(0)
   /** Own case ids whose sealed row was removed (so a following case.deleted is still recognised as ours). */
   const withdrawn = useRef(new Set<string>())
-  /** Case ids erased from this tab: the erase response gives the detailed notice, so WS echoes stay quiet. */
+  /** Case ids erased from this tab: the erase response gives the detailed message, so socket echoes stay quiet. */
   const erasedHere = useRef(new Set<string>())
-  const keyInputId = `hospital-key-${hospitalId}`
-
-  const notify = useCallback((tone: Notice['tone'], text: string) => {
-    noticeSeq.current += 1
-    setNotice({ id: noticeSeq.current, tone, text })
-  }, [])
-
-  useEffect(() => {
-    if (!notice) return
-    const t = window.setTimeout(() => setNotice((n) => (n?.id === notice.id ? null : n)), NOTICE_MS)
-    return () => window.clearTimeout(t)
-  }, [notice])
 
   const markFresh = useCallback((ct: string) => {
     setFresh((s) => new Set(s).add(ct))
@@ -119,7 +109,7 @@ function HospitalPage({ hospitalId }: { hospitalId: string }) {
     )
   }, [])
 
-  // ---------- live updates (ciphertext + status times only; never plaintext) ----------
+  // ---------- live updates (ciphertext and status times only; never plaintext) ----------
   const updateRecords = useCallback(
     (fn: (rows: RelayRecord[]) => RelayRecord[]) =>
       qc.setQueryData<RelayRecord[]>(ALERTS_KEY, (old) => (old ? fn(old) : old)),
@@ -143,7 +133,7 @@ function HospitalPage({ hospitalId }: { hospitalId: string }) {
           ])
           if (rec.target_hospital_id === hospitalId) {
             markFresh(rec.ciphertext_b64)
-            notify('primary', `New pre-alert ${rec.case_id} addressed to ${hospitalId}.`)
+            notify(`New pre-alert ${rec.case_id} for you.`)
           }
           break
         }
@@ -152,12 +142,10 @@ function HospitalPage({ hospitalId }: { hospitalId: string }) {
           if (rec?.target_hospital_id === hospitalId && !erasedHere.current.has(rec.case_id)) {
             // Rerouted elsewhere or erased; an erasure is followed by case.deleted (which then names it).
             withdrawn.current.add(rec.case_id)
-            notify('warn', `Pre-alert ${rec.case_id} was withdrawn (rerouted to another hospital or erased).`)
+            notify(`Pre-alert ${rec.case_id} was withdrawn: the crew chose another hospital, or it was erased.`)
           }
           updateRecords((rows) =>
-            rows.filter((r) =>
-              rec ? r.ciphertext_b64 !== rec.ciphertext_b64 : !(caseId && r.case_id === caseId),
-            ),
+            rows.filter((r) => (rec ? r.ciphertext_b64 !== rec.ciphertext_b64 : !(caseId && r.case_id === caseId))),
           )
           break
         }
@@ -177,7 +165,8 @@ function HospitalPage({ hospitalId }: { hospitalId: string }) {
                 ?.some((r) => r.case_id === caseId && r.target_hospital_id === hospitalId)
             updateRecords((rows) => rows.filter((r) => r.case_id !== caseId))
             local.forget(caseId)
-            if (wasOurs && !erasedHere.current.has(caseId)) notify('secure', `${caseId} was erased everywhere (case, sealed alert and digest salts).`)
+            if (wasOurs && !erasedHere.current.has(caseId))
+              notify(`${caseId} was erased everywhere: case, sealed pre-alert and ledger salts.`)
           }
           break
         default:
@@ -189,19 +178,33 @@ function HospitalPage({ hospitalId }: { hospitalId: string }) {
   )
   const ws = useSocket('hospital', hospitalId || null, onEvent)
 
-  // ---------- selection ----------
-  const ownOpen = useMemo(() => {
-    const rows = (alertsQ.data ?? []).filter((r) => r.target_hospital_id === hospitalId)
-    return rows
-      .map((r) => ({ record: r, v: view(r) }))
-      .filter((x): x is { record: RelayRecord; v: { kind: 'open'; payload: PrealertPayload } } =>
-        x.v.kind === 'open',
-      )
-      .sort((a, b) => b.record.created_at.localeCompare(a.record.created_at))
-  }, [alertsQ.data, hospitalId, view])
-  const selected = ownOpen.find((x) => x.record.case_id === selectedCaseId) ?? ownOpen[0] ?? null
+  // ---------- inbox: open alerts by arrival (soonest first, arrived last), then still-sealed ones ----------
+  const getLocal = local.get
+  const { own, others } = useMemo(() => {
+    const rows = alertsQ.data ?? []
+    const eta = (x: InboxRow) => (x.view.kind === 'open' && x.view.payload.eta_iso ? toMs(x.view.payload.eta_iso) : Infinity)
+    const arrived = (x: InboxRow) => Boolean(getLocal(x.record.case_id).status.arrived)
+    const own: InboxRow[] = rows
+      .filter((r) => r.target_hospital_id === hospitalId)
+      .map((record) => ({ record, view: view(record) }))
+      .sort((a, b) => {
+        const ao = a.view.kind === 'open'
+        if (ao !== (b.view.kind === 'open')) return ao ? -1 : 1
+        if (arrived(a) !== arrived(b)) return arrived(a) ? 1 : -1
+        return eta(a) - eta(b) || b.record.created_at.localeCompare(a.record.created_at)
+      })
+    const others = rows
+      .filter((r) => r.target_hospital_id !== hospitalId)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    return { own, others }
+  }, [alertsQ.data, hospitalId, view, getLocal])
+
+  const openRows = own.filter((x): x is OpenRow => x.view.kind === 'open')
+  const selected = openRows.find((x) => x.record.case_id === selectedCaseId) ?? openRows[0] ?? null
   const selectedId = selected?.record.case_id ?? null
-  const selectedLocal = selectedId ? local.get(selectedId) : null
+  const selectedLocal = selectedId ? getLocal(selectedId) : null
+  const onTheWay = openRows.filter((x) => !getLocal(x.record.case_id).status.arrived).length
+  const stillSealed = own.length - openRows.length
 
   // ---------- mutations ----------
   const statusM = useMutation({
@@ -232,22 +235,16 @@ function HospitalPage({ hospitalId }: { hospitalId: string }) {
       return deleteCase(caseId)
     },
     onSuccess: (res) => {
+      setEraseId(null)
       updateRecords((rows) => rows.filter((r) => r.case_id !== res.case_id))
       local.forget(res.case_id)
       setSelectedCaseId(null)
-      notify('secure', describeErasure(res))
+      notify(describeErasure(res))
       void qc.invalidateQueries({ queryKey: queryKeys.ledger })
       void qc.invalidateQueries({ queryKey: queryKeys.cases })
     },
+    onError: (err) => notify(`Not erased: ${errText(err)}`),
   })
-
-  const onErase = () => {
-    if (!selectedId) return
-    const ok = window.confirm(
-      `Erase case ${selectedId}?\n\nThis deletes the case, every sealed pre-alert and the digest salts for all roles. It cannot be undone.`,
-    )
-    if (ok) eraseM.mutate(selectedId)
-  }
 
   const caseDigests = useMemo(() => {
     const s = new Set<string>()
@@ -256,180 +253,167 @@ function HospitalPage({ hospitalId }: { hospitalId: string }) {
     return s
   }, [selected, selectedLocal])
 
-  const openKeyPicker = () => document.getElementById(keyInputId)?.click()
-
-  // ---------- render ----------
-  if (hospitalsQ.isSuccess && !hospital) {
-    return (
-      <div className="mx-auto max-w-2xl space-y-4 p-6">
-        <EmptyState
-          icon="🏥"
-          title={`Unknown hospital "${hospitalId}"`}
-          hint="Pick the hospital whose pre-alerts you want to receive."
-        />
-        <ul className="grid gap-2 sm:grid-cols-2">
-          {hospitalsQ.data
-            .filter((h) => h.stroke_unit || h.thrombectomy)
-            .map((h) => (
-              <li key={h.id}>
-                <Link
-                  to={`/hospital/${encodeURIComponent(h.id)}`}
-                  className="block rounded-card border border-line px-3 py-2 hover:border-primary hover:bg-primary-tint"
-                >
-                  <span className="num text-xs text-ink-soft">{h.id}</span>
-                  <span className="block text-sm text-ink">{h.name}</span>
-                </Link>
-              </li>
-            ))}
-        </ul>
-      </div>
-    )
-  }
-
-  const keyChip =
-    key.status === 'match' ? (
-      <Chip tone="secure" icon="🔑">
-        Key loaded · this browser only
-      </Chip>
-    ) : key.status === 'mismatch' ? (
-      <Chip tone="critical" icon="🔑">
-        Wrong key
-      </Chip>
-    ) : key.status === 'none' ? (
-      <Chip tone="neutral" icon="🔒">
-        No key
-      </Chip>
-    ) : (
-      <Chip tone="warn" icon="🔑">
-        Key not verified
-      </Chip>
-    )
+  const unknownHospital = hospitalsQ.isSuccess && !hospital
+  const needsKey = !key.restoring && (!key.pair || key.status === 'mismatch')
+  const headline = key.pair
+    ? onTheWay === 0
+      ? 'No patient on the way'
+      : `${onTheWay} patient${onTheWay === 1 ? '' : 's'} on the way`
+    : stillSealed > 0
+      ? `${stillSealed} sealed pre-alert${stillSealed === 1 ? '' : 's'} for you`
+      : 'No pre-alert for you'
 
   return (
-    <div className="flex min-h-full flex-col">
-      <TopBarSlot>
-        <span className="hidden items-center gap-3 md:flex">
-          {keyChip}
-          <StatusDot
-            state={ws.state === 'open' ? 'ok' : ws.state === 'idle' ? 'idle' : 'warn'}
-            label={ws.state === 'open' ? 'Live' : 'Reconnecting'}
-            pulse={ws.state !== 'open'}
-          />
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-6 gap-y-1 border-b border-border bg-surface px-5 py-2">
+        <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+          <Text weight="semibold">{headline}</Text>
+          {hospital?.thrombectomy && <Badge label="Thrombectomy centre" />}
+          {hospital?.stroke_unit && <Badge label="Stroke unit" />}
+          {hospital && !hospital.verified && <Badge variant="warning" label="Capabilities not verified" />}
         </span>
-      </TopBarSlot>
+        <span className="inline-flex flex-wrap items-center gap-x-5 gap-y-1">
+          <KeyState keyState={key} />
+          <LiveState live={ws.state === 'open'} state={ws.state} />
+        </span>
+      </div>
 
-      <div className="mx-auto w-full max-w-[1440px] flex-1 space-y-5 p-4 lg:p-6">
-        <HospitalHeader hospitalId={hospitalId} hospital={hospital} hospitals={hospitalsQ.data} />
+      {unknownHospital && (
+        <div className="border-b border-border bg-surface px-5 py-3">
+          <Banner status="warning" title={`${hospitalId} is not a known hospital`} description="Sign in again and pick your hospital from the list." />
+        </div>
+      )}
 
-        {notice && (
-          <div
-            role="status"
-            className={
-              notice.tone === 'secure'
-                ? 'rounded-card border border-secure/30 bg-secure-tint px-4 py-2 text-sm text-secure-strong'
-                : notice.tone === 'warn'
-                  ? 'rounded-card border border-warn/30 bg-warn-tint px-4 py-2 text-sm text-warn-strong'
-                  : 'rounded-card border border-primary/30 bg-primary-tint px-4 py-2 text-sm text-primary'
-            }
-          >
-            {notice.text}
-          </div>
-        )}
+      <div className="grid min-h-0 flex-1 auto-rows-max grid-cols-1 overflow-y-auto lg:auto-rows-auto lg:grid-cols-[minmax(300px,360px)_minmax(0,1fr)] xl:grid-cols-[minmax(340px,420px)_minmax(0,1fr)] lg:overflow-hidden">
+        <Pane title="Pre-alerts" className="border-b border-border lg:border-r lg:border-b-0">
+          <AlertList
+            own={own}
+            others={others}
+            hasData={alertsQ.data !== undefined}
+            isLoading={alertsQ.isPending}
+            error={errText(alertsQ.error)}
+            onRetry={() => void alertsQ.refetch()}
+            local={getLocal}
+            hospitals={hospitalMap}
+            selectedKey={selected ? recordKey(selected.record) : null}
+            onSelect={(r) => setSelectedCaseId(r.case_id)}
+            fresh={fresh}
+            now={now}
+          />
+        </Pane>
 
-        <div className="grid gap-6 lg:grid-cols-[minmax(320px,2fr)_3fr]">
-          <div className="min-w-0 space-y-5">
-            <KeyLoader
-              hospitalId={hospitalId}
-              hospitalName={hospital?.name ?? hospitalId}
-              keyState={key}
-              pubkeysOk={pubkeysQ.isError ? false : pubkeysQ.isSuccess ? true : undefined}
-              inputId={keyInputId}
-            />
-            <AlertList
-              hospitalId={hospitalId}
-              records={alertsQ.data}
-              isLoading={alertsQ.isPending}
-              error={errText(alertsQ.error)}
-              onRetry={() => void alertsQ.refetch()}
-              view={view}
-              local={local.get}
-              hospitals={hospitalMap}
-              selectedKey={selected ? recordKey(selected.record) : null}
-              onSelect={(r) => setSelectedCaseId(r.case_id)}
-              fresh={fresh}
-              onLoadKey={openKeyPicker}
-              now={now}
-            />
-          </div>
-
-          <section aria-label="Alert detail" className="min-w-0 space-y-3">
-            <div className="flex items-baseline justify-between gap-3">
-              <Eyebrow index={2}>Alert detail</Eyebrow>
-              {selectedId && <span className="num text-xs text-ink-soft">Case ID: {selectedId}</span>}
+        <Pane
+          title={!selected || needsKey ? 'Patient' : selectedLocal?.status.arrived ? 'Patient in the hospital' : 'Patient on the way'}
+          actions={
+            selected &&
+            !needsKey && (
+              <>
+                <Text type="supporting" color="secondary" hasTabularNumbers>
+                  Case {selectedId}
+                </Text>
+                <Button size="sm" variant="ghost" label="Erase case" icon={<Icon icon={Trash2} size="sm" />} onClick={() => setEraseId(selectedId)} />
+              </>
+            )
+          }
+          footer={
+            selected &&
+            selectedLocal &&
+            !needsKey && (
+              <StatusButtons
+                status={selectedLocal.status}
+                pendingEvent={statusM.isPending && statusM.variables?.caseId === selectedId ? statusM.variables.event : null}
+                error={statusM.variables?.caseId === selectedId ? errText(statusM.error) : null}
+                onEvent={(event) => statusM.mutate({ caseId: selected.record.case_id, event })}
+                canGroin={hospital?.thrombectomy !== false}
+              />
+            )
+          }
+        >
+          {key.restoring ? (
+            <Waiting text="Looking for your key in this tab" />
+          ) : needsKey ? (
+            <div className="mx-auto flex w-full max-w-md flex-col gap-6 py-6">
+              <FigureState
+                figure={Padlock}
+                title="Load your key to read pre-alerts"
+                description={`Pre-alerts for ${hospital?.name ?? hospitalId} are sealed. Only ${hospitalId}.key opens them, here in this browser.`}
+              />
+              <KeyPicker hospitalId={hospitalId} keyState={key} />
             </div>
-            {selected && selectedLocal ? (
+          ) : selected && selectedLocal ? (
+            <div className="flex flex-col gap-6">
               <AlertDetail
                 key={selected.record.ciphertext_b64}
                 record={selected.record}
-                payload={selected.v.payload}
+                payload={selected.view.payload}
                 hospital={hospital}
-                unit={selected.v.payload.unit_id ? unitMap[selected.v.payload.unit_id] : undefined}
+                unit={selected.view.payload.unit_id ? unitMap[selected.view.payload.unit_id] : undefined}
                 local={selectedLocal}
                 now={now}
                 onToggleCheck={(k) => local.toggleCheck(selected.record.case_id, k)}
-                onStatus={(event) => statusM.mutate({ caseId: selected.record.case_id, event })}
-                pendingEvent={
-                  statusM.isPending && statusM.variables?.caseId === selectedId ? statusM.variables.event : null
-                }
-                statusError={statusM.variables?.caseId === selectedId ? errText(statusM.error) : null}
               />
-            ) : (
-              <EmptyState
-                icon={key.pair ? '📭' : '🔒'}
-                title={key.pair ? 'No decrypted pre-alert' : 'Load the key to read pre-alerts'}
-                hint={
-                  key.pair
-                    ? key.status === 'mismatch'
-                      ? `The loaded key is not ${hospitalId}'s, so alerts addressed here cannot be opened.`
-                      : `Alerts sealed for ${hospitalId} open here automatically, decrypted in this browser.`
-                    : `Pre-alerts are end-to-end encrypted for ${hospitalId}. Without its secret key this page shows ciphertext only.`
-                }
-                action={
-                  !key.pair && (
-                    <Button variant="secondary" onClick={openKeyPicker}>
-                      Load key file
-                    </Button>
-                  )
-                }
-                className="min-h-80"
+              <PaneSection title="Audit trail">
+                <AuditTrail entries={ledgerQ.data} isLoading={ledgerQ.isPending} error={errText(ledgerQ.error)} caseDigests={caseDigests} />
+              </PaneSection>
+            </div>
+          ) : own.some((x) => x.view.kind === 'pending') ? (
+            <Waiting text="Opening your pre-alerts" />
+          ) : (
+            <div className="flex min-h-full items-center justify-center py-10">
+              <FigureState
+                figure={Relay}
+                play={ws.state === 'open'}
+                title="Waiting for a pre-alert"
+                description="When an ambulance sends one to you, it opens here by itself: the countdown, the RACE score and what to prepare."
               />
-            )}
-          </section>
-        </div>
+            </div>
+          )}
+        </Pane>
       </div>
 
-      <footer className="sticky bottom-0 z-10 flex flex-wrap items-start gap-4 border-t border-line bg-canvas/95 px-4 py-2.5 backdrop-blur lg:px-6">
-        <DigestChain
-          entries={ledgerQ.data}
-          isLoading={ledgerQ.isPending}
-          error={errText(ledgerQ.error)}
-          caseDigests={caseDigests}
-          caseId={selectedId}
-        />
-        <div className="flex shrink-0 flex-col items-end gap-1">
-          <Button
-            variant="danger-outline"
-            size="sm"
-            disabled={!selectedId}
-            loading={eraseM.isPending}
-            onClick={onErase}
-            title="GDPR Art. 17: delete case, sealed alerts and digest salts for every role"
-          >
-            {selectedId ? `Erase case ${selectedId}` : 'Erase case data'}
-          </Button>
-          {eraseM.isError && <span className="text-xs text-critical">Erase failed: {errText(eraseM.error)}</span>}
-        </div>
-      </footer>
+      <AlertDialog
+        isOpen={eraseId !== null}
+        onOpenChange={(o) => !o && setEraseId(null)}
+        title={`Erase case ${eraseId ?? ''}?`}
+        description="This deletes the case, every sealed pre-alert and its ledger salts, for every role. It cannot be undone."
+        actionLabel="Erase case"
+        isActionLoading={eraseM.isPending}
+        onAction={() => eraseId && eraseM.mutate(eraseId)}
+      />
     </div>
+  )
+}
+
+function Waiting({ text }: { text: string }) {
+  return (
+    <div className="flex min-h-full items-center justify-center gap-2 py-10">
+      <Spinner size="sm" aria-label={text} />
+      <Text color="secondary">{text}</Text>
+    </div>
+  )
+}
+
+/** Whether this tab holds the hospital's key, in words. */
+function KeyState({ keyState: key }: { keyState: HospitalKey }) {
+  const [variant, text] =
+    key.status === 'match'
+      ? (['success', 'Key loaded, this tab only'] as const)
+      : key.status === 'mismatch'
+        ? (['error', 'Wrong key'] as const)
+        : key.status === 'unverified'
+          ? (['warning', 'Key loaded, not checked yet'] as const)
+          : key.status === 'unpublished'
+            ? (['warning', 'Key loaded, nothing to check it against'] as const)
+            : key.restoring
+              ? (['neutral', 'Looking for a key'] as const)
+              : (['warning', 'No key loaded'] as const)
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <StatusDot variant={variant} label={text} />
+      <Text type="supporting" color="secondary">
+        {text}
+      </Text>
+      {key.pair && <Button size="sm" variant="ghost" label="Remove key" tooltip="Forget the key in this tab" onClick={key.clear} />}
+    </span>
   )
 }
