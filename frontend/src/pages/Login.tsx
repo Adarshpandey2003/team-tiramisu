@@ -340,7 +340,7 @@ export default function LoginPage() {
           </Text>
         </VStack>
       </section>
-      <NeuronPanel />
+      <NeuronPanel identity={selected} />
     </main>
   )
 }

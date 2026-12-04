@@ -146,6 +146,23 @@
     padding-inline: 0;
   }
 
+  /* The sign-in panel's scenes cross-fade when another workspace is chosen */
+  @keyframes tib-scene-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  .tib-scene-in {
+    animation: tib-scene-in 500ms ease-out both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tib-scene-in {
+      animation: none;
+    }
+  }
+
   .tib-figure-surface {
     --hairline-plate: var(--color-background-surface);
   }

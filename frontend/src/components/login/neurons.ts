@@ -37,10 +37,10 @@ export interface Tissue {
 /** Drawing size in viewBox units; the field is scaled to cover its box. */
 export const FIELD = { width: 800, height: 640 }
 
-type Rand = () => number
+export type Rand = () => number
 
 /** Small, fast, seeded PRNG (mulberry32). */
-function seeded(seed: number): Rand {
+export function seeded(seed: number): Rand {
   let s = seed | 0
   return () => {
     s = (s + 0x6d2b79f5) | 0
@@ -52,7 +52,7 @@ function seeded(seed: number): Rand {
 
 const n1 = (v: number) => Math.round(v * 10) / 10
 const xy = (p: Pt) => `${n1(p.x)} ${n1(p.y)}`
-const polyline = (pts: Pt[]) => `M${pts.map(xy).join('L')}`
+export const polyline = (pts: Pt[]) => `M${pts.map(xy).join('L')}`
 const heading = (pts: Pt[]) => {
   const a = pts[pts.length - 2]
   const b = pts[pts.length - 1]
@@ -98,7 +98,7 @@ function ribbon(pts: Pt[], w0: number, w1: number): string {
 }
 
 /** Closed Catmull-Rom spline through the points, as cubic Béziers. */
-function closedSpline(pts: Pt[]): string {
+export function closedSpline(pts: Pt[]): string {
   const n = pts.length
   let d = `M${xy(pts[0])}`
   for (let i = 0; i < n; i++) {
