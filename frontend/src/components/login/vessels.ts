@@ -1,7 +1,8 @@
-// A cerebral angiogram, frontal view of a left carotid injection: the internal carotid artery climbing through its
-// siphon, the anterior cerebral artery up the midline and the middle cerebral artery fanning over the hemisphere,
-// with a clot in the middle cerebral artery's first segment. Main trunks are placed by hand, smaller branches grow.
-// Pure and seeded: the same seed always draws the same vessels.
+// A coronal section of the brain through the basal ganglia, under a left carotid angiogram in frontal view. The left
+// hemisphere is drawn on the right, as radiology shows it: the internal carotid artery climbs through its siphon, the
+// anterior cerebral artery runs up the midline, and the middle cerebral artery runs out to the insula and over the
+// convexity, with a clot in its first segment. Anatomy and main trunks are placed by hand; sulci and smaller branches
+// grow. Pure and seeded: the same seed always draws the same brain.
 import { closedSpline, polyline, seeded, type Pt, type Rand } from './neurons.ts'
 
 export interface Vessel {
@@ -15,10 +16,15 @@ export interface Vessel {
 
 export interface Angiogram {
   vessels: Vessel[]
-  /** Faint outline of the hemisphere. */
+  /** Outline of the section: both hemispheres, the longitudinal fissure between them down to the corpus callosum. */
   outline: string
-  /** Capillary blush as stipple (zero-length segments drawn with round caps): the anterior cerebral territory,
-   * and the middle cerebral territory in three bands outwards from the clot, for the refill wave. */
+  /** The left hemisphere alone, closed along the midline: the injected side, which its vessels must stay in. */
+  hemisphere: string
+  /** Sulci, Sylvian fissures and deep structures: lateral ventricles, caudate and lentiform nuclei, claustrum. */
+  folds: string
+  /** Capillary blush as stipple (zero-length segments drawn with round caps) over the left hemisphere's grey matter:
+   * the anterior cerebral territory, and the middle cerebral territory in three bands outwards from the clot, for the
+   * refill wave. */
   blush: { open: string; beyond: string[] }
   /** The clot (centre, direction of the vessel) and the stent retriever, both drawn around 0,0. */
   clot: { x: number; y: number; d: string; stent: string }
@@ -26,62 +32,204 @@ export interface Angiogram {
   access: string
   /** How far the clot sits along `access`, so flow past it can stay in step with the flow up to it. */
   clotDistance: number
-  /** Flow that never meets the clot: the anterior cerebral branches (from the neck). */
+  /** Flow that never meets the clot, from the neck: up the anterior cerebral artery, then into each of its branches. */
   open: string[]
   /** Flow past the clot into the middle cerebral branches (from the clot). */
   blocked: string[]
 }
 
-// Hand-placed centrelines in the 800 × 640 drawing.
-const ICA: Pt[] = [
-  { x: 290, y: 700 },
-  { x: 296, y: 600 },
-  { x: 300, y: 520 },
-  { x: 286, y: 490 },
-  { x: 276, y: 462 },
-  { x: 281, y: 430 },
-  { x: 300, y: 410 },
-  { x: 318, y: 396 },
-  { x: 314, y: 372 },
-  { x: 322, y: 355 },
+/** The midline. The left hemisphere is placed by hand to the right of it; the right hemisphere mirrors it. */
+const MID = 400
+const mirror = (pts: Pt[]) => pts.map((p) => ({ x: 2 * MID - p.x, y: p.y }))
+
+// Hand-placed in the 800 × 640 drawing, for the left hemisphere.
+/** Its surface: from the callosal sulcus up the medial side of the fissure, over the convexity, past the Sylvian
+ * fissure, round the temporal lobe and along the base to the midline. */
+const SURFACE: Pt[] = [
+  { x: 434, y: 210 },
+  { x: 420, y: 202 },
+  { x: 408, y: 193 },
+  { x: 403, y: 178 },
+  { x: 403, y: 150 },
+  { x: 403, y: 120 },
+  { x: 404, y: 90 },
+  { x: 408, y: 66 },
+  { x: 418, y: 52 },
+  { x: 436, y: 45 },
+  { x: 462, y: 42 },
+  { x: 500, y: 44 },
+  { x: 540, y: 54 },
+  { x: 580, y: 72 },
+  { x: 616, y: 98 },
+  { x: 645, y: 130 },
+  { x: 666, y: 168 },
+  { x: 679, y: 210 },
+  { x: 684, y: 250 },
+  { x: 682, y: 276 },
+  { x: 674, y: 292 },
+  { x: 682, y: 312 },
+  { x: 686, y: 342 },
+  { x: 680, y: 378 },
+  { x: 664, y: 410 },
+  { x: 640, y: 436 },
+  { x: 608, y: 452 },
+  { x: 570, y: 458 },
+  { x: 532, y: 452 },
+  { x: 504, y: 440 },
+  { x: 488, y: 422 },
+  { x: 480, y: 398 },
+  { x: 482, y: 378 },
+  { x: 472, y: 364 },
+  { x: 456, y: 356 },
+  { x: 436, y: 356 },
+  { x: 418, y: 360 },
+  { x: 406, y: 364 },
+  { x: MID, y: 365 },
 ]
-const M1: Pt[] = [
-  { x: 322, y: 355 },
-  { x: 360, y: 358 },
-  { x: 400, y: 354 },
-  { x: 440, y: 347 },
-  { x: 468, y: 339 },
+/** Sulci: where they leave the surface (an index into SURFACE), how deep they go, and how far they lean off square. */
+const SULCI: [at: number, depth: number, lean: number][] = [
+  [4, 44, 0], // cingulate
+  [5.8, 28, 0.1],
+  [10.5, 62, 0.15], // superior frontal
+  [12.6, 28, 0],
+  [13.9, 36, 0.1],
+  [16.2, 56, 0.15], // inferior frontal
+  [18.2, 26, 0],
+  [22, 46, 0.15], // superior temporal
+  [24, 38, -0.25], // inferior temporal
+  [26.6, 32, 0], // occipitotemporal
+  [28.6, 32, 0.25], // collateral
 ]
-const ACA: Pt[] = [
-  { x: 322, y: 355 },
-  { x: 303, y: 344 },
-  { x: 284, y: 331 },
-  { x: 270, y: 316 },
-  { x: 262, y: 280 },
-  { x: 258, y: 230 },
-  { x: 260, y: 180 },
-  { x: 268, y: 135 },
-  { x: 284, y: 96 },
+/** The Sylvian fissure: its stem in from the lateral surface, the cleft over the insula, and its deep part at the
+ * base, where the middle cerebral artery comes in. */
+const SYLVIAN: Pt[][] = [
+  [
+    { x: 674, y: 292 },
+    { x: 640, y: 294 },
+    { x: 600, y: 294 },
+    { x: 568, y: 292 },
+    { x: 558, y: 290 },
+  ],
+  [
+    { x: 545, y: 226 },
+    { x: 553, y: 238 },
+    { x: 558, y: 256 },
+    { x: 560, y: 278 },
+    { x: 558, y: 300 },
+    { x: 552, y: 320 },
+    { x: 542, y: 336 },
+  ],
+  [
+    { x: 472, y: 364 },
+    { x: 488, y: 355 },
+    { x: 506, y: 348 },
+  ],
+]
+/** Frontal horn of the lateral ventricle, roofed by the corpus callosum, walled off from its twin by the septum. */
+const VENTRICLE: Pt[] = [
+  { x: 404, y: 224 },
+  { x: 420, y: 222 },
+  { x: 436, y: 225 },
+  { x: 450, y: 232 },
+  { x: 443, y: 241 },
+  { x: 431, y: 251 },
+  { x: 419, y: 262 },
+  { x: 408, y: 271 },
+  { x: 404, y: 258 },
+  { x: 404, y: 240 },
+]
+/** Head of the caudate nucleus, bulging into the ventricle. */
+const CAUDATE: Pt[] = [
+  { x: 453, y: 235 },
+  { x: 467, y: 243 },
+  { x: 473, y: 259 },
+  { x: 466, y: 276 },
+  { x: 451, y: 285 },
+  { x: 433, y: 285 },
+  { x: 420, y: 277 },
+  { x: 423, y: 266 },
+  { x: 435, y: 254 },
+  { x: 447, y: 244 },
+]
+/** Lentiform nucleus, across the internal capsule from the caudate. */
+const LENTIFORM: Pt[] = [
+  { x: 510, y: 236 },
+  { x: 522, y: 256 },
+  { x: 527, y: 282 },
+  { x: 523, y: 306 },
+  { x: 512, y: 328 },
+  { x: 492, y: 330 },
+  { x: 470, y: 308 },
+  { x: 480, y: 276 },
+  { x: 496, y: 250 },
+]
+const TEMPORAL_HORN: Pt[] = [
+  { x: 500, y: 393 },
+  { x: 514, y: 386 },
+  { x: 529, y: 389 },
+  { x: 515, y: 396 },
+]
+/** Open lines: the medullary lamina between putamen and pallidum, and the claustrum. */
+const LINES: Pt[][] = [
+  [
+    { x: 499, y: 248 },
+    { x: 507, y: 286 },
+    { x: 499, y: 329 },
+  ],
+  [
+    { x: 535, y: 238 },
+    { x: 540, y: 266 },
+    { x: 540, y: 292 },
+    { x: 535, y: 318 },
+  ],
 ]
 
-/** Frontal outline of the left hemisphere: midline on the left, convexity over the top, temporal lobe below. */
-const HEMISPHERE: Pt[] = [
-  { x: 262, y: 84 },
-  { x: 360, y: 58 },
-  { x: 470, y: 66 },
-  { x: 582, y: 106 },
-  { x: 668, y: 172 },
-  { x: 724, y: 258 },
-  { x: 746, y: 350 },
-  { x: 728, y: 440 },
-  { x: 668, y: 504 },
-  { x: 578, y: 520 },
-  { x: 506, y: 474 },
-  { x: 432, y: 420 },
-  { x: 350, y: 402 },
-  { x: 268, y: 392 },
-  { x: 254, y: 300 },
-  { x: 252, y: 180 },
+// Vessel centrelines.
+const ICA: Pt[] = [
+  { x: 476, y: 713 },
+  { x: 472, y: 613 },
+  { x: 468, y: 540 },
+  { x: 452, y: 512 },
+  { x: 442, y: 486 },
+  { x: 446, y: 456 },
+  { x: 462, y: 436 },
+  { x: 474, y: 416 },
+  { x: 466, y: 392 },
+  { x: 456, y: 370 },
+]
+/** Out along the base to the limen of the insula. */
+const M1: Pt[] = [
+  { x: 456, y: 370 },
+  { x: 472, y: 363 },
+  { x: 489, y: 356 },
+  { x: 506, y: 349 },
+  { x: 523, y: 342 },
+  { x: 540, y: 336 },
+]
+/** The superior division climbing the insula. */
+const M2: Pt[] = [
+  { x: 540, y: 336 },
+  { x: 554, y: 321 },
+  { x: 561, y: 300 },
+  { x: 563, y: 277 },
+  { x: 560, y: 255 },
+  { x: 554, y: 236 },
+  { x: 548, y: 224 },
+]
+/** In to the midline, then up it: in front of the septum and in the fissure over the corpus callosum. */
+const ACA: Pt[] = [
+  { x: 456, y: 370 },
+  { x: 440, y: 364 },
+  { x: 424, y: 357 },
+  { x: 410, y: 348 },
+  { x: 403, y: 330 },
+  { x: 401, y: 300 },
+  { x: 401, y: 260 },
+  { x: 401, y: 220 },
+  { x: 401, y: 180 },
+  { x: 401, y: 140 },
+  { x: 402, y: 100 },
+  { x: 405, y: 70 },
 ]
 
 /** Even-odd point-in-polygon test. */
@@ -133,6 +281,22 @@ function bend(rand: Rand, from: Pt, a0: number, a1: number, length: number, step
   return out
 }
 
+/** The hemisphere's surface, dipping where each sulcus starts, and the sulci folding in from there. */
+function folded(rand: Rand): { surface: Pt[]; sulci: Pt[][] } {
+  const surface = smooth(SURFACE)
+  const sulci = SULCI.map(([at, depth, lean]) => {
+    const i = Math.round(at * 8) // smooth() puts 8 steps between hand-placed points
+    // Square to the surface, into the hemisphere (the surface runs clockwise, so inwards is to its right).
+    const a = Math.atan2(surface[i + 1].y - surface[i - 1].y, surface[i + 1].x - surface[i - 1].x) + Math.PI / 2
+    for (let j = -3; j <= 3; j++) {
+      const dip = 5 * Math.exp((-j * j) / 3)
+      surface[i + j] = { x: surface[i + j].x + Math.cos(a) * dip, y: surface[i + j].y + Math.sin(a) * dip }
+    }
+    return bend(rand, surface[i], a + lean, a + lean + (rand() - 0.5), depth * (0.85 + rand() * 0.3), 4)
+  })
+  return { surface, sulci }
+}
+
 interface Growth {
   rand: Rand
   vessels: Vessel[]
@@ -171,8 +335,24 @@ function branch(g: Growth, route: Pt[], a0: number, a1: number, length: number, 
 
 export function generateAngiogram(seed: number): Angiogram {
   const rand = seeded(seed)
+
+  // The section: two hemispheres folded alike but not quite the same, joined across the top of the corpus callosum
+  // (at the bottom of the fissure, from one callosal sulcus to the other).
+  const left = folded(rand)
+  const right = folded(rand)
+  const [start] = SURFACE
+  const callosum = { x: MID, y: 203 }
+  const rim = [...left.surface, ...mirror(right.surface).reverse(), ...smooth([...mirror([start]), callosum, start]).slice(1, -1)]
+  const hemisphere = [...left.surface, callosum]
+  const sylvian = SYLVIAN.map((pts) => smooth(pts))
+  const lines = [...sylvian, ...LINES.map((pts) => smooth(pts))]
+  const folds =
+    [...left.sulci, ...right.sulci.map(mirror), ...lines, ...lines.map(mirror)].map(polyline).join('') +
+    [VENTRICLE, CAUDATE, LENTIFORM, TEMPORAL_HORN].flatMap((pts) => [closedSpline(pts), closedSpline(mirror(pts))]).join('')
+
   const ica = smooth(ICA)
   const m1 = smooth(M1)
+  const m2 = smooth(M2)
   const aca = smooth(ACA)
   const g: Growth = { rand, vessels: [], routes: [], samples: [] }
 
@@ -181,44 +361,53 @@ export function generateAngiogram(seed: number): Angiogram {
   const at = m1[k]
   const angle = Math.atan2(m1[k + 1].y - m1[k - 1].y, m1[k + 1].x - m1[k - 1].x)
   const toClot = [...ica, ...m1.slice(1, k + 1)]
-  const toFork = [...toClot, ...m1.slice(k + 1)]
+  const toLimen = [...toClot, ...m1.slice(k + 1)]
+  const toInsulaTop = [...toLimen, ...m2.slice(1)]
 
   addVessel(g, ica, 8.4, false, 0)
   addVessel(g, aca, 3.9, false, 0)
   addVessel(g, m1.slice(0, k + 1), 5.4, false, 0)
   addVessel(g, m1.slice(k), 5.4, true, 0)
+  addVessel(g, m2, 3.6, true, 1)
 
-  // Ophthalmic artery off the siphon, and the tiny lenticulostriate perforators rising from the first segment.
-  addVessel(g, bend(rand, ica[ica.length - 17], -2.5, -2.9, 46, 5), 1.3, false, 0)
+  // The lenticulostriate perforators, rising from the first segment into the basal ganglia, bowing to the midline.
   for (let i = 0; i < 6; i++) {
     const idx = Math.round((0.12 + i * 0.14 + rand() * 0.04) * (m1.length - 1))
-    const a0 = -Math.PI / 2 + (rand() - 0.5) * 0.5
-    addVessel(g, bend(rand, m1[idx], a0, a0 + (rand() - 0.5) * 0.9, 32 + rand() * 30, 5), 1, idx > k, 1)
+    const a0 = -Math.PI / 2 + (rand() - 0.5) * 0.4
+    addVessel(g, bend(rand, m1[idx], a0, a0 - 0.2 - rand() * 0.5, 56 + rand() * 30, 5), 1, idx > k, 1)
   }
 
-  // Middle cerebral artery: the anterior temporal branch, then the superior and inferior divisions at the fork.
-  branch(g, toFork.slice(0, toFork.length - 6), 0.95, 0.5, 96, 2.3, 1, true, 4)
-  branch(g, toFork, -0.55, -1.15, 112, 3.9, 1, true, 5)
-  branch(g, toFork, 0.28, -0.18, 104, 3.6, 1, true, 5)
+  // Middle cerebral artery: three branches off the insula, fanning up over the frontal and parietal convexity, the
+  // inferior division down over the temporal lobe, and the anterior temporal branch off the first segment.
+  const upInsula = (f: number) => toInsulaTop.slice(0, toLimen.length + Math.round(f * (m2.length - 1)))
+  branch(g, toInsulaTop, -1.4, -1.7, 80, 2.6, 2, true, 4)
+  branch(g, upInsula(0.8), -0.5, -1.6, 120, 2.8, 2, true, 5)
+  branch(g, upInsula(0.45), 0.1, -1, 130, 2.8, 2, true, 5)
+  branch(g, toLimen, 0.5, 1.4, 110, 3.1, 1, true, 5)
+  branch(g, toLimen.slice(0, toLimen.length - 10), 1.1, 1.9, 70, 2, 1, true, 4)
 
-  // Anterior cerebral artery: branches up the medial surface, and over the top of the hemisphere.
+  // Anterior cerebral artery: branches up the medial surface, and one arching over the top of the hemisphere.
   const acaRoute = [...ica, ...aca.slice(1)]
-  for (const f of [0.3, 0.5, 0.68, 0.85]) {
-    const idx = Math.round(f * (aca.length - 1))
-    branch(g, [...ica, ...aca.slice(1, idx + 1)], -0.8 - rand() * 0.3, -1.4, 52 + rand() * 30, 1.9, 2, false, 3)
-  }
-  branch(g, [...ica, ...aca.slice(1, Math.round(aca.length * 0.8))], -0.75, -0.05, 120, 2.4, 2, false, 4)
+  const upAca = (f: number) => [...ica, ...aca.slice(1, Math.round(f * (aca.length - 1)) + 1)]
+  for (const f of [0.74, 0.84, 0.94]) branch(g, upAca(f), -0.7 - rand() * 0.3, -1.3, 50 + rand() * 25, 1.9, 2, false, 3)
+  branch(g, upAca(0.88), -1.1, 0.1, 110, 2.4, 2, false, 3)
 
-  // Capillary blush: jittered stipple inside the hemisphere, each dot belonging to the territory of its nearest vessel.
+  // Capillary blush: jittered stipple over the left hemisphere's grey matter (the cortex along its surface and
+  // folds, the caudate and the lentiform nucleus), each dot in the territory of its nearest vessel.
+  const cortex = [...left.surface, ...left.sulci.flat(), ...sylvian.flat()]
+  // Every other point along the vessels is plenty to tell territories apart, at half the cost.
+  const along = g.samples.filter((_, i) => i % 2 === 0)
   const blushOpen: Pt[] = []
   const blushBeyond: Pt[][] = [[], [], []]
-  for (let y = 66; y < 520; y += 13) {
-    for (let x = 256; x < 748; x += 13) {
-      const p = { x: x + (rand() - 0.5) * 10, y: y + (rand() - 0.5) * 10 }
-      if (!inside(p, HEMISPHERE)) continue
-      let best = g.samples[0]
+  for (let y = 40; y < 462; y += 5) {
+    for (let x = MID; x < 690; x += 5) {
+      const p = { x: x + (rand() - 0.5) * 4, y: y + (rand() - 0.5) * 4 }
+      if (!inside(p, hemisphere)) continue
+      const grey = cortex.some((c) => (c.x - p.x) ** 2 + (c.y - p.y) ** 2 < 121) || inside(p, CAUDATE) || inside(p, LENTIFORM)
+      if (!grey) continue
+      let best = along[0]
       let bestD = Infinity
-      for (const s of g.samples) {
+      for (const s of along) {
         const d = (s.x - p.x) ** 2 + (s.y - p.y) ** 2
         if (d < bestD) {
           bestD = d
@@ -246,7 +435,9 @@ export function generateAngiogram(seed: number): Angiogram {
   const pick = (depth: number, beyond: boolean) => g.routes.filter((r) => r.depth === depth && r.beyond === beyond)
   return {
     vessels: g.vessels,
-    outline: closedSpline(HEMISPHERE),
+    outline: `${polyline(rim)}Z`,
+    hemisphere: `${polyline(hemisphere)}Z`,
+    folds,
     blush: { open: dots(blushOpen), beyond: blushBeyond.map(dots) },
     clot: { x: at.x, y: at.y, d: closedSpline(clot), stent: polyline(stent) },
     access: polyline(toClot),

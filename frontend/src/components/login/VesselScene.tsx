@@ -1,5 +1,6 @@
-// Hospital scene: a carotid angiogram. A clot blocks the middle cerebral artery and the tissue beyond it gets no
-// blood; then a thrombectomy pulls the clot out (or, at a stroke unit, lysis dissolves it) and the branches refill.
+// Hospital scene: a carotid angiogram over a coronal section of the brain. A clot blocks the middle cerebral artery and
+// the tissue beyond it gets no blood; then a thrombectomy pulls the clot out (or, at a stroke unit, lysis dissolves
+// it) and the branches refill.
 import { Text } from '@astryxdesign/core/Text'
 import { useEffect, useId, useMemo, useRef } from 'react'
 import { cue, drawFrames, endOf, legFrames, show, storyboard } from './motion'
@@ -27,6 +28,7 @@ export function VesselScene({ treatment }: { treatment: Treatment }) {
   const ref = useRef<HTMLDivElement>(null)
   const clip = `tib-hemisphere-${useId().replace(/[^\w-]/g, '')}`
   const depths = [...new Set(a.vessels.filter((v) => v.beyond).map((v) => v.depth))]
+  const [acaFlow, ...branchFlows] = a.open
   const story = STORY[treatment]
 
   useEffect(
@@ -86,13 +88,22 @@ export function VesselScene({ treatment }: { treatment: Treatment }) {
   const stroke = (v: { d: string; width: number }) => <path key={v.d} d={v.d} strokeWidth={v.width} />
   return (
     <div ref={ref} className="relative size-full" aria-hidden>
-      <svg data-scene viewBox="90 30 800 640" preserveAspectRatio="xMidYMid meet" className="absolute inset-0 size-full text-primary mask-b-from-80%">
+      {/* The neck fades out above the caption's height: the left carotid runs right of centre, under the captions. */}
+      <svg data-scene viewBox="0 0 800 640" preserveAspectRatio="xMidYMid meet" className="absolute inset-0 size-full text-primary mask-b-from-78% mask-b-to-90%">
         <defs>
           <clipPath id={clip}>
-            <path d={a.outline} />
+            <path d={a.hemisphere} />
           </clipPath>
         </defs>
-        <path d={a.outline} fill="none" stroke="currentColor" opacity={0.14} />
+        <g fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+          <path d={a.outline} strokeWidth={1.4} opacity={0.3} />
+          <path d={a.folds} strokeWidth={1.1} opacity={0.2} />
+        </g>
+        {/* Radiological convention: the patient's left on the viewer's right. */}
+        <g fontSize={13} fill="currentColor" fillOpacity={0.5} textAnchor="middle">
+          <text x={92} y={296}>R</text>
+          <text x={708} y={296}>L</text>
+        </g>
         <g stroke="currentColor" strokeWidth={2.2} strokeLinecap="round">
           <path d={a.blush.open} opacity={BLUSH} />
           {a.blush.beyond.map((d, k) => (
@@ -111,13 +122,17 @@ export function VesselScene({ treatment }: { treatment: Treatment }) {
           </g>
           <g data-flow visibility="hidden" strokeWidth={2}>
             <path d={a.access} data-from={0} />
-            {a.open.map((d) => (
-              <path key={d} d={d} data-from={0} />
-            ))}
-            <g data-flow-beyond opacity={0}>
-              {a.blocked.map((d) => (
-                <path key={d} d={d} data-from={a.clotDistance} />
+            <path d={acaFlow} data-from={0} />
+            {/* Branches can grow past the hemisphere's edge; their streams are clipped as their vessels are. */}
+            <g clipPath={`url(#${clip})`}>
+              {branchFlows.map((d) => (
+                <path key={d} d={d} data-from={0} />
               ))}
+              <g data-flow-beyond opacity={0}>
+                {a.blocked.map((d) => (
+                  <path key={d} d={d} data-from={a.clotDistance} />
+                ))}
+              </g>
             </g>
           </g>
           <path d={a.access} data-catheter visibility="hidden" stroke="var(--color-background-muted)" strokeWidth={1.6} />
@@ -130,7 +145,7 @@ export function VesselScene({ treatment }: { treatment: Treatment }) {
       </svg>
       <span className="absolute top-6 left-8">
         <Text type="code" size="sm" color="secondary">
-          Left carotid angiogram, frontal view
+          Coronal view, left carotid angiogram
         </Text>
       </span>
       <span className="absolute right-8 bottom-6 grid max-w-[50%] text-right">
