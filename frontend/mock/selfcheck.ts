@@ -51,7 +51,7 @@ assert.equal(halle.lkw_iso != null, true)
 const empty = extractTriage('', NOW)
 assert.equal(empty.ask_next[0].field, 'location')
 
-// Routing rule (PLAN.md §3): RACE < 5 → drip-and-ship; anticoagulated LVO → mothership.
+// Routing rule: RACE < 5 → drip-and-ship; anticoagulated LVO → mothership.
 assert.equal(decide({ lat: 52.8545, lng: 11.1596, race: 3, lkw_minutes_ago: 40 }).recommended, 'drip_and_ship')
 const anti = decide({ lat: 51.8331, lng: 10.7902, race: 6, lkw_minutes_ago: 60, anticoagulants: true })
 assert.equal(anti.recommended, 'mothership')

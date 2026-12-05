@@ -1,4 +1,4 @@
-// Speech-to-text, plug-and-play (PLAN.md §2 "Speech-to-text").
+// Speech-to-text, plug-and-play.
 // The backend only ever receives TEXT. Every provider turns audio (or a prepared script) into text chunks.
 
 export type SttProviderId = 'browser' | 'replay' | 'whisper'

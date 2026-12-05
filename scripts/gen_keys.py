@@ -23,7 +23,7 @@ HOSPITALS_FILE = ROOT / "backend" / "data" / "hospitals.json"
 EXTENSION_FILE = ROOT / "backend" / "data" / "hospitals_extension.json"   # keys too, so the flag can be toggled
 PUBKEYS_FILE = ROOT / "backend" / "data" / "hospital_pubkeys.json"
 KEYS_DIR = ROOT / "backend" / "keys"
-# Used only until data/hospitals.json exists (PLAN.md §6 core set).
+# Used only until data/hospitals.json exists (core set).
 FALLBACK_IDS = ["UKMD", "KMD", "BGH", "MMH", "UKH"]
 
 

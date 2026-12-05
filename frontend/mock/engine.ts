@@ -1,4 +1,4 @@
-// Dev-only routing engine for the mock backend: PLAN.md §3 rules on haversine drive times.
+// Dev-only routing engine for the mock backend: the backend routing rules on haversine drive times.
 // The real engine (backend/app/routing/engine.py) runs on the precomputed OSRM matrix.
 import type {
   DecideRequest,

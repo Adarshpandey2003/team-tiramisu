@@ -225,7 +225,6 @@ The pitch numbers are in [docs/scenario-numbers.md](docs/scenario-numbers.md) an
 
 ## Docs
 
-- [PLAN.md](PLAN.md): build plan and design decisions
 - [mobile/README.md](mobile/README.md): the Android crew app (Expo dev build, on-device MedGemma, EAS build, LAN setup)
 - [docs/api-contract.md](docs/api-contract.md): REST + WebSocket contract
 - [docs/frontend-kit.md](docs/frontend-kit.md): shared React components, hooks and the API client

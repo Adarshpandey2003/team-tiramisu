@@ -1,5 +1,5 @@
 // Dev-only stand-in for the LLM extractor: English keyword rules over "Dispatcher: …" / "Caller: …" lines.
-// Good enough for the four scripted calls and simple typed notes; the real extractor is an LLM (PLAN.md §2).
+// Good enough for the four scripted calls and simple typed notes; the real extractor is an LLM.
 import type { AskNextItem, ExtractResponse, StrokeSigns, TriageExtraction } from '../src/api/types.ts'
 
 type Tri = boolean | null
