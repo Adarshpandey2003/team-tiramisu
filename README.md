@@ -2,6 +2,24 @@
 
 Team Tiramisu built this prototype at the MedTech & More Hackathon Magdeburg (3–5 Dec 2026). It is a prehospital stroke routing decision aid for Saxony-Anhalt. For any incident location and stroke severity, it compares two routes. **Drip-and-ship** goes to the nearest stroke unit for thrombolysis, then transfers the patient for thrombectomy. **Mothership** drives straight to a thrombectomy center. The tool recommends the faster route for the patient and explains why in plain words. The call taker's speech is turned into structured fields by an LLM. The RACE score, the "ask next" checklist and the routing decision are deterministic Python. The receiving hospital gets an end-to-end encrypted, minimised pre-alert that only it can read and that can be erased. **Synthetic data only.**
 
+## What's in this repo
+
+| Folder | What | Stack |
+|---|---|---|
+| [`backend/`](backend) | API, triage, routing engine, privacy relay, local Whisper speech-to-text, LLM providers | Python 3.12, FastAPI |
+| [`frontend/`](frontend) | Web app for Dispatch, Ambulance, Hospital and Region | React 19, Vite, Tailwind, TypeScript |
+| [`mobile/`](mobile) | **Tiramisu Crew**: the Android app for the ambulance crew, with the case assistant running MedGemma 4B **on the phone** | React Native, Expo SDK 58 (development build), llama.rn |
+| [`scripts/`](scripts) | Dev launcher, hospital key generator, matrix precompute | Python, Node |
+| [`docs/`](docs) · [`design/`](design) | API contract, privacy note, pitch, Stitch designs | |
+
+### Android app (download)
+
+- **APK (v1.0.0, arm64-v8a):** [download the APK](https://expo.dev/artifacts/eas/i_mVeZA2rKzCRvgqszOndTPlkZGi2RWnlf0Gq0NSpUE.apk). Open the link on the phone, install it and allow "install unknown apps" once. Phones are arm64 only.
+- **Expo build page:** [expo.dev › tiramisu-crew › build 1a806c0e](https://expo.dev/accounts/avinash12291/projects/tiramisu-crew/builds/1a806c0e-50fa-4e9f-acae-4bd7a18ea8a4) (EAS `development` profile, built 4 Dec 2026)
+- **Expo project:** [expo.dev/@avinash12291/tiramisu-crew](https://expo.dev/accounts/avinash12291/projects/tiramisu-crew)
+
+This is an Expo **development build**, not an Expo Go app, because llama.rn, MapLibre and speech recognition are native modules. After installing, start Metro on the laptop (`cd mobile; npm install; npm start`) and open the app. The phone reaches the laptop backend over Wi-Fi, so start the backend with `--host 0.0.0.0` (see [mobile/README.md](mobile/README.md)). The on-device model, [MedGemma 4B Q4_K_M GGUF](https://huggingface.co/unsloth/medgemma-4b-it-GGUF) (~2.5 GB), is downloaded inside the app or copied with `adb push`.
+
 ## The four roles
 
 | Screen | URL | Who | What it does |
@@ -23,7 +41,7 @@ Team Tiramisu built this prototype at the MedTech & More Hackathon Magdeburg (3�
 │             | scripted replay | text  │  (Vite proxy   │ triage/     schema, LLM extractor, LKW       │
 │             (only TEXT leaves)        │   :5173→:8000) │             parser, ask-next checklist       │
 │ /ambulance  RACE form, route map      │                │ llm/        plug-and-play providers ─────────┼─▶ DeepSeek (dev only)
-│ /hospital   libsodium: open sealed    │                │             (OpenAI-compatible) + mock       │─▶ Ollama gemma3n:e4b (local)
+│ /hospital   libsodium: open sealed    │                │             (OpenAI-compatible) + mock       │─▶ Ollama medgemma2:e4b (local)
 │             pre-alert with the key    │                │ routing/    deterministic engine + provider ─┼─▶ travel_matrix.json (default)
 │             file (sessionStorage)     │                │             (matrix | osrm_public | haversine)│─▶ public OSRM (map lines only)
 │ /region     heatmap + scenarios       │                │ privacy/    sealed box (X25519), relay with  │
@@ -39,15 +57,28 @@ Golden rule: the LLM only **extracts** fields and phrases the next question. The
 
 ## Setup (Windows, PowerShell)
 
-Prerequisites: Python 3.12, Node.js 22 LTS (Vite 8 needs 20.19+ or 22.12+), Git. Optional: Ollama for a local LLM.
+Prerequisites: Python 3.12, Node.js 22 LTS (Vite 8 needs 20.19+ or 22.12+), Git, [Ollama](https://ollama.com/download) for the local LLM. An NVIDIA GPU is recommended for Whisper and Ollama, but both also run on CPU.
+
+### The two local models
+
+| Used for | Model | Link | Size | How it gets installed |
+|---|---|---|---|---|
+| Speech-to-text (Dispatch, `whisper` mode) | Whisper `large-v3-turbo` (faster-whisper / CTranslate2) | [huggingface.co/mobiuslabsgmbh/faster-whisper-large-v3-turbo](https://huggingface.co/mobiuslabsgmbh/faster-whisper-large-v3-turbo) | ~1.6 GB | Downloaded automatically on the first backend start |
+| Extraction of call facts + case assistant (LLM) | MedGemma 2 E4B via Ollama | [ollama.com/library/medgemma2](https://ollama.com/library/medgemma2) | ~6.6 GB | `ollama pull medgemma2:e4b` |
+
+The phone app uses its own on-device model, [MedGemma 4B GGUF](https://huggingface.co/unsloth/medgemma-4b-it-GGUF) (see [mobile/README.md](mobile/README.md)).
 
 ```powershell
-git clone <repo-url> team-tiramisu; cd team-tiramisu
+git clone https://github.com/Adarshpandey2003/team-tiramisu.git; cd team-tiramisu
 
-# backend
+# LLM: Ollama + MedGemma (Ollama runs in the background on http://localhost:11434)
+ollama pull medgemma2:e4b
+ollama run medgemma2:e4b "Say OK"               # optional smoke test
+
+# backend (requirements.txt includes faster-whisper for local speech-to-text)
 py -3.12 -m venv backend\.venv
 backend\.venv\Scripts\python -m pip install -r backend\requirements.txt
-copy backend\.env.example backend\.env          # then edit LLM_* (see below); without a key use --mock
+copy backend\.env.example backend\.env          # defaults: Ollama medgemma2:e4b + Whisper large-v3-turbo, no key needed
 # (requirements.txt includes faster-whisper + the CUDA 12 cuBLAS/cuDNN 9 wheels for local speech-to-text, ~1.5 GB;
 #  the Whisper model itself, ~1.6 GB, downloads on the first backend start; see "Speech-to-text" below)
 
@@ -95,7 +126,7 @@ All providers speak the OpenAI-compatible Chat Completions API. Switching is con
 | Provider | `.env` | Notes |
 |---|---|---|
 | `deepseek` | `LLM_PROVIDER=deepseek`, `LLM_BASE_URL=https://api.deepseek.com`, `LLM_MODEL=deepseek-v4-pro`, `LLM_API_KEY=sk-...`, `LLM_JSON_MODE=json_object` | Cloud API outside the EU: **development with synthetic transcripts only**. The UI badge says "cloud · dev only". |
-| `ollama` | `LLM_PROVIDER=ollama`, `LLM_BASE_URL=http://localhost:11434/v1`, `LLM_MODEL=gemma3n:e4b`, `LLM_API_KEY=ollama`, `LLM_JSON_MODE=json_schema`, `LLM_IS_LOCAL=true` | Local model. Install it first with `ollama pull gemma3n:e4b`. This is the production/privacy setup. |
+| `ollama` (**default in `.env.example`**) | `LLM_PROVIDER=ollama`, `LLM_BASE_URL=http://localhost:11434/v1`, `LLM_MODEL=medgemma2:e4b`, `LLM_API_KEY=ollama`, `LLM_JSON_MODE=json_object`, `LLM_IS_LOCAL=true` | Local model ([medgemma2](https://ollama.com/library/medgemma2)). Install it first with `ollama pull medgemma2:e4b`. This is the production/privacy setup. Lighter option: [`gemma3n:e4b`](https://ollama.com/library/gemma3n) with `LLM_JSON_MODE=json_schema`. |
 | `vllm` | `LLM_PROVIDER=vllm` plus base URL and model | For a fine-tuned model served elsewhere (later). |
 | `mock` | `LLM_PROVIDER=mock` (or `python scripts\dev.py --mock`) | Offline keyword extractor. Also the automatic fallback when the configured provider is not usable. |
 
@@ -196,6 +227,7 @@ The pitch numbers are in [docs/scenario-numbers.md](docs/scenario-numbers.md) an
 ## Docs
 
 - [PLAN.md](PLAN.md): build plan and design decisions
+- [mobile/README.md](mobile/README.md): the Android crew app (Expo dev build, on-device MedGemma, EAS build, LAN setup)
 - [docs/api-contract.md](docs/api-contract.md): REST + WebSocket contract
 - [docs/frontend-kit.md](docs/frontend-kit.md): shared React components, hooks and the API client
 - [docs/privacy-note.md](docs/privacy-note.md): GDPR privacy note (data flows, encryption, erasure, ledger digests)
