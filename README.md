@@ -10,7 +10,7 @@ Team Tiramisu built this prototype at the MedTech & More Hackathon Magdeburg (3â
 | [`frontend/`](frontend) | Web app for Dispatch, Ambulance, Hospital and Region | React 19, Vite, Tailwind, TypeScript |
 | [`mobile/`](mobile) | **Tiramisu Crew**: the Android app for the ambulance crew, with the case assistant running MedGemma 4B **on the phone** | React Native, Expo SDK 58 (development build), llama.rn |
 | [`scripts/`](scripts) | Dev launcher, hospital key generator, matrix precompute | Python, Node |
-| [`docs/`](docs) Â· [`design/`](design) | API contract, privacy note, pitch, Stitch designs | |
+| [`docs/`](docs) | API contract, privacy note, pitch | |
 
 ### Android app (download)
 
@@ -233,4 +233,3 @@ The pitch numbers are in [docs/scenario-numbers.md](docs/scenario-numbers.md) an
 - [docs/scenario-numbers.md](docs/scenario-numbers.md): pitch scenario numbers (Salzwedel, Harz) and matrix accuracy
 - [docs/pitch.md](docs/pitch.md): 3-minute pitch script and slide outline
 - [backend/eval/README.md](backend/eval/README.md): triage extraction eval (Ollama medgemma2 vs offline mock)
-- `design/stitch/`: the Stitch design reference for each page (HTML + PNG)
