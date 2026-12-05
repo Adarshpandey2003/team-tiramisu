@@ -16,11 +16,11 @@ The goal: build an interactive tool that simulates the prehospital stroke chain 
 
 | Name | GitHub | Role |
 |---|---|---|
-| Ebrahim Abdalla Abdelghany | @ennap3a | |
-| Adarsh Pandey | @adarshpandey2003 | |
-| Inderpreet Singh |  | |
-| Veer Pratap Singh | @veer-pratapsingh | |
-| Baraa Albunni |  | |
+| Ebrahim Abdalla Abdelghany | @ennap3a | AI engineer · Data & clinical scenarios |
+| Adarsh Pandey | @adarshpandey2003 | Team lead · Backend |
+| Inderpreet Singh |  | Privacy & security · Clinical research / domain expert |
+| Veer Pratap Singh | @veer-pratapsingh | ML · Frontend · Pitch & presentation |
+| Baraa Albunni |  | Evaluation & data analysis · Mobile developer |
 
 ## Project summary
 
