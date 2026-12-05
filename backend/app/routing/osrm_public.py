@@ -16,10 +16,26 @@ from functools import lru_cache
 import httpx
 
 from app.routing.haversine import HaversineProvider, haversine_km
+from app.routing.instructions import steps_from_osrm
 from app.routing.models import Hospital
 from app.settings import settings
 
 log = logging.getLogger(__name__)
+
+
+class RedactOsrmUrls(logging.Filter):
+    """httpx logs every request URL at INFO ('HTTP Request: GET https://router.project-osrm.org/route/v1/driving/
+    <lng,lat;lng,lat>?...'): the coordinates sit in the path (live ambulance positions while the crew navigates),
+    so everything after /driving/ is dropped for OSRM URLs."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args
+        if isinstance(args, tuple) and len(args) >= 2 and "/driving/" in str(args[1]):
+            record.args = (args[0], str(args[1]).split("/driving/", 1)[0] + "/driving/<redacted>", *args[2:])
+        return True
+
+
+logging.getLogger("httpx").addFilter(RedactOsrmUrls())
 
 USER_AGENT = "timeisbrain-hackathon/0.1"
 DEFAULT_TIMEOUT_S = 4.0
@@ -108,6 +124,24 @@ class OsrmPublicProvider:
                            "distance_km": round(route["distance"] / 1000.0, 1)},
         }
 
+    def route_steps(self, a: tuple[float, float], b: tuple[float, float], destination: str | None = None) -> dict | None:
+        """Full-resolution road polyline + turn-by-turn steps (English instructions), or None if OSRM is down."""
+        data = self._get(f"/route/v1/driving/{self._coords([a, b])}",
+                         {"overview": "full", "geometries": "geojson", "steps": "true"})
+        if not data or not data.get("routes"):
+            return None
+        route = data["routes"][0]
+        return {
+            "type": "Feature",
+            "geometry": route["geometry"],
+            "properties": {"source": "osrm", "duration_min": round(route["duration"] / 60.0, 1),
+                           "distance_km": round(route["distance"] / 1000.0, 1),
+                           "duration_s": round(float(route["duration"]), 1),
+                           "distance_m": round(float(route["distance"]), 1),
+                           "steps_available": True, "fallback_reason": None,
+                           "steps": steps_from_osrm(route, destination)},
+        }
+
 
 @lru_cache(maxsize=1)
 def _geometry_client() -> OsrmPublicProvider:
@@ -118,3 +152,21 @@ def leg_feature(a: tuple[float, float], b: tuple[float, float], fallback_duratio
     """Road polyline from public OSRM, or a straight line if it is unreachable."""
     feat = _geometry_client().route_geometry(a, b)
     return feat if feat is not None else straight_line_feature(a, b, fallback_duration_s)
+
+
+def leg_feature_with_steps(a: tuple[float, float], b: tuple[float, float], fallback_duration_s: float | None = None,
+                           destination: str | None = None) -> dict:
+    """Road polyline with turn-by-turn steps from public OSRM; a straight line without steps if it is unreachable."""
+    feat = _geometry_client().route_steps(a, b, destination)
+    if feat is not None:
+        return feat
+    feat = straight_line_feature(a, b, fallback_duration_s)
+    p = feat["properties"]
+    p.update({
+        "duration_s": round(p["duration_min"] * 60.0, 1),
+        "distance_m": round(haversine_km(a[0], a[1], b[0], b[1]) * 1000.0, 1),
+        "steps_available": False,
+        "fallback_reason": "Road routing (OSRM) unreachable: straight line, no turn-by-turn",
+        "steps": [],
+    })
+    return feat

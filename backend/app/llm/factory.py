@@ -49,7 +49,10 @@ def build_provider(name: str, settings: Settings | None = None) -> LLMProvider:
         return OpenAICompatProvider(
             name="ollama", api_key="ollama", is_local=True,
             # local CPU/GPU inference of a 4B model is slower than the cloud; give it room
-            timeout_s=max(s.llm_timeout_s, 60), **cfg,
+            timeout_s=max(s.llm_timeout_s, 60),
+            # Thinking models (e.g. medgemma2 / gemma4) otherwise spend the token budget on hidden reasoning and
+            # return empty content. Ollama maps "none" to think=false; servers that reject it are degraded gracefully.
+            reasoning_effort="none", **cfg,
         )
     if name == "vllm":
         if not configured:

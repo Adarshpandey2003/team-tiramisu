@@ -315,7 +315,7 @@ def test_build_ollama_defaults_when_not_configured():
     p = factory.build_provider("ollama", _settings(llm_provider="deepseek", llm_api_key="k"))
     assert p.base_url == "http://localhost:11434/v1"
     assert p.model == "gemma3n:e4b" and p.json_mode == "json_schema" and p.is_local is True
-    assert p.reasoning_effort is None
+    assert p.reasoning_effort == "none"  # thinking off: thinking models return empty content otherwise
 
 
 def test_build_ollama_from_env_when_configured():

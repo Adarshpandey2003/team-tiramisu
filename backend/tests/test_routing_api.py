@@ -10,6 +10,9 @@ class _OfflineOsrm:
     def route_geometry(self, a, b):
         return None
 
+    def route_steps(self, a, b, destination=None):
+        return None
+
 
 @pytest.fixture(autouse=True)
 def offline_osrm(monkeypatch):
@@ -179,3 +182,64 @@ def test_all_scenarios_no_ground_truth(client):
     assert d["recommended"] == "mothership" and d["recommended_transport_mode"] == "air"
     d = client.get("/api/scenarios/SHOW-01/decision", params={"helicopter": "false"}).json()
     assert d["helicopter_available"] is False and d["recommended_transport_mode"] == "ground"
+
+
+# -- turn-by-turn (steps=1) for the crew app's navigation view ---------------------------------------------------
+_OSRM_STEPS = {
+    "code": "Ok",
+    "routes": [{
+        "distance": 2150.0, "duration": 240.0,
+        "geometry": {"type": "LineString", "coordinates": [[11.62, 52.12], [11.63, 52.125], [11.64, 52.13], [11.65, 52.13]]},
+        "legs": [{"steps": [
+            {"name": "Ernst-Reuter-Allee", "distance": 600.0, "duration": 70.0,
+             "maneuver": {"type": "depart", "location": [11.62, 52.12], "bearing_after": 2}},
+            {"name": "Breiter Weg", "distance": 900.0, "duration": 100.0,
+             "maneuver": {"type": "turn", "modifier": "right", "location": [11.63, 52.125], "bearing_after": 91}},
+            {"name": "Leipziger Straße", "distance": 650.0, "duration": 70.0,
+             "maneuver": {"type": "roundabout", "modifier": "straight", "exit": 2, "location": [11.64, 52.13], "bearing_after": 180}},
+            {"name": "", "distance": 0.0, "duration": 0.0,
+             "maneuver": {"type": "arrive", "location": [11.65, 52.13], "bearing_after": 0}},
+        ]}],
+    }],
+}
+
+
+def test_geometry_steps_from_osrm(client, monkeypatch):
+    provider = osrm_public.OsrmPublicProvider([], base_url="http://osrm.invalid")
+    seen = {}
+
+    def fake_get(path, params):
+        seen.update(params)
+        return _OSRM_STEPS
+
+    monkeypatch.setattr(provider, "_get", fake_get)
+    monkeypatch.setattr(osrm_public, "_geometry_client", lambda: provider)
+    r = client.get("/api/routing/geometry", params={"from_lat": 52.12, "from_lng": 11.62, "to": "KMD", "steps": 1})
+    assert r.status_code == 200
+    assert seen == {"overview": "full", "geometries": "geojson", "steps": "true"}
+    p = r.json()["properties"]
+    assert p["source"] == "osrm" and p["steps_available"] is True and p["fallback_reason"] is None
+    assert p["distance_m"] == 2150.0 and p["duration_s"] == 240.0 and p["distance_km"] == 2.1
+    assert [s["instruction"] for s in p["steps"]] == [
+        "Head north on Ernst-Reuter-Allee",
+        "Turn right onto Breiter Weg",
+        "At the roundabout, take the 2nd exit onto Leipziger Straße",
+        "You have arrived at Klinikum Magdeburg",
+    ]
+    turn = p["steps"][1]
+    assert turn["type"] == "turn" and turn["modifier"] == "right" and turn["location"] == [11.63, 52.125]
+    assert turn["distance_m"] == 900.0 and turn["duration_s"] == 100.0 and turn["bearing_after"] == 91
+
+
+def test_geometry_steps_offline_and_to_point(client):
+    # the incident as target (to_lat/to_lng), OSRM down -> straight line, no steps, and it says so
+    r = client.get("/api/routing/geometry",
+                   params={"from_lat": 52.85, "from_lng": 11.15, "to_lat": 52.87, "to_lng": 11.09, "steps": "1"})
+    assert r.status_code == 200
+    p = r.json()["properties"]
+    assert p["source"] == "straight" and p["steps_available"] is False and p["steps"] == []
+    assert "OSRM" in p["fallback_reason"] and p["distance_m"] > 3000 and p["duration_s"] > 0
+    # without steps the response is unchanged (backward compatible)
+    r = client.get("/api/routing/geometry", params={"from_lat": 52.85, "from_lng": 11.15, "to": "UKMD"})
+    assert set(r.json()["properties"]) == {"source", "duration_min", "distance_km"}
+    assert client.get("/api/routing/geometry", params={"from_lat": 52.85, "from_lng": 11.15}).status_code == 422
