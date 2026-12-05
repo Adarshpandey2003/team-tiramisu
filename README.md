@@ -4,6 +4,8 @@
 **Team:** Tiramisu
 **Event:** [MedTech & More Hackathon Magdeburg 2026](https://www.stimulate.ovgu.de/Hackathon.html), 3–5 December 2026, Research Campus STIMULATE, Magdeburg
 
+> 🎬 **To understand the project, start with this video: [Time Is Brain: demo video (2 min)](https://drive.google.com/file/d/1WXhPEXHK6N9zvPswX1BCP9rt7cYsaRf6/view?usp=sharing).** It follows one synthetic stroke case from the 112 call to the hospital.
+
 ## Challenge description
 
 About 1.9 million neurons die every minute that the brain lacks blood supply. Thrombolysis is available at every stroke unit, but mechanical thrombectomy only at specialized centers. So the most consequential decision is made before any hospital is reached: where does the ambulance drive? **Drip-and-ship** goes to the nearest stroke unit first (fast to thrombolysis, slow to thrombectomy). **Mothership** drives straight to a thrombectomy center (fast to thrombectomy, thrombolysis starts later). Today crews decide with rough rules of thumb.
@@ -78,8 +80,7 @@ Full setup, configuration, tests and a step-by-step demo walkthrough: [docs/setu
 
 ## Demo
 
-<!-- TODO: add the link to the demo video (YouTube, OneDrive, etc.) -->
-_Demo video: link to follow._
+**Demo video:** [watch on Google Drive](https://drive.google.com/file/d/1WXhPEXHK6N9zvPswX1BCP9rt7cYsaRf6/view?usp=sharing) (about 2 min)
 
 The demo follows one synthetic case through the whole chain: the 112 call at Dispatch, the alarm and navigation on the crew's phone, RACE on scene, the sealed pre-alert, and the hospital opening it. It ends with the evaluation on all 208 handout cases and one-click erasure. To run the same scenario yourself, see the [demo walkthrough](docs/setup.md#demo-walkthrough-three-tabs-plus-region).
 
