@@ -14,9 +14,9 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=BACKEND_DIR / ".env", env_file_encoding="utf-8", extra="ignore")
 
     # LLM (OpenAI-compatible, plug-and-play)
-    llm_provider: Literal["deepseek", "ollama", "vllm", "mock"] = "mock"
-    llm_base_url: str = "https://api.deepseek.com"
-    llm_model: str = "deepseek-v4-pro"
+    llm_provider: Literal["ollama", "vllm", "mock"] = "mock"
+    llm_base_url: str = "http://localhost:11434/v1"
+    llm_model: str = "medgemma2:e4b"
     llm_api_key: str = ""
     llm_json_mode: Literal["json_schema", "json_object", "none"] = "json_object"
     llm_timeout_s: float = 30

@@ -64,7 +64,7 @@ class FakeClient:
 
 def make(script, json_mode="json_object", reasoning_effort=None, models=None):
     client = FakeClient(script, models)
-    p = OpenAICompatProvider(name="deepseek", base_url="https://llm.invalid", model="m1", api_key="k",
+    p = OpenAICompatProvider(name="vllm", base_url="https://llm.invalid", model="m1", api_key="k",
                              json_mode=json_mode, reasoning_effort=reasoning_effort, client=client)
     return p, client
 
@@ -185,7 +185,7 @@ async def test_never_logs_prompt_transcript_or_output(caplog):
     p, _ = make(['{"ok": "Secretname"}', '{"ok": true, "note": "Secretstrasse"}'])
     system, user = build_messages(SECRET_TRANSCRIPT)
     await p.complete_json(system, user, Small)
-    assert "provider=deepseek" in caplog.text and "latency_ms=" in caplog.text
+    assert "provider=vllm" in caplog.text and "latency_ms=" in caplog.text
     assert "Secret" not in caplog.text
 
 
@@ -303,18 +303,17 @@ def test_build_mock_and_vllm_guard():
         factory.build_provider("gpt-17", _settings())
 
 
-def test_build_deepseek_requires_key_and_uses_settings():
-    with pytest.raises(factory.ProviderConfigError):
-        factory.build_provider("deepseek", _settings(llm_provider="deepseek", llm_api_key=""))
-    p = factory.build_provider("deepseek", _settings(llm_provider="deepseek", llm_api_key="k", llm_model="deepseek-x"))
-    assert (p.name, p.model, p.is_local, p.json_mode) == ("deepseek", "deepseek-x", False, "json_object")
-    assert p.reasoning_effort == factory.DEEPSEEK_REASONING_EFFORT
+def test_build_vllm_uses_settings_when_configured():
+    s = _settings(llm_provider="vllm", llm_base_url="http://gpu-box:8000/v1", llm_model="tib-x", llm_api_key="k")
+    p = factory.build_provider("vllm", s)
+    assert (p.name, p.base_url, p.model, p.is_local, p.json_mode) == (
+        "vllm", "http://gpu-box:8000/v1", "tib-x", False, "json_object")
 
 
 def test_build_ollama_defaults_when_not_configured():
-    p = factory.build_provider("ollama", _settings(llm_provider="deepseek", llm_api_key="k"))
+    p = factory.build_provider("ollama", _settings(llm_provider="vllm", llm_model="other", llm_json_mode="none"))
     assert p.base_url == "http://localhost:11434/v1"
-    assert p.model == "gemma3n:e4b" and p.json_mode == "json_schema" and p.is_local is True
+    assert p.model == "medgemma2:e4b" and p.json_mode == "json_object" and p.is_local is True
     assert p.reasoning_effort == "none"  # thinking off: thinking models return empty content otherwise
 
 
@@ -333,7 +332,7 @@ def test_runtime_switch_and_fallback(monkeypatch):
         assert factory.get_provider().name == "ollama"
         # unusable configured provider -> mock fallback on first use
         factory.reset_provider()
-        monkeypatch.setattr(factory, "get_settings", lambda: _settings(llm_provider="deepseek", llm_api_key=""))
+        monkeypatch.setattr(factory, "get_settings", lambda: Settings.model_construct(llm_provider="gpt-17"))
         assert factory.get_provider().name == "mock"
     finally:
         factory.reset_provider()

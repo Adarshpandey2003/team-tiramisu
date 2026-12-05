@@ -2,8 +2,8 @@
 phrases them).
 
 `build_facts()` is the ONLY case context that reaches the LLM. Minimised on purpose: no address_text, no
-callback_number, no coordinates or location text, no transcript, no exact age, no unit id. DeepSeek is a non-EU cloud
-API used in development with synthetic data only; production runs the same prompt on a local model.
+callback_number, no coordinates or location text, no transcript, no exact age, no unit id. The same prompt runs
+on the local model (Ollama medgemma2:e4b), so nothing leaves the machine.
 """
 from __future__ import annotations
 

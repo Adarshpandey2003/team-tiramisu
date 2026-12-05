@@ -9,7 +9,7 @@
 **Team decisions:**
 - Build everything **from scratch**. There is no access to the demo's code. We re-implement the RACE score ourselves and keep its alert shape (`patientId, score, targetClinic, lat, lng`) for familiarity.
 - **Start tonight; nothing waits for the mentor or the organisers' materials.** Hospital list and time constants start from public sources and configurable defaults (§6). Swap them for the organisers' data when it arrives.
-- **Model is plug-and-play:** DeepSeek API now → Ollama `gemma3n:e4b` once local serving is ready → fine-tuned model later. Switching is **config only**.
+- **Model is plug-and-play:** local Ollama (`medgemma2:e4b`, or `gemma3n:e4b`) → fine-tuned model later. Switching is **config only**.
 - You code on **Windows**: all scripts in Python (no bash), PowerShell commands.
 - **Only install Python, Node and Ollama.** Routing uses a travel-time matrix precomputed once from the public OSRM server and saved as JSON in the repo (§3). Storage starts in memory; a hosted Supabase project (EU region) is optional.
 
@@ -23,7 +23,7 @@
 React + Vite + Tailwind (TS)                FastAPI (Python 3.12)
 ┌───────────────────────────┐   REST + WS   ┌──────────────────────────────────────────┐
 │ /dispatch                 │◀────────────▶│ api/       routers (cases, triage, routing)│
-│   stt/ (plug-and-play):   │  transcript   │ llm/       ◀── PLUG-AND-PLAY PROVIDERS ──▶ │──▶ DeepSeek API (dev, now)
+│   stt/ (plug-and-play):   │  transcript   │ llm/       ◀── PLUG-AND-PLAY PROVIDERS ──▶ │──▶ vLLM / fine-tuned (later)
 │   browser Web Speech API  │  text only    │ triage/    schema + extractor + checklist  │──▶ Ollama gemma3n:e4b (local)
 │   | scripted replay       │               │ routing/   provider + decision engine      │──▶ vLLM / fine-tuned (later)
 │   | whisper upload (P2)   │               │ privacy/   sealed box, digests, relay store│──▶ precomputed matrix (JSON) | public OSRM | haversine
@@ -44,10 +44,10 @@ All three backends speak the **OpenAI-compatible Chat Completions API**, so one 
 
 ```ini
 # backend/.env  (pick one block; never commit this file)
-LLM_PROVIDER=deepseek            # deepseek | ollama | vllm | mock
-LLM_BASE_URL=https://api.deepseek.com
-LLM_MODEL=deepseek-chat
-LLM_API_KEY=sk-...
+LLM_PROVIDER=ollama              # ollama | vllm | mock
+LLM_BASE_URL=http://localhost:11434/v1
+LLM_MODEL=medgemma2:e4b
+LLM_API_KEY=ollama
 LLM_JSON_MODE=json_object        # json_schema | json_object | none
 LLM_TIMEOUT_S=20
 
@@ -71,7 +71,7 @@ LLM_TIMEOUT_S=20
       async def health(self) -> dict: ...
   ```
 - `openai_compat.py`: `OpenAICompatProvider` (uses the `openai` SDK with `base_url`).
-  - `json_schema` mode → `response_format={"type":"json_schema", ...}`. `json_object` mode → `{"type":"json_object"}`, with the schema and an example pasted into the prompt (DeepSeek requires the word "json" in the prompt).
+  - `json_schema` mode → `response_format={"type":"json_schema", ...}`. `json_object` mode → `{"type":"json_object"}`, with the schema and an example pasted into the prompt (OpenAI-style JSON mode requires the word "json" in the prompt).
   - Always **validate with Pydantic**. On failure, **retry once**, sending the validation error back to the model.
 - `mock.py`: `MockProvider` returns fixtures from `tests/fixtures/` (offline frontend dev, unit tests, demo safety net).
 - `factory.py`: `get_provider()` reads settings and returns a provider. A FastAPI dependency injects it, so nothing else imports a concrete provider.
@@ -79,12 +79,12 @@ LLM_TIMEOUT_S=20
 - `prompts/assistant_v1.md` *(to do)*: the crew's case assistant (`POST /api/cases/{id}/assistant`). Same provider; context = the case, its decision and the vitals sent with the question. It explains and never decides, and the routing stays with the deterministic engine. Answers are Markdown with up to 2 follow-up questions; the dev mock (`frontend/mock/assistant.ts`) shows the expected answers.
 
 **Extras that make swapping visible and safe:**
-- `GET /api/llm/health` → `{provider, model, is_local, latency_ms}`. The UI shows a badge: 🟢 "gemma3n:e4b · local" or 🟠 "deepseek-chat · cloud · dev only".
+- `GET /api/llm/health` → `{provider, model, is_local, latency_ms}`. The UI shows a badge: 🟢 "gemma3n:e4b · local" or 🟠 "<model> · cloud · dev only".
 - *(P1)* `POST /api/admin/llm` {provider} switches at runtime, for a live A/B during the demo.
-- `eval/run_eval.py --provider deepseek|ollama|vllm|mock` runs the same synthetic transcripts and prints field accuracy, JSON-valid % and latency. That one table compares DeepSeek vs Gemma 3n vs fine-tuned.
+- `eval/run_eval.py --provider ollama|vllm|mock` runs the same synthetic transcripts and prints field accuracy, JSON-valid % and latency. That one table compares MedGemma vs Gemma 3n vs fine-tuned.
 - **Logging:** provider, model and latency only. Never log transcripts.
 
-**Privacy note on DeepSeek:** it is a third-party cloud API outside the EU. Use it **only during development with synthetic data**. The demo and the privacy note use local Ollama. The UI badge makes this explicit.
+**Privacy note on the LLM:** it runs locally through Ollama, so no transcript leaves the machine. The UI badge makes this explicit.
 
 ### Speech-to-text: also plug-and-play, in the browser (`frontend/src/stt/`)
 The backend only ever receives **text**. Speech-to-text lives in the React app behind one interface:
@@ -103,9 +103,9 @@ interface SttProvider {
 - `scriptedReplay.ts` (**P0 demo fallback**): streams a prepared synthetic German call transcript word by word, at speaking pace. It's deterministic, works offline and needs no mic, so it's the safest way to run the live demo. (The Web Speech API can't transcribe an audio file, only the mic.)
 - `whisperUpload.ts` (*P2*): records mic chunks with `MediaRecorder` and sends them to `POST /api/stt/transcribe`, where the backend runs `faster-whisper` (`language="de"`). This is the fully local option for the privacy story.
 - `STT_PROVIDER` comes from `VITE_STT_PROVIDER` or a dropdown in the Dispatch UI. Final segments are appended to the transcript, and the transcript goes to `/api/triage/extract`, debounced (~3–4 s or on each final segment).
-- **Privacy note:** dev = browser cloud speech + DeepSeek (synthetic data only). Production = on-device browser speech or local Whisper + local Gemma, so no audio or transcript leaves the dispatch center.
+- **Privacy note:** dev = browser cloud speech (synthetic data only) + local Ollama. Production = on-device browser speech or local Whisper + local Gemma, so no audio or transcript leaves the dispatch center.
 
-**Fine-tuning later (optional):** generate synthetic German call transcripts with labels. Generate the case first, then the dialogue, so the labels are correct by construction; DeepSeek is fine for this because the data is synthetic. LoRA-tune Gemma 3n E4B on the Databricks RTX 6000 (Unsloth / TRL). Then serve it either as GGUF → `ollama create tib-gemma3n` or via Databricks. **It plugs in by changing `LLM_MODEL`**, and `eval/run_eval.py` produces the before/after numbers.
+**Fine-tuning later (optional):** generate synthetic German call transcripts with labels. Generate the case first, then the dialogue, so the labels are correct by construction. LoRA-tune Gemma 3n E4B on the Databricks RTX 6000 (Unsloth / TRL). Then serve it either as GGUF → `ollama create tib-gemma3n` or via Databricks. **It plugs in by changing `LLM_MODEL`**, and `eval/run_eval.py` produces the before/after numbers.
 
 ---
 
@@ -278,7 +278,7 @@ uv python install 3.12
 cd backend; uv init --python 3.12; uv add fastapi "uvicorn[standard]" pydantic-settings openai httpx pynacl python-multipart supabase pytest
 # later, only if you add the Whisper STT provider: uv add faster-whisper
 cd ..\frontend; npm create vite@latest . -- --template react-ts; npm i react-router-dom @tanstack/react-query leaflet react-leaflet libsodium-wrappers; npm i -D tailwindcss @tailwindcss/vite @types/leaflet
-ollama pull gemma3n:e4b          # can run in the background while you code against DeepSeek
+ollama pull gemma3n:e4b          # can run in the background while you code against the mock
 ```
 **Routing data (once, after `hospitals.json` has coordinates):**
 ```powershell
@@ -298,11 +298,11 @@ If time runs out, stop after any slice and you still have a working demo.
 | S1 | **Routing core:** `hospitals.json` (+ geocode script), `haversine` provider, `engine.py` + pytest, `/api/routing/decide`; Region page: click map → StrategyCompare | 3 h | clicking anywhere shows A vs B times + recommendation + why |
 | S2 | `precompute_matrix.py` → `travel_matrix.json`, `matrix` provider (default), `osrm_public` route polylines on the map | 1.5 h | real road times from a local lookup; switch via `ROUTING_PROVIDER` |
 | S3 | **Cases + WebSocket + 3 role screens** (plaintext first): Dispatch text input → create case → Ambulance gets it → RaceForm → re-decide → pre-alert → Hospital sees it → status back | 4 h | full chain across 3 browser tabs |
-| S4 | **LLM plug-and-play:** base/openai_compat/mock/factory, extract prompt, checklist, ModelBadge; run on **DeepSeek**; then flip `.env` to **Ollama gemma3n:e4b** | 3 h | same Dispatch flow works on both providers with no code change |
+| S4 | **LLM plug-and-play:** base/openai_compat/mock/factory, extract prompt, checklist, ModelBadge; run on the **mock**; then flip `.env` to **Ollama medgemma2:e4b** | 3 h | same Dispatch flow works on both providers with no code change |
 | S5 | **Privacy:** gen_keys, sealed box in backend, decrypt in hospital browser, 🔒 for others, DELETE erasure, minimised payload; relay → Supabase (optional) | 2.5 h | the wrong hospital can't read the alert; delete removes it |
 | S6 | **Region heatmap:** run the engine over every grid point in `travel_matrix.json` → GeoJSON (cached per RACE) → Region page layer + RACE toggle | 1.5 h | map coloured by best strategy / minutes saved |
 | S7 | **Voice (browser):** `SttProvider` interface + `browserSpeech` (de-DE, interim, auto-restart) + `scriptedReplay` + `useSpeech` hook + SttBadge | 1 h | speaking German into the mic fills the transcript live; replay works with the mic off |
-| S8 | `eval/run_eval.py` + 20–30 synthetic transcripts → DeepSeek vs Gemma 3n table | 1.5 h | a numbers slide for the pitch |
+| S8 | `eval/run_eval.py` + 20–30 synthetic transcripts → MedGemma vs Gemma 3n table | 1.5 h | a numbers slide for the pitch |
 | S9 | Pitch + privacy note: Salzwedel scenario numbers, architecture slide, privacy choices | 2 h | rehearsed 3-screen demo |
 | S10 *(stretch)* | Hedera digests · finer grid (1–2 km) · fine-tuned model via `LLM_MODEL` · local Whisper STT provider | — | — |
 
@@ -312,7 +312,7 @@ Critical path: S0 → S1 → S3 → S4 → S7 → S5 → S9. S7 is cheap and hig
 
 ## 9. Verification
 - `uv run pytest`: engine (hand-computed A/B cases, edge cases RACE<5, outside 4.5 h, anticoagulated), checklist ordering, seal/unseal round-trip (PyNaCl ↔ a libsodium test vector), provider contract test using `MockProvider`.
-- Provider swap: run `eval/run_eval.py --provider deepseek` then `--provider ollama`. Both produce valid `TriageExtraction` JSON; `/api/llm/health` and the UI badge show the active model.
+- Provider swap: run `eval/run_eval.py --provider mock` then `--provider ollama`. Both produce valid `TriageExtraction` JSON; `/api/llm/health` and the UI badge show the active model.
 - Routing:
   - `curl.exe "https://router.project-osrm.org/route/v1/driving/11.63,52.13;11.97,51.48?overview=false"` (Magdeburg → Halle) returns a plausible duration (~1 h).
   - The `matrix` provider gives a value within ~10% of that for the same point.

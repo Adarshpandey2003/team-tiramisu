@@ -30,7 +30,7 @@ class LlmHealth(BaseModel):
 
 
 class SwitchProviderRequest(BaseModel):
-    provider: Literal["deepseek", "ollama", "vllm", "mock"]
+    provider: Literal["ollama", "vllm", "mock"]
 
 
 _cache: dict[tuple[str, str, str], tuple[float, dict]] = {}

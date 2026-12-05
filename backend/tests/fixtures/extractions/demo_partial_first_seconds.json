@@ -1,6 +1,6 @@
 {
   "id": "demo_partial_first_seconds",
-  "source": "recorded from deepseek/deepseek-v4-pro, prompt extract_v1 (synthetic transcript)",
+  "source": "recorded LLM output, prompt extract_v1 (synthetic transcript)",
   "transcript": "Dispatcher: Emergency 112, where exactly is the emergency?\nCaller: It's my wife, she suddenly can't speak properly anymore!",
   "extraction": {
     "stroke_signs": {

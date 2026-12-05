@@ -2,8 +2,7 @@
 
 Usage (from backend/):
     .venv/Scripts/python eval/run_eval.py --provider mock
-    .venv/Scripts/python eval/run_eval.py --provider deepseek [--reasoning-effort low|high|none|default] [-j 4]
-    .venv/Scripts/python eval/run_eval.py --provider ollama
+    .venv/Scripts/python eval/run_eval.py --provider ollama [--reasoning-effort low|high|none|default] [-j 4]
 
 Prints a markdown table: per-field accuracy, JSON-valid %, first-try-valid %, mean / p95 latency.
 Transcripts are synthetic (eval/transcripts/*.json); nothing here touches real patient data.
@@ -163,9 +162,9 @@ def report(provider: LLMProvider, results: list[CaseResult], label: str) -> str:
 
 async def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--provider", choices=["deepseek", "ollama", "vllm", "mock"], default="mock")
+    ap.add_argument("--provider", choices=["ollama", "vllm", "mock"], default="mock")
     ap.add_argument("--reasoning-effort", choices=["default", "none", "low", "high", "max"], default=None,
-                    help="deepseek only: override the built-in reasoning effort ('default' = send no field)")
+                    help="override the built-in reasoning effort (ollama: none = thinking off ('default' = send no field)")
     ap.add_argument("-j", "--concurrency", type=int, default=1, help="parallel requests (latency is per request)")
     ap.add_argument("--only", default="*.json", help="glob for transcript files, e.g. 't0*.json'")
     ap.add_argument("--json-out", type=Path, help="also write per-transcript results as json")

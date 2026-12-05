@@ -2,7 +2,7 @@
 
 Default provider comes from settings (.env). `set_provider(name)` switches at runtime (POST /api/llm/provider)
 for a live A/B in the demo. Switching to a provider that is not the one configured in .env uses sensible
-defaults (Ollama: http://localhost:11434/v1, gemma3n:e4b, json_schema, local).
+defaults (Ollama: http://localhost:11434/v1, medgemma2:e4b, json_object, local).
 """
 from __future__ import annotations
 
@@ -11,16 +11,15 @@ from typing import Literal
 
 from app.llm.base import LLMProvider
 from app.llm.mock import MockProvider
-from app.llm.openai_compat import DEEPSEEK_REASONING_EFFORT, OpenAICompatProvider
+from app.llm.openai_compat import OpenAICompatProvider
 from app.settings import Settings, get_settings
 
 log = logging.getLogger(__name__)
 
-ProviderName = Literal["deepseek", "ollama", "vllm", "mock"]
-PROVIDER_NAMES: tuple[str, ...] = ("deepseek", "ollama", "vllm", "mock")
+ProviderName = Literal["ollama", "vllm", "mock"]
+PROVIDER_NAMES: tuple[str, ...] = ("ollama", "vllm", "mock")
 
-DEEPSEEK_DEFAULTS = {"base_url": "https://api.deepseek.com", "model": "deepseek-v4-pro", "json_mode": "json_object"}
-OLLAMA_DEFAULTS = {"base_url": "http://localhost:11434/v1", "model": "gemma3n:e4b", "json_mode": "json_schema"}
+OLLAMA_DEFAULTS = {"base_url": "http://localhost:11434/v1", "model": "medgemma2:e4b", "json_mode": "json_object"}
 
 
 class ProviderConfigError(ValueError):
@@ -33,16 +32,6 @@ def build_provider(name: str, settings: Settings | None = None) -> LLMProvider:
         return MockProvider()
     configured = s.llm_provider == name
 
-    if name == "deepseek":
-        cfg = ({"base_url": s.llm_base_url, "model": s.llm_model, "json_mode": s.llm_json_mode}
-               if configured else DEEPSEEK_DEFAULTS)
-        if not s.llm_api_key:
-            raise ProviderConfigError("deepseek needs LLM_API_KEY in backend/.env")
-        return OpenAICompatProvider(
-            name="deepseek", api_key=s.llm_api_key, timeout_s=s.llm_timeout_s,
-            is_local=s.llm_is_local if configured else False,
-            reasoning_effort=DEEPSEEK_REASONING_EFFORT, **cfg,
-        )
     if name == "ollama":
         cfg = ({"base_url": s.llm_base_url, "model": s.llm_model, "json_mode": s.llm_json_mode}
                if configured else OLLAMA_DEFAULTS)

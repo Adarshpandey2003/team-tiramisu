@@ -25,14 +25,14 @@ The routing decision is deterministic code, and it is always explained. The LLM 
 
 - Built for the MedTech & More Hackathon (Universitätsmedizin Magdeburg, 3–5 Dec 2026).
 - One web app with four role screens: Dispatch, Ambulance (tablet, landscape), Hospital and Region. Updates arrive live over WebSocket.
-- The LLM is plug-and-play: the DeepSeek API in development, local Ollama (gemma3n) for the demo, and a fine-tuned model later.
+- The LLM is plug-and-play: local Ollama (medgemma2:e4b) by default, any OpenAI-compatible server (vLLM) or a fine-tuned model later.
 
 ## Capabilities and Constraints
 
 - RACE scoring, the missing-field checklist and the routing decision are deterministic, and each recommendation carries its explanation.
 - The crew assistant on the ambulance screen knows the open case and the stroke protocol, and answers the crew's questions about both. It explains decisions; it never makes them. It opens as a side panel from a chat button over the map and the case. (Confirmed with the user, 2026-12-04.)
 - The crew can talk to the assistant (browser speech recognition) or type. Audio is not recorded or stored.
-- Only synthetic data is used. Transcripts, chat messages, request bodies and keys are never logged. A cloud LLM (DeepSeek) is for development with synthetic data only.
+- Only synthetic data is used. Transcripts, chat messages, request bodies and keys are never logged. The LLM runs locally (Ollama), so no transcript leaves the machine.
 - Hospital secret keys stay in the browser tab; the server never reads them.
 - The frontend is built first, against a mock backend. The FastAPI backend implements docs/api-contract.md.
 - The interface copy is in English.

@@ -1,8 +1,8 @@
-"""One provider for every OpenAI-compatible Chat Completions server: DeepSeek, Ollama, vLLM.
+"""One provider for every OpenAI-compatible Chat Completions server: Ollama, vLLM.
 
 - `json_mode`:
     * "json_schema": `response_format={"type": "json_schema", ...}` (Ollama, vLLM, OpenAI).
-    * "json_object": `response_format={"type": "json_object"}` (DeepSeek). The schema + an example must be in
+    * "json_object": `response_format={"type": "json_object"}` (Ollama medgemma2). The schema + an example must be in
       the prompt and the prompt must contain the word "json" — the extract prompt file does both; as a
       safety net a schema block is appended here if the word is missing.
     * "none": no response_format, JSON is parsed out of free text (code fences stripped).
@@ -27,12 +27,6 @@ from pydantic import BaseModel, ValidationError
 from app.llm.base import LLMOutputError, LLMUnavailableError, T, health_dict
 
 log = logging.getLogger(__name__)
-
-# DeepSeek reasoning models (deepseek-v4-pro) accept `reasoning_effort` (unknown values -> HTTP 422).
-# Measured on the 24 eval transcripts (see eval/README.md): "none" switches thinking off and gives 100 % field
-# accuracy at ~1.9 s mean, vs. ~14 s mean / 28 s p95 for "low" and slower still for the default effort.
-# Extraction is copy-what-was-said, not reasoning. Servers that reject the field get it dropped (`_degrade`).
-DEEPSEEK_REASONING_EFFORT = "none"
 
 _RETRY_FEEDBACK = (
     "Your last answer was not valid JSON for the schema. Errors: {errors}\n"

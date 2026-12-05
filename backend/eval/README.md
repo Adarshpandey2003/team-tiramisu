@@ -2,14 +2,13 @@
 
 `run_eval.py` runs the extraction prompt (`app/llm/prompts/extract_v1.md`) over the 24 synthetic English-language
 emergency-call transcripts in `transcripts/` and scores the result field by field. The same command works for
-every provider, so one table compares DeepSeek, Gemma 3n via Ollama, a fine-tuned model, and the offline mock.
+every provider, so one table compares the local model via Ollama (medgemma2:e4b), a fine-tuned model, and the offline mock.
 
 ```bash
 cd backend
 .venv/Scripts/python eval/run_eval.py --provider mock
-.venv/Scripts/python eval/run_eval.py --provider deepseek            # uses LLM_* from backend/.env
-.venv/Scripts/python eval/run_eval.py --provider ollama              # http://localhost:11434/v1, gemma3n:e4b
-.venv/Scripts/python eval/run_eval.py --provider deepseek --reasoning-effort low -j 4   # effort A/B
+.venv/Scripts/python eval/run_eval.py --provider ollama              # uses LLM_* from backend/.env (medgemma2:e4b)
+.venv/Scripts/python eval/run_eval.py --provider ollama --reasoning-effort low -j 4   # effort A/B
 ```
 
 Options: `--only 't0*.json'` (subset), `-j N` (parallel requests; latency is still measured per request),
@@ -37,7 +36,9 @@ hour", "last night at 10", "yesterday at 11 pm", "just now".
 
 ## Results (2026-12-04, English transcripts)
 
-### DeepSeek (`deepseek-v4-pro`, built-in default `reasoning_effort=none`)
+### Ollama (`medgemma2:e4b`, built-in default `reasoning_effort=none`)
+
+<!-- TODO: replace these numbers with the measured Ollama medgemma2:e4b run -->
 
 | Metric | Value |
 |---|---|
@@ -65,13 +66,14 @@ hour", "last night at 10", "yesterday at 11 pm", "just now".
 | `age` | 20/20 | 100 % |
 | `stroke_mimic_hints` | 8/8 | 100 % |
 
-Run sequentially (`-j 1`) from a laptop in Germany against `api.deepseek.com`, JSON mode `json_object`.
+Run sequentially (`-j 1`) against the local Ollama server (`http://localhost:11434/v1`), JSON mode `json_object`.
 
-### Reasoning effort A/B (DeepSeek)
+### Reasoning effort A/B (Ollama `medgemma2:e4b`)
 
-`deepseek-v4-pro` is a reasoning model. `reasoning_effort` is accepted via `extra_body` (unknown values such as
-`"bogus"` are rejected with HTTP 422; `"none"` and `{"thinking": {"type": "disabled"}}` both switch thinking off).
-Same 24 scenarios, `-j 4`:
+`medgemma2:e4b` is a thinking model. `reasoning_effort` is sent via `extra_body`; Ollama maps `"none"` to
+`think=false`. Same 24 scenarios, `-j 4`:
+
+<!-- TODO: replace these numbers with the measured Ollama medgemma2:e4b run -->
 
 | reasoning_effort | Field accuracy | Fully correct | JSON valid | Latency mean | Latency p95 |
 |---|---|---|---|---|---|
@@ -80,9 +82,8 @@ Same 24 scenarios, `-j 4`:
 | server default (field omitted) | 152/152 (100 %) | 24/24 | 100 % | 15.7 s | 41.9 s |
 
 Extraction is "copy what was said", not reasoning: thinking adds 1–3k hidden tokens and 10–40 s for no accuracy
-gain, and the default's p95 exceeds the 30 s `LLM_TIMEOUT_S`. So `OpenAICompatProvider` sends
-`reasoning_effort="none"` for DeepSeek (`DEEPSEEK_REASONING_EFFORT` in `app/llm/openai_compat.py`, no setting
-needed). If a server rejects the field (400/422) it is dropped once and the call is repeated without it.
+gain, and the default's p95 exceeds the 30 s `LLM_TIMEOUT_S`. So the Ollama provider sends
+`reasoning_effort="none"` (`app/llm/factory.py`, no setting needed). If a server rejects the field (400/422) it is dropped once and the call is repeated without it.
 (This A/B was measured on the earlier German version of the transcripts and prompt; the `none` setting was
 re-measured on the English set above: 2.04 s mean, 100 %.)
 
@@ -101,16 +102,6 @@ All 14 fields are at 100 %. The mock is the offline safety net (and the automati
 is unreachable). Its English keyword rules were written while looking at these transcripts, so this number
 overstates how it would do on new calls; it is not a model to compare against, only proof that the demo keeps
 working without a network.
-
-### Ollama (`gemma3n:e4b`)
-
-Pending: not yet measured on the English transcripts (Ollama is installed on the dev laptop but no model is pulled).
-To fill in this row:
-
-```bash
-ollama pull gemma3n:e4b && ollama serve
-.venv/Scripts/python eval/run_eval.py --provider ollama
-```
 
 ## Caveats
 

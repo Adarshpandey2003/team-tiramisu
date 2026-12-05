@@ -448,7 +448,7 @@ function createBackend() {
     return {
       provider: llmProvider,
       model: llmProvider === 'mock' ? 'rules-en (mock)' : `${llmProvider}, simulated by the mock`,
-      is_local: llmProvider !== 'deepseek',
+      is_local: llmProvider !== 'vllm',
       ok: true,
       latency_ms: 40,
       error: null,
@@ -467,7 +467,7 @@ function createBackend() {
     if (method === 'GET' && p === '/api/llm/health') return [200, llmHealth()]
     if (method === 'POST' && p === '/api/llm/provider') {
       const body = await readJson(req)
-      if (!['deepseek', 'ollama', 'mock'].includes(String(body.provider))) throw new HttpError(422, 'provider must be deepseek, ollama or mock')
+      if (!['ollama', 'vllm', 'mock'].includes(String(body.provider))) throw new HttpError(422, 'provider must be ollama, vllm or mock')
       llmProvider = String(body.provider)
       return [200, llmHealth()]
     }

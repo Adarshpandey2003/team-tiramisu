@@ -77,7 +77,7 @@ import { createCase, decide, queryKeys, ApiError } from '../api/client'
 | `request<T>(method, path, {query?, body?, signal?})` | low-level | `T` |
 | `getHealth(signal?)` | GET /api/health | `ApiHealth` |
 | `getLlmHealth(probe = false, signal?)` | GET /api/llm/health[?probe=1] | `LlmHealth` |
-| `setLlmProvider(provider: 'deepseek'\|'ollama'\|'mock')` | POST /api/llm/provider | `LlmHealth` |
+| `setLlmProvider(provider: 'ollama'\|'vllm'\|'mock')` | POST /api/llm/provider | `LlmHealth` |
 | `getHospitals(signal?)` | GET /api/hospitals | `Hospital[]` |
 | `getUnits(signal?)` | GET /api/hospitals/units | `Unit[]` |
 | `decide(req: DecideRequest, signal?)` | POST /api/routing/decide | `Decision` |
@@ -295,7 +295,7 @@ is a radio group (RACE items 0/1/2, yes/no/unknown).
 
 ### `ModelBadge`
 `{ health?: {model, is_local, ok?, latency_ms?, provider?}; showLatency?; className? }`. It is green
-("gemma3n:e4b · local") for a local model, amber ("deepseek-chat · cloud · dev only") for a cloud model, and red
+("gemma3n:e4b · local") for a local model, amber ("my-model · cloud · dev only") for a cloud model, and red
 when the health check fails. Without `health` it uses `useLlmHealth()`. Pass an `ExtractResponse` to show the
 model that actually answered:
 `<ModelBadge health={res} showLatency />`.

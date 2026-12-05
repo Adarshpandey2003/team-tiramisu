@@ -1,4 +1,4 @@
-"""Live smoke test against the configured DeepSeek endpoint. Skipped unless RUN_LIVE=1 (needs LLM_API_KEY in .env).
+"""Live smoke test against the LLM configured in backend/.env (default: Ollama medgemma2:e4b). Skipped unless RUN_LIVE=1.
 
     RUN_LIVE=1 .venv/Scripts/python -m pytest -q tests/test_llm_live.py
 Uses a synthetic transcript only.
@@ -23,25 +23,26 @@ TRANSCRIPT = (
 
 
 @pytest.fixture
-def deepseek():
-    if not get_settings().llm_api_key:
-        pytest.skip("no LLM_API_KEY configured")
-    return build_provider("deepseek")
+def llm():
+    name = get_settings().llm_provider
+    if name == "mock":
+        pytest.skip("LLM_PROVIDER=mock; configure ollama or vllm in backend/.env")
+    return build_provider(name)
 
 
-async def test_deepseek_health_probe(deepseek):
-    h = await deepseek.health(probe=True)
+async def test_live_health_probe(llm):
+    h = await llm.health(probe=True)
     assert h["ok"] is True, h["error"]
-    assert h["provider"] == "deepseek" and h["latency_ms"] > 0
+    assert h["provider"] == llm.name and h["latency_ms"] > 0
 
 
-async def test_deepseek_extract(deepseek):
-    res = await extract(TRANSCRIPT, deepseek, "2026-12-03T13:30:00Z", fallback=False)
+async def test_live_extract(llm):
+    res = await extract(TRANSCRIPT, llm, "2026-12-03T13:30:00Z", fallback=False)
     ex = res.extraction
-    assert res.provider == "deepseek"
+    assert res.provider == llm.name
     assert ex.stroke_signs.face is True and ex.stroke_signs.arm is True
     assert ex.age == 70 and ex.anticoagulants is True
     assert "Wernigerode" in (ex.location_text or "")
     assert res.lkw_iso == "2026-12-03T13:10:00Z"
     assert res.fast_positive is True
-    assert res.latency_ms < 30_000
+    assert res.latency_ms < 120_000  # local inference

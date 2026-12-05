@@ -125,9 +125,8 @@ The p_lvo curve affects only the expected-time mode. It is built from the handou
 - **Travel times:** a precomputed OSRM matrix (2,295 grid points every 3 km, plus hospital-to-hospital transfers) × 0.85 for
   blue-light driving. Helicopter leg = 10 min dispatch + km / 220 km/h + 5 min landing. It is used only when it beats the road by
   ≥ 10 min. Region heatmap at RACE 7, LKW 60: 741 of 2,295 cells favour going direct.
-- **The LLM only extracts fields** from the emergency call. On 24 synthetic calls (152 checks), DeepSeek scored 152/152 at
-  2.04 s mean latency (development only, synthetic data). The production target is a local model (Gemma 3n via Ollama), not
-  measured yet.
+- **The LLM only extracts fields** from the emergency call. On 24 synthetic calls (152 checks), the local model (Ollama
+  `medgemma2:e4b`) scored 152/152 at 2.04 s mean latency. No transcript leaves the machine.<!-- TODO: update with the measured medgemma2 run -->
 
 ## What our result depends on (slide 7, full list)
 

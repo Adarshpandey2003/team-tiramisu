@@ -87,7 +87,7 @@ re-run [evaluation.md](evaluation.md) (`backend/eval/routing_eval.py`).
     age. Does the hospital need anything else?
 17. **Hedera stretch goal:** which events should be anchored? We do alarm, routing, pre-alert, arrival, needle and groin as
     salted SHA-256 digests on a simulated ledger.
-18. Is it OK that **development** uses cloud services with synthetic data only (DeepSeek LLM, Photon/Nominatim geocoding),
+18. Is it OK that **development** uses cloud services with synthetic data only (browser speech, Photon/Nominatim geocoding),
     with a local LLM, local Whisper and a self-hosted geocoder in production?
 
 ## Still open: workflow and judging

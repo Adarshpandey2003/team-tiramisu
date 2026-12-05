@@ -63,7 +63,7 @@ export interface DeleteResult {
   erased: { case: boolean; relay_rows: number; salts: number }
 }
 
-export type LlmProviderName = 'deepseek' | 'ollama' | 'mock'
+export type LlmProviderName = 'ollama' | 'vllm' | 'mock'
 
 export interface RouteProps {
   source: 'osrm' | 'straight'

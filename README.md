@@ -40,7 +40,7 @@ This is an Expo **development build**, not an Expo Go app, because llama.rn, Map
 │             Web Speech en-US          │◀─────────────▶ │             region, prealerts, llm, ws)      │
 │             | scripted replay | text  │  (Vite proxy   │ triage/     schema, LLM extractor, LKW       │
 │             (only TEXT leaves)        │   :5173→:8000) │             parser, ask-next checklist       │
-│ /ambulance  RACE form, route map      │                │ llm/        plug-and-play providers ─────────┼─▶ DeepSeek (dev only)
+│ /ambulance  RACE form, route map      │                │ llm/        plug-and-play providers ─────────┼─▶ vLLM / fine-tuned (optional)
 │ /hospital   libsodium: open sealed    │                │             (OpenAI-compatible) + mock       │─▶ Ollama medgemma2:e4b (local)
 │             pre-alert with the key    │                │ routing/    deterministic engine + provider ─┼─▶ travel_matrix.json (default)
 │             file (sessionStorage)     │                │             (matrix | osrm_public | haversine)│─▶ public OSRM (map lines only)
@@ -125,7 +125,6 @@ All providers speak the OpenAI-compatible Chat Completions API. Switching is con
 
 | Provider | `.env` | Notes |
 |---|---|---|
-| `deepseek` | `LLM_PROVIDER=deepseek`, `LLM_BASE_URL=https://api.deepseek.com`, `LLM_MODEL=deepseek-v4-pro`, `LLM_API_KEY=sk-...`, `LLM_JSON_MODE=json_object` | Cloud API outside the EU: **development with synthetic transcripts only**. The UI badge says "cloud · dev only". |
 | `ollama` (**default in `.env.example`**) | `LLM_PROVIDER=ollama`, `LLM_BASE_URL=http://localhost:11434/v1`, `LLM_MODEL=medgemma2:e4b`, `LLM_API_KEY=ollama`, `LLM_JSON_MODE=json_object`, `LLM_IS_LOCAL=true` | Local model ([medgemma2](https://ollama.com/library/medgemma2)). Install it first with `ollama pull medgemma2:e4b`. This is the production/privacy setup. Lighter option: [`gemma3n:e4b`](https://ollama.com/library/gemma3n) with `LLM_JSON_MODE=json_schema`. |
 | `vllm` | `LLM_PROVIDER=vllm` plus base URL and model | For a fine-tuned model served elsewhere (later). |
 | `mock` | `LLM_PROVIDER=mock` (or `python scripts\dev.py --mock`) | Offline keyword extractor. Also the automatic fallback when the configured provider is not usable. |
@@ -233,5 +232,5 @@ The pitch numbers are in [docs/scenario-numbers.md](docs/scenario-numbers.md) an
 - [docs/privacy-note.md](docs/privacy-note.md): GDPR privacy note (data flows, encryption, erasure, ledger digests)
 - [docs/scenario-numbers.md](docs/scenario-numbers.md): pitch scenario numbers (Salzwedel, Harz) and matrix accuracy
 - [docs/pitch.md](docs/pitch.md): 3-minute pitch script and slide outline
-- [backend/eval/README.md](backend/eval/README.md): triage extraction eval (DeepSeek vs mock; Gemma 3n plan)
+- [backend/eval/README.md](backend/eval/README.md): triage extraction eval (Ollama medgemma2 vs offline mock)
 - `design/stitch/`: the Stitch design reference for each page (HTML + PNG)

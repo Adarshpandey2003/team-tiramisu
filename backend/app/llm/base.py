@@ -1,7 +1,7 @@
 """The LLM interface the rest of the app depends on.
 
 Nothing outside `app/llm/` imports a concrete provider: routers get one injected via
-`app.llm.factory.get_provider` (FastAPI dependency). Every backend (DeepSeek, Ollama, vLLM,
+`app.llm.factory.get_provider` (FastAPI dependency). Every backend (Ollama, vLLM,
 fine-tuned model, offline mock) implements this protocol.
 
 Golden rule: providers only *extract* structured fields. All clinical logic is deterministic Python.
@@ -29,8 +29,8 @@ class LLMOutputError(LLMError):
 
 @runtime_checkable
 class LLMProvider(Protocol):
-    name: str          # "deepseek" | "ollama" | "vllm" | "mock"
-    model: str         # e.g. "deepseek-v4-pro", "gemma3n:e4b"
+    name: str          # "ollama" | "vllm" | "mock"
+    model: str         # e.g. "medgemma2:e4b", "gemma3n:e4b"
     is_local: bool     # True when no data leaves the machine / data centre
 
     async def complete_json(self, system: str, user: str, schema: type[T]) -> T:
