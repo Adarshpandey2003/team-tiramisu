@@ -70,7 +70,7 @@ export function useFont(key: FontKey): Pick<TextStyle, 'fontFamily' | 'fontWeigh
 /** Astryx radii: inner 6, element 10, container 12. */
 export const RADIUS = { inner: 6, element: 10, container: 12, full: 9999 } as const
 
-/** Minimum touch target: gloved hands in a moving vehicle (PRODUCT.md). */
+/** Minimum touch target: gloved hands in a moving vehicle. */
 export const TOUCH = { min: 48, large: 56 } as const
 
 export interface Theme {
